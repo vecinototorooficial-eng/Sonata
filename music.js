@@ -1,0 +1,351 @@
+/* Notas, partituras, ritmo y cofre diario. Sin red ni audio. */
+(() => {
+  'use strict';
+  const FREQ = {
+    Do3:130.81, Re3:146.83, Mi3:164.81, Fa3:174.61, Sol3:196.00, La3:220.00, Si3:246.94,
+    Do:261.63, Re:293.66, Mi:329.63, Fa:349.23, Sol:392.00, La:440, Si:493.88,
+    Do5:523.25, Re5:587.33, Mi5:659.25, Fa5:698.46, Sol5:783.99
+  };
+  const LETTER = {
+    Do3:'C', Re3:'D', Mi3:'E', Fa3:'F', Sol3:'G', La3:'A', Si3:'B',
+    Do:'C', Re:'D', Mi:'E', Fa:'F', Sol:'G', La:'A', Si:'B',
+    Do5:'C', Re5:'D', Mi5:'E', Fa5:'F', Sol5:'G'
+  };
+  const TREBLE_Y = {Do:104, Re:97, Mi:90, Fa:83, Sol:76, La:69, Si:62, Do5:55, Re5:48, Mi5:41, Fa5:34, Sol5:27};
+  const BASS_Y = {Do3:69, Re3:62, Mi3:55, Fa3:48, Sol3:41, La3:34, Si3:27, Do:20};
+  const BEATS = {e:0.5, q:1, h:2, t:3, w:4};
+  const LINES = [34, 48, 62, 76, 90];
+
+  function solfege(id){
+    if(!id) return '';
+    if(String(id).endsWith('3')) return id.replace('3',' grave');
+    if(String(id).endsWith('5')) return id.replace('5',' agudo');
+    return id;
+  }
+  function isBass(id){return /3$/.test(id);}
+  function beats(dur){return BEATS[dur] || 1;}
+
+  function normalizeEvent(item){
+    if(typeof item==='string') return {right:[item], left:[], dur:'q', rest:false, chord:''};
+    const dur = BEATS[item.dur] ? item.dur : 'q';
+    if(item.rest){
+      const hand = item.hand==='left' ? 'left' : 'right';
+      return {right:[], left:[], dur, rest:true, chord:'', restHand:hand};
+    }
+    let right = Array.isArray(item.right) ? item.right.slice() : [];
+    let left = Array.isArray(item.left) ? item.left.slice() : [];
+    const pitches = item.pitches || item.notes || (item.note ? [item.note] : null);
+    if(pitches){
+      const hand = item.hand==='left' ? 'left' : 'right';
+      if(hand==='left') left = pitches.slice();
+      else right = pitches.slice();
+    }
+    return {right, left, dur, rest:false, chord:item.chord||''};
+  }
+  function normalizeScore(list){return (list||[]).map(normalizeEvent);}
+  function stepPitches(step){
+    if(!step || step.rest) return [];
+    return step.left.concat(step.right);
+  }
+  function leadPitch(step){
+    const all = stepPitches(step);
+    if(!all.length) return '';
+    return all.slice().sort((a,b)=>FREQ[a]-FREQ[b])[0];
+  }
+  function stepHand(step){
+    if(!step || step.rest) return step && step.restHand==='left' ? 'left' : 'right';
+    if(step.left.length && step.right.length) return 'both';
+    return step.left.length ? 'left' : 'right';
+  }
+
+  function judgeTiming(deltaBeats){
+    if(!Number.isFinite(deltaBeats)) return 'on';
+    if(Math.abs(deltaBeats) <= 0.22) return 'on';
+    return deltaBeats < 0 ? 'early' : 'late';
+  }
+
+  function prevDate(iso){
+    const [y,m,d] = iso.split('-').map(Number);
+    const dt = new Date(y, m-1, d);
+    dt.setDate(dt.getDate()-1);
+    return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+  }
+  function chestTier(streak){
+    const n = Math.max(0, Number(streak)||0);
+    if(n >= 7) return 'gold';
+    if(n >= 3) return 'silver';
+    return 'bronze';
+  }
+  const CHEST_RANGES = {
+    bronze:{xp:[6,12], coins:[8,14]},
+    silver:{xp:[14,24], coins:[18,30]},
+    gold:{xp:[28,48], coins:[40,65]}
+  };
+  function rollBetween(pair, random){
+    const span = pair[1]-pair[0]+1;
+    return pair[0] + Math.min(span-1, Math.floor(random()*span));
+  }
+  function rollChestReward(streak, random){
+    const tier = chestTier(streak);
+    const range = CHEST_RANGES[tier];
+    const roll = typeof random==='function' ? random : Math.random;
+    return {
+      tier,
+      xp: rollBetween(range.xp, roll),
+      coins: rollBetween(range.coins, roll),
+      skinBonus: tier==='gold' && roll() < 0.3
+    };
+  }
+  function claimDecision(input){
+    const last = input.lastDate || '';
+    const today = input.today;
+    if(last && last > today) return {ok:false, reason:'future'};
+    if(last === today) return {ok:false, reason:'claimed'};
+    if(input.gate && !input.practiced) return {ok:false, reason:'practice'};
+    const continueStreak = last === prevDate(today);
+    return {ok:true, reason:'ready', streak: continueStreak ? (Number(input.streak)||0)+1 : 1};
+  }
+
+  function dateOk(value){return typeof value==='string' && /^\d{4}-\d{2}-\d{2}$/.test(value);}
+  function sanitizeProgress(saved){
+    const source = saved && typeof saved==='object' ? saved : {};
+    const goals = [5,10,15];
+    const goal = Number(source.dailyGoal);
+    const log = {};
+    if(source.practiceLog && typeof source.practiceLog==='object'){
+      for(const [key, value] of Object.entries(source.practiceLog)){
+        if(!dateOk(key)) continue;
+        const ms = Number(value && value.ms!=null ? value.ms : value);
+        if(Number.isFinite(ms) && ms>0) log[key] = Math.min(ms, 8*60*60*1000);
+      }
+    }
+    const history = Array.isArray(source.sessionHistory) ? source.sessionHistory.filter(item=>item && typeof item==='object').slice(-30) : [];
+    const missed = {};
+    if(source.missedNotes && typeof source.missedNotes==='object'){
+      for(const [name, count] of Object.entries(source.missedNotes)){
+        if(FREQ[name] && Number(count)>0) missed[name] = Math.min(9999, Math.floor(Number(count)));
+      }
+    }
+    return {
+      bpm: Math.min(160, Math.max(40, Math.round(Number(source.bpm)||80))),
+      metroClick: source.metroClick!==false,
+      rhythmOff: source.rhythmOff===true,
+      dailyGoal: goals.includes(goal) ? goal : 10,
+      practiceLog: log,
+      sessionHistory: history,
+      missedNotes: missed,
+      streakFreeze: source.streakFreeze!==false,
+      streakFreezeReady: source.streakFreezeReady!==false,
+      dailyChestDate: dateOk(source.dailyChestDate) ? source.dailyChestDate : '',
+      dailyChestStreak: Math.max(0, Math.floor(Number(source.dailyChestStreak)||0)),
+      dailyChestGate: source.dailyChestGate!==false,
+      skinBonusDays: Math.max(0, Math.floor(Number(source.skinBonusDays)||0))
+    };
+  }
+
+  function q(name){return {right:[name], dur:'q'};}
+  function n(name, dur){return {right:[name], dur};}
+  function rest(dur){return {rest:true, dur};}
+  function chord(name, pitches, dur){return {right:pitches, dur:dur||'q', chord:name};}
+
+  const LESSONS = [
+    {id:'l1',unit:1,title:'Conoce el piano',subtitle:'Las teclas blancas',emoji:'🎹',notes:['Do','Re','Mi','Do'],xp:50,tip:'Comienza por la tecla Do; la tecla se ilumina cuando aciertas.'},
+    {id:'l2',unit:1,title:'Tus primeras notas',subtitle:'Do, Re y Mi',emoji:'♫',notes:['Do','Re','Mi','Mi','Re','Do'],xp:60,tip:'Toca cada nota en el orden indicado.'},
+    {id:'l3',unit:1,title:'Encuentra el Do',subtitle:'Aprende a orientarte',emoji:'🎼',notes:['Do','Sol','Do','Mi','Do','Do'],xp:70,tip:'El Do está justo antes de dos teclas negras.'},
+    {id:'l4',unit:1,title:'El primer ritmo',subtitle:'Practica una secuencia',emoji:'🥁',notes:['Do','Do','Re','Re','Mi','Re','Do'],xp:80,tip:'Primero la precisión; el ritmo exacto llegará más adelante.'},
+    {id:'l5',unit:1,title:'Tu primera melodía',subtitle:'¡Completa la unidad!',emoji:'⭐',notes:['Do','Re','Mi','Sol','Mi','Re','Do','Do'],xp:100,tip:'Junta todo lo que ya has practicado.'},
+    {id:'l6',unit:2,title:'Mano derecha',subtitle:'Nuevas combinaciones',emoji:'✋',notes:['Mi','Fa','Sol','La','Sol','Fa','Mi'],xp:120,tip:'Un paso más: practica usando varios dedos.'},
+    {id:'l7',unit:2,title:'Melodías intermedias',subtitle:'Más notas, más música',emoji:'🎶',notes:['Do','Mi','Sol','La','Sol','Mi','Re','Do'],xp:135,tip:'Escucha cada nota y tócalas en orden.'},
+    {id:'l8',unit:2,title:'Concierto Sonata',subtitle:'Reto de fin de unidad',emoji:'🏆',notes:['Do','Re','Mi','Fa','Sol','La','Sol','Fa','Mi','Re','Do'],xp:160,tip:'Tu concierto final de esta primera versión.'},
+    {id:'l9',unit:3,free:true,after:'l5',title:'Leer en el pentagrama',subtitle:'Do, Mi y Sol',emoji:'🎼',notes:['Do','Mi','Sol','Fa','Re','Sol','Mi','Do'],xp:80,tip:'Mira el pentagrama: el Do central va en la línea adicional de abajo.'},
+    {id:'l10',unit:3,free:true,after:'l9',title:'Figuras de ritmo',subtitle:'Negra, blanca, redonda y corchea',emoji:'🥁',meter:4,rhythm:true,notes:[
+      n('Do','q'), n('Do','h'), n('Do','w'), n('Mi','e'), n('Mi','e'), rest('q'), n('Sol','q'), n('Do','h')
+    ],xp:90,tip:'La negra vale un pulso, la blanca dos, la redonda cuatro y la corchea medio pulso.'},
+    {id:'l11',unit:3,free:true,after:'l10',title:'Posición de Do',subtitle:'Cinco dedos, de Do a Sol',emoji:'🤚',notes:[
+      n('Do','q'), n('Re','q'), n('Mi','q'), n('Fa','q'), n('Sol','h'), n('Fa','q'), n('Mi','q'), n('Re','q'), n('Do','h')
+    ],xp:90,tip:'Pulgar derecho en Do central. Los dedos 1 a 5 cubren Do, Re, Mi, Fa y Sol.'},
+    {id:'l12',unit:3,free:true,after:'l11',title:'Posición de Sol',subtitle:'De Sol a Re agudo',emoji:'✋',notes:[
+      n('Sol','q'), n('La','q'), n('Si','q'), n('Do5','q'), n('Re5','h'), n('Do5','q'), n('Si','q'), n('La','q'), n('Sol','h')
+    ],xp:100,tip:'Mueve la mano: ahora el pulgar derecho va en Sol.'},
+    {id:'l13',unit:3,free:true,after:'l12',fixedHand:'left',title:'Mano izquierda',subtitle:'Clave de fa, de Do grave a Sol grave',emoji:'🤚',notes:[
+      {left:['Do3'],dur:'q'}, {left:['Re3'],dur:'q'}, {left:['Mi3'],dur:'q'}, {left:['Fa3'],dur:'q'}, {left:['Sol3'],dur:'h'},
+      {left:['Fa3'],dur:'q'}, {left:['Mi3'],dur:'q'}, {left:['Re3'],dur:'q'}, {left:['Do3'],dur:'h'}
+    ],xp:100,tip:'En la clave de fa el pulgar izquierdo va en Sol grave, a la derecha de esa mano.'},
+    {id:'l14',unit:3,free:true,after:'l13',fixedHand:'both',title:'Las dos manos',subtitle:'Pentagrama grande',emoji:'🙌',notes:[
+      n('Do','q'), {left:['Do3'],dur:'q'}, n('Mi','q'), {left:['Mi3'],dur:'q'}, n('Sol','h'), {left:['Sol3'],dur:'h'},
+      {right:['Do','Mi','Sol'], left:['Do3'], dur:'h', chord:'Do'},
+      {right:['Sol','Si','Re5'], left:['Sol3'], dur:'h', chord:'Sol'}
+    ],xp:120,tip:'Arriba, clave de sol. Abajo, clave de fa. Cuando suenan juntas, toca las dos manos.'},
+    {id:'l15',unit:3,free:true,after:'l14',fixedHand:'right',title:'Acordes de Do, Fa, Sol y Lam',subtitle:'Tres notas a la vez',emoji:'🎹',chord:true,notes:[
+      chord('Do',['Do','Mi','Sol'],'h'), chord('Fa',['Fa','La','Do5'],'h'), chord('Sol',['Sol','Si','Re5'],'h'), chord('Lam',['La','Do5','Mi5'],'h'),
+      chord('Do',['Do','Mi','Sol'],'q'), chord('Fa',['Fa','La','Do5'],'q'), chord('Sol',['Sol','Si','Re5'],'q'), chord('Do',['Do','Mi','Sol'],'h')
+    ],xp:120,tip:'En la pantalla, el teclado y el MIDI toca las tres notas. Con el micrófono basta la más grave: esa detección es aproximada.'}
+  ];
+
+  const SONGS = [
+    {id:'s1',title:'Paseo de Do',emoji:'🌿',desc:'Melodía original · Fácil',premium:false,grade:'fácil',notes:['Do','Re','Mi','Sol','Mi','Re','Do']},
+    {id:'s2',title:'Brisa azul',emoji:'☁️',desc:'Melodía original · Fácil',premium:false,grade:'fácil',notes:['Mi','Sol','La','Sol','Mi','Re','Do']},
+    {id:'birthday',title:'Cumpleaños feliz',emoji:'🎂',desc:'Melodía tradicional · Fácil · Letras G A B C D E F',premium:false,grade:'fácil',notes:['Sol','Sol','La','Sol','Do5','Si','Sol','Sol','La','Sol','Re5','Do5','Sol','Sol','Sol5','Mi5','Do5','Si','La','Fa5','Fa5','Mi5','Do5','Re5','Do5'],keyboard:'birthday'},
+    {id:'s3',title:'Camino al sol',emoji:'🌅',desc:'Melodía original · Intermedio',premium:true,grade:'medio',notes:['Do','Mi','Fa','Sol','La','Do5','La','Sol','Mi']},
+    {id:'s4',title:'Estrellas Sonata',emoji:'✨',desc:'Melodía original · Intermedio',premium:true,grade:'medio',notes:['Sol','La','Si','Do5','Si','La','Sol','Mi','Do']},
+    {id:'ode',title:'Himno de la alegría',emoji:'🎶',desc:'Dominio público · Fácil · Beethoven',premium:false,grade:'fácil',meter:4,notes:[
+      n('Mi','q'),n('Mi','q'),n('Fa','q'),n('Sol','q'), n('Sol','q'),n('Fa','q'),n('Mi','q'),n('Re','q'),
+      n('Do','q'),n('Do','q'),n('Re','q'),n('Mi','q'), n('Mi','q'),n('Re','q'),n('Re','h'),
+      n('Mi','q'),n('Mi','q'),n('Fa','q'),n('Sol','q'), n('Sol','q'),n('Fa','q'),n('Mi','q'),n('Re','q'),
+      n('Do','q'),n('Do','q'),n('Re','q'),n('Mi','q'), n('Re','q'),n('Do','q'),n('Do','h')
+    ]},
+    {id:'twinkle',title:'Estrellita',emoji:'⭐',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',notes:[
+      n('Do','q'),n('Do','q'),n('Sol','q'),n('Sol','q'), n('La','q'),n('La','q'),n('Sol','h'),
+      n('Fa','q'),n('Fa','q'),n('Mi','q'),n('Mi','q'), n('Re','q'),n('Re','q'),n('Do','h'),
+      n('Sol','q'),n('Sol','q'),n('Fa','q'),n('Fa','q'), n('Mi','q'),n('Mi','q'),n('Re','h'),
+      n('Sol','q'),n('Sol','q'),n('Fa','q'),n('Fa','q'), n('Mi','q'),n('Mi','q'),n('Re','h'),
+      n('Do','q'),n('Do','q'),n('Sol','q'),n('Sol','q'), n('La','q'),n('La','q'),n('Sol','h'),
+      n('Fa','q'),n('Fa','q'),n('Mi','q'),n('Mi','q'), n('Re','q'),n('Re','q'),n('Do','h')
+    ]},
+    {id:'frere',title:'Frère Jacques',emoji:'🔔',desc:'Dominio público · Fácil · ronda francesa',premium:false,grade:'fácil',notes:[
+      n('Do','q'),n('Re','q'),n('Mi','q'),n('Do','q'), n('Do','q'),n('Re','q'),n('Mi','q'),n('Do','q'),
+      n('Mi','q'),n('Fa','q'),n('Sol','h'), n('Mi','q'),n('Fa','q'),n('Sol','h'),
+      n('Sol','e'),n('La','e'),n('Sol','e'),n('Fa','e'),n('Mi','q'),n('Do','q'),
+      n('Sol','e'),n('La','e'),n('Sol','e'),n('Fa','e'),n('Mi','q'),n('Do','q'),
+      n('Do','q'),{left:['Sol3'],dur:'q'},n('Do','h'),
+      n('Do','q'),{left:['Sol3'],dur:'q'},n('Do','h')
+    ]},
+    {id:'jingle',title:'Jingle Bells',emoji:'🛷',desc:'Dominio público · Medio · Pierpont, 1857',premium:false,grade:'medio',notes:[
+      n('Mi','q'),n('Mi','q'),n('Mi','h'), n('Mi','q'),n('Mi','q'),n('Mi','h'),
+      n('Mi','q'),n('Sol','q'),n('Do','q'),n('Re','q'), n('Mi','w'),
+      n('Fa','q'),n('Fa','q'),n('Fa','q'),n('Fa','q'), n('Fa','q'),n('Mi','q'),n('Mi','q'),n('Mi','q'),
+      n('Mi','q'),n('Re','q'),n('Re','q'),n('Mi','q'), n('Re','h'),n('Sol','h'),
+      n('Mi','q'),n('Mi','q'),n('Mi','h'), n('Mi','q'),n('Mi','q'),n('Mi','h'),
+      n('Mi','q'),n('Sol','q'),n('Do','q'),n('Re','q'), n('Mi','w'),
+      n('Fa','q'),n('Fa','q'),n('Fa','q'),n('Fa','q'), n('Fa','q'),n('Mi','q'),n('Mi','q'),n('Mi','q'),
+      n('Sol','q'),n('Sol','q'),n('Fa','q'),n('Re','q'), n('Do','w')
+    ]},
+    {id:'mary',title:'Mary tenía un corderito',emoji:'🐑',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',notes:[
+      n('Mi','q'),n('Re','q'),n('Do','q'),n('Re','q'), n('Mi','q'),n('Mi','q'),n('Mi','h'),
+      n('Re','q'),n('Re','q'),n('Re','h'), n('Mi','q'),n('Sol','q'),n('Sol','h'),
+      n('Mi','q'),n('Re','q'),n('Do','q'),n('Re','q'), n('Mi','q'),n('Mi','q'),n('Mi','q'),n('Mi','q'),
+      n('Re','q'),n('Re','q'),n('Mi','q'),n('Re','q'), n('Do','h')
+    ]},
+    {id:'london',title:'London Bridge',emoji:'🌉',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',notes:[
+      n('Sol','q'),n('La','q'),n('Sol','q'),n('Fa','q'), n('Mi','q'),n('Fa','q'),n('Sol','h'),
+      n('Re','q'),n('Mi','q'),n('Fa','h'), n('Mi','q'),n('Fa','q'),n('Sol','h'),
+      n('Sol','q'),n('La','q'),n('Sol','q'),n('Fa','q'), n('Mi','q'),n('Fa','q'),n('Sol','h'),
+      n('Re','q'),n('Sol','q'),n('Mi','q'),n('Fa','q'), n('Re','q'),n('Do','h')
+    ]},
+    {id:'macdonald',title:'El viejo MacDonald',emoji:'🚜',desc:'Dominio público · Medio · canción tradicional',premium:false,grade:'medio',notes:[
+      n('Sol','q'),n('Sol','q'),n('Sol','q'),n('Re','q'), n('Mi','q'),n('Mi','q'),n('Re','h'),
+      n('Si','q'),n('Si','q'),n('La','q'),n('La','q'), n('Sol','h'),
+      n('Re','q'),n('Re','q'),n('Sol','q'),n('Sol','q'), n('Sol','q'),n('Re','q'),n('Mi','q'),n('Mi','q'), n('Re','h'),
+      n('Si','q'),n('Si','q'),n('La','q'),n('La','q'), n('Sol','h')
+    ]},
+    {id:'aura',title:'Aura Lee',emoji:'💜',desc:'Dominio público · Medio · simplificada, 1861',premium:false,grade:'medio',notes:[
+      n('Mi','q'),n('Sol','q'),n('Do5','q'),n('Si','q'), n('La','q'),n('Sol','q'),n('Mi','q'),n('Do','q'),
+      n('Re','q'),n('Fa','q'),n('Mi','q'),n('Re','q'), n('Do','h'),
+      n('Mi','q'),n('Sol','q'),n('Do5','q'),n('Si','q'), n('La','q'),n('Sol','q'),n('Mi','q'),n('Do','q'),
+      n('Re','q'),n('Fa','q'),n('Mi','q'),n('Re','q'), n('Do','w')
+    ]},
+    {id:'saints',title:'When the Saints',emoji:'🎺',desc:'Dominio público · Medio · espiritual tradicional',premium:false,grade:'medio',notes:[
+      n('Do','q'),n('Mi','q'),n('Fa','q'),n('Sol','q'), n('Do5','q'),n('Do5','q'),n('Do5','h'),
+      n('Mi','q'),n('Fa','q'),n('Sol','q'),n('Mi','q'), n('Do','q'),n('Mi','q'),n('Re','h'),
+      n('Mi','q'),n('Mi','q'),n('Re','q'),n('Do','q'), n('Do','h'),
+      n('Do','q'),n('Mi','q'),n('Fa','q'),n('Sol','q'), n('Mi','q'),n('Do','q'),n('Mi','q'),n('Re','q'), n('Do','w')
+    ]},
+    {id:'minuet',title:'Minueto en Sol',emoji:'🎻',desc:'Dominio público · Avanzado · Petzold, simplificado sin sostenidos',premium:false,grade:'avanzado',meter:3,notes:[
+      n('Re5','q'),
+      n('Si','q'),n('Sol','q'),n('La','q'), n('Si','q'),n('Do5','q'),n('Re5','q'), n('Do5','q'),n('Si','q'),n('La','q'), n('Si','t'),
+      n('Re5','q'),n('Sol5','q'),n('Re5','q'), n('Sol5','q'),n('Re5','q'),n('Si','q'), n('La','q'),n('Re5','q'),n('Re5','q'), n('Sol','t')
+    ]},
+    {id:'canon',title:'Canon simplificado',emoji:'🔁',desc:'Dominio público · Avanzado · reducción en Do mayor del Canon de Pachelbel',premium:false,grade:'avanzado',fixedHand:'both',notes:[
+      {left:['Do3'],dur:'h'}, {left:['Sol3'],dur:'h'},
+      {left:['La3'],dur:'h'}, {left:['Mi3'],dur:'h'},
+      {right:['Mi','Sol'], left:['Do3'], dur:'h'},
+      {right:['Re','Sol'], left:['Sol3'], dur:'h'},
+      {right:['Mi','La'], left:['La3'], dur:'h'},
+      {right:['Mi','Sol'], left:['Mi3'], dur:'h'},
+      {right:['Fa','La'], left:['Fa3'], dur:'h'},
+      {right:['Mi','Sol'], left:['Do3'], dur:'h'},
+      {right:['Fa','La'], left:['Fa3'], dur:'h'},
+      {right:['Re','Sol'], left:['Sol3'], dur:'h'},
+      {right:['Do','Mi','Sol'], left:['Do3'], dur:'w', chord:'Do'}
+    ]}
+  ];
+
+  function ledger(y, x1, x2, top, bottom){
+    const gap=14, ys=[];
+    for(let ly=bottom+gap; ly<=y+3; ly+=gap) ys.push(ly);
+    for(let ly=top-gap; ly>=y-3; ly-=gap) ys.push(ly);
+    return ys.map(ly=>`<line x1="${x1}" y1="${ly}" x2="${x2}" y2="${ly}" stroke="#7795a7" stroke-width="1.6"/>`).join('');
+  }
+  function staffLines(x1, x2, dy){
+    return LINES.map(pos=>`<line x1="${x1}" y1="${pos+dy}" x2="${x2}" y2="${pos+dy}" stroke="#a9bfcc" stroke-width="1.5"/>`).join('');
+  }
+  function pitchY(id, clef){
+    if(clef==='bass') return (BASS_Y[id]!=null ? BASS_Y[id] : 62);
+    return TREBLE_Y[id]!=null ? TREBLE_Y[id] : 76;
+  }
+  function glyph(step, x, dy, color){
+    if(step.rest){
+      const y = 76+dy;
+      if(step.dur==='w') return `<rect x="${x-8}" y="${y-6}" width="16" height="6" fill="${color}"/>`;
+      if(step.dur==='h'||step.dur==='t') return `<rect x="${x-8}" y="${y}" width="16" height="6" fill="${color}"/>`;
+      if(step.dur==='e') return `<path d="M${x-6} ${y-16} q10 6 2 14 q8 2 4 10" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round"/>`;
+      return `<path d="M${x-7} ${y-18} l8 8 l-6 3 l8 10 l-10 -2 l4 -8 l-8 -3 z" fill="${color}"/>`;
+    }
+    const clef = step.left.length && !step.right.length ? 'bass' : 'treble';
+    const ids = clef==='bass' ? step.left : step.right;
+    const ys = ids.map(id=>pitchY(id, clef)+dy);
+    const top = Math.min(...ys), bottom = Math.max(...ys);
+    const filled = step.dur==='q' || step.dur==='e';
+    const stemUp = bottom > 62+dy;
+    const stemX = stemUp ? x+9 : x-9;
+    const stemY = stemUp ? top-36 : bottom+36;
+    const heads = ids.map(id=>{
+      const y = pitchY(id, clef)+dy;
+      return `${ledger(y, x-16, x+16, LINES[0]+dy, LINES[LINES.length-1]+dy)}<ellipse cx="${x}" cy="${y}" rx="11" ry="8" transform="rotate(-18 ${x} ${y})" fill="${filled?color:'none'}" stroke="${color}" stroke-width="2.2"/>`;
+    }).join('');
+    const stem = step.dur==='w' ? '' : `<line x1="${stemX}" y1="${stemUp?top-1:bottom+1}" x2="${stemX}" y2="${stemY}" stroke="${color}" stroke-width="2.4" stroke-linecap="round"/>`;
+    const flag = step.dur==='e' ? `<path d="M${stemX} ${stemY} q12 8 4 18" fill="none" stroke="${color}" stroke-width="2.3" stroke-linecap="round"/>` : '';
+    return heads+stem+flag;
+  }
+
+  function drawCurrent(step, options){
+    const both = step && step.left && step.left.length && step.right && step.right.length;
+    const force = !!(options && options.grand);
+    const bassOnly = !force && step && step.left && step.left.length && (!step.right || !step.right.length);
+    if(both || force){
+      const treble = {right:step.right||[], left:[], dur:step.dur||'q', rest:!(step.right&&step.right.length), chord:step.chord||''};
+      const bass = {right:[], left:step.left||[], dur:step.dur||'q', rest:!(step.left&&step.left.length), chord:''};
+      return `<svg class="music-staff-svg grand" viewBox="0 0 360 250" role="img" aria-label="Pentagrama grande">${staffLines(28,340,0)}<text x="34" y="86" font-size="58" font-family="Georgia,serif" fill="#50758c">𝄞</text>${glyph(treble,190,0,'#1686d9')}${staffLines(28,340,120)}<text x="34" y="206" font-size="52" font-family="Georgia,serif" fill="#50758c">𝄢</text>${glyph(bass,190,120,'#1686d9')}<line x1="24" y1="34" x2="24" y2="210" stroke="#8eacbd" stroke-width="2"/></svg>`;
+    }
+    if(bassOnly){
+      return `<svg class="music-staff-svg" viewBox="0 0 360 130" role="img" aria-label="Partitura en clave de fa">${staffLines(24,336,0)}<text x="32" y="96" font-size="54" font-family="Georgia,serif" fill="#50758c">𝄢</text>${glyph(step,186,0,'#1686d9')}</svg>`;
+    }
+    const event = step && step.rest ? step : (step || {right:['Do'], left:[], dur:'q', rest:false});
+    return `<svg class="music-staff-svg" viewBox="0 0 360 130" role="img" aria-label="Partitura en clave de sol">${staffLines(24,336,0)}<text x="34" y="88" font-size="60" font-family="Georgia,serif" fill="#50758c">𝄞</text>${glyph(event,186,0,'#1686d9')}</svg>`;
+  }
+
+  function validateCatalog(){
+    const errors = [];
+    const ids = new Set();
+    for(const song of SONGS.concat(LESSONS)){
+      if(ids.has(song.id)) errors.push('id repetido '+song.id);
+      ids.add(song.id);
+      for(const event of normalizeScore(song.notes)){
+        if(!BEATS[event.dur]) errors.push(song.id+' figura '+event.dur);
+        for(const pitch of stepPitches(event)){
+          if(!FREQ[pitch]) errors.push(song.id+' nota desconocida '+pitch);
+        }
+      }
+    }
+    return errors;
+  }
+
+  const api = {
+    NOTES:FREQ, LETTER, TREBLE_Y, BASS_Y, BEATS, LINES, LESSONS, SONGS, CHEST_RANGES,
+    solfege, isBass, beats, normalizeEvent, normalizeScore, stepPitches, leadPitch, stepHand,
+    judgeTiming, prevDate, chestTier, rollChestReward, claimDecision, sanitizeProgress,
+    drawCurrent, glyph, validateCatalog
+  };
+  if(typeof window!=='undefined') window.SonataMusic = api;
+  if(typeof module!=='undefined') module.exports = api;
+})();
