@@ -24,6 +24,18 @@
   }
   function isBass(id){return /3$/.test(id);}
   function beats(dur){return BEATS[dur] || 1;}
+  function effectiveBpm(bpm, scale){
+    const base=Math.min(160, Math.max(40, Math.round(Number(bpm)||80)));
+    const pct=Math.min(100, Math.max(50, Math.round(Number(scale)||100)));
+    return Math.max(20, Math.round(base*pct/100));
+  }
+  function bumpTempo(scale){return Math.min(100, (Math.round(Number(scale)||100))+5);}
+  function focusedPitches(step, focus){
+    if(!step||step.rest) return [];
+    if(focus==='left') return step.left.slice();
+    if(focus==='right') return step.right.slice();
+    return step.left.concat(step.right);
+  }
 
   function normalizeEvent(item){
     if(typeof item==='string') return {right:[item], left:[], dur:'q', rest:false, chord:''};
@@ -130,6 +142,10 @@
       bpm: Math.min(160, Math.max(40, Math.round(Number(source.bpm)||80))),
       metroClick: source.metroClick!==false,
       rhythmOff: source.rhythmOff===true,
+      waitMode: source.waitMode!==false,
+      tempoScale: Math.min(100, Math.max(50, Math.round(Number(source.tempoScale)||100))),
+      loopGoal: Math.min(8, Math.max(1, Math.round(Number(source.loopGoal)||3))),
+      loopAutoTempo: source.loopAutoTempo===true,
       dailyGoal: goals.includes(goal) ? goal : 10,
       practiceLog: log,
       sessionHistory: history,
@@ -343,7 +359,7 @@
 
   const api = {
     NOTES:FREQ, LETTER, TREBLE_Y, BASS_Y, BEATS, LINES, LESSONS, SONGS, CHEST_RANGES,
-    solfege, isBass, beats, normalizeEvent, normalizeScore, stepPitches, leadPitch, stepHand,
+    solfege, isBass, beats, effectiveBpm, bumpTempo, focusedPitches, normalizeEvent, normalizeScore, stepPitches, leadPitch, stepHand,
     judgeTiming, prevDate, chestTier, rollChestReward, claimDecision, sanitizeProgress,
     drawCurrent, glyph, validateCatalog
   };
