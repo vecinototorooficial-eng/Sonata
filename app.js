@@ -581,9 +581,10 @@
     const tips=[];
     if(!micStream) tips.push('Permite el micrófono en el navegador y pulsa Activar micrófono.');
     if(noise>0.02) tips.push('Hay ruido de fondo. Aléjate de ventiladores y acércate al piano.');
-    if(diagPeak>0&&diagPeak<0.03) tips.push('La señal es débil. Acerca el micrófono o toca un poco más fuerte.');
-    tips.push('Los auriculares Bluetooth pueden retrasar lo que oyes. Para practicar, usa el altavoz o auriculares con cable.');
-    return `${heading('Diagnóstico del micrófono','Mide el ruido y comprueba Do, Mi y Sol.')}<section class="calibrate-card"><p>Toca Do, luego Mi y luego Sol. Cada línea muestra la nota oída, la octava y la confianza. La detección de acordes por micrófono sigue siendo aproximada.</p>${listenPanel()}<p id="diagNoise">Ruido de la sala: ${noise?noise.toFixed(3):'—'}</p><ol class="diag-list" id="diagList">${rows||'<li>Aún no hay notas.</li>'}</ol><ul class="diag-tips">${tips.map(tip=>`<li>${tip}</li>`).join('')}</ul><div class="lesson-controls">${micStream?'':'<button class="btn" data-mic-ask>🎤 ACTIVAR MICRÓFONO</button>'}<button class="btn" id="recalibrateMic">RECALIBRAR</button><button class="btn ghost" data-nav="profile">Volver al perfil</button></div></section>`;
+    const weakTip='La señal es débil. Acerca el micrófono o toca un poco más fuerte.';
+    const btTip='Los auriculares Bluetooth pueden retrasar lo que oyes. Para practicar, usa el altavoz o auriculares con cable.';
+    const weakStyle=(diagPeak>0&&diagPeak<0.03)?'':'display:none';
+    return `${heading('Diagnóstico del micrófono','Mide el ruido y comprueba Do, Mi y Sol.')}<section class="calibrate-card"><p>Toca Do, luego Mi y luego Sol. Cada línea muestra la nota oída, la octava y la confianza. La detección de acordes por micrófono sigue siendo aproximada.</p>${listenPanel()}<p id="diagNoise">Ruido de la sala: ${noise?noise.toFixed(3):'—'}</p><ol class="diag-list" id="diagList">${rows||'<li>Aún no hay notas.</li>'}</ol><ul class="diag-tips">${tips.map(tip=>`<li>${tip}</li>`).join('')}<li id="weakSignalHint" style="${weakStyle}">${weakTip}</li><li>${btTip}</li></ul><div class="lesson-controls">${micStream?'':'<button class="btn" data-mic-ask>🎤 ACTIVAR MICRÓFONO</button>'}<button class="btn" id="recalibrateMic">RECALIBRAR</button><button class="btn ghost" data-nav="profile">Volver al perfil</button></div></section>`;
   }
   function noteDiagnostic(frame){
     if(!frame) return;
@@ -595,6 +596,11 @@
       if(noiseNode.dataset.source!==text){noiseNode.dataset.source=text;noiseNode.textContent=text;}
     }
     if(frame.level>diagPeak) diagPeak=frame.level;
+    const weak=document.getElementById('weakSignalHint');
+    if(weak){
+      const show=diagPeak>0&&diagPeak<0.03;
+      weak.style.display=show?'':'none';
+    }
     if(!frame.emit||diagStep>=DIAG_NOTES.length) return;
     const target=DIAG_NOTES[diagStep];
     const ok=frame.emit===target;
@@ -648,7 +654,19 @@
       const clean=!activity.passMistakes;
       if(clean){
         activity.loopClean=(activity.loopClean||0)+1;
-        if(state.loopAutoTempo){state.tempoScale=Music.bumpTempo(state.tempoScale);document.querySelectorAll('#tempoRead,#tempoReadProfile').forEach(node=>{node.textContent=String(state.tempoScale);});save();startMetronome();}
+        if(state.loopAutoTempo){
+          const beforeMs=beatMs();
+          state.tempoScale=Music.bumpTempo(state.tempoScale);
+          document.querySelectorAll('#tempoRead,#tempoReadProfile').forEach(node=>{node.textContent=String(state.tempoScale);});
+          save();
+          // Keep the metronome phase aligned when auto-raising tempo at a clean loop boundary.
+          if(activity?.origin){
+            const now=performance.now();
+            const beatCount=(now-activity.origin)/beforeMs;
+            const afterMs=beatMs();
+            activity.origin=now-beatCount*afterMs;
+          }
+        }
       }
       activity.passMistakes=0;
       if((activity.loopClean||0)>=(state.loopGoal||3)){
