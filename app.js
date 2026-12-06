@@ -495,11 +495,17 @@
   function stepLabel(step){
     if(!step) return '';
     if(step.rest) return 'Silencio';
+    const focus=(activity&&activity.handFocus)||'both';
+    if(step.chord && focus!=='both'){
+      const ids=Music.focusedPitches(step, focus);
+      if(ids.length===1) return prettyName(ids[0]);
+      if(ids.length) return ids.map(id=>Music.solfege(id)).join(' · ');
+    }
     if(step.chord==='Do') return 'Acorde de Do';
     if(step.chord==='Fa') return 'Acorde de Fa';
     if(step.chord==='Sol') return 'Acorde de Sol';
     if(step.chord==='Lam') return 'Acorde de Lam';
-    const ids=Music.focusedPitches(step, activity&&activity.handFocus||'both');
+    const ids=(activity&&focus!=='both')?Music.focusedPitches(step, focus):Music.stepPitches(step);
     if(ids.length===1) return prettyName(ids[0]);
     return ids.map(id=>Music.solfege(id)).join(' · ');
   }
@@ -626,7 +632,22 @@
     document.querySelectorAll('.nav-item').forEach(el=>el.classList.toggle('selected',el.dataset.nav===next||(next==='play'&&el.dataset.nav==='path')));
     window.scrollTo({top:0,behavior:'instant'});
     syncHeader();
-    if(next==='play' && activity){skipOtherHand();updateFingerGuide();updateScore();beginPracticeClock();startMetronome();scheduleRest();}
+    if(next==='play' && activity){
+      skipOtherHand();
+      const nextStep=activity.notes[activity.index];
+      const target=document.getElementById('targetNote');
+      if(target) target.textContent=stepLabel(nextStep);
+      const staff=document.getElementById('staffDrawing');
+      if(staff&&nextStep){staff.innerHTML=staffDrawing(nextStep);staff.classList.toggle('grand',pieceIsGrand());}
+      const bar=document.getElementById('activityBar');
+      if(bar&&activity.notes.length){
+        const percent=Math.round(activity.index/activity.notes.length*100);
+        bar.style.width=`${percent}%`;
+      }
+      const info=document.querySelector('.lesson-header p');
+      if(info&&activity.notes.length) info.textContent=`Nota ${activity.index+1} de ${activity.notes.length}`;
+      updateFingerGuide();updateScore();beginPracticeClock();startMetronome();scheduleRest();
+    }
     else endPracticeClock();
     armChestClock();
   }
@@ -659,29 +680,26 @@
       if(clean){
         activity.loopClean=(activity.loopClean||0)+1;
         if(state.loopAutoTempo){
-          const beforeMs=beatMs();
+          const oldBeat=beatMs();
+          const now=performance.now();
+          const currentBeat=(activity.origin!=null)?(now-activity.origin)/oldBeat:null;
           state.tempoScale=Music.bumpTempo(state.tempoScale);
-          document.querySelectorAll('#tempoRead,#tempoReadProfile').forEach(node=>{node.textContent=String(state.tempoScale);});
           save();
-          // Keep the metronome phase aligned when auto-raising tempo at a clean loop boundary.
-          if(activity?.origin){
-            const now=performance.now();
-            const beatCount=(now-activity.origin)/beforeMs;
-            const afterMs=beatMs();
-            activity.origin=now-beatCount*afterMs;
-            if(metroTick){
-              const now2=performance.now();
-              const elapsed=Math.round((now2-activity.origin)/afterMs);
-              const next=activity.origin+(elapsed+1)*afterMs;
-              clearTimeout(metroTimer);
-              metroTimer=setTimeout(metroTick, Math.max(0,next-now2));
-            }
+          const read=document.getElementById('tempoRead');if(read) read.textContent=String(state.tempoScale);
+          const range=document.getElementById('tempoScale');if(range) range.value=String(state.tempoScale);
+          if(currentBeat!=null){
+            const newBeat=beatMs();
+            activity.origin=now-currentBeat*newBeat;
           }
         }
       }
       activity.passMistakes=0;
       if((activity.loopClean||0)>=(state.loopGoal||3)){
         activity.loopEnabled=false;
+        const btn=document.getElementById('toggleLoop');
+        if(btn){btn.textContent='⟳ REPETIR 4 NOTAS';btn.setAttribute('aria-pressed',String(false));}
+        const status=document.getElementById('loopStatus');
+        if(status) status.textContent='Sin fragmento';
         toast(`Fragmento limpio ${activity.loopClean} veces. Seguimos.`);
       }else{
         const loopBeats=activity.notes.slice(activity.loopStart,activity.loopEnd).reduce((sum,step)=>sum+Music.beats(step.dur),0);
@@ -861,7 +879,7 @@
         restTimer=setTimeout(scheduleRest, 40);
         return;
       }
-      const wait=state.waitMode?Music.beats(step.dur)*beatMs():400;
+      const wait=Music.beats(step.dur)*beatMs();
       restTimer=setTimeout(()=>{
         if(!activity||activity.notes[activity.index]!==step||activity.waiting) return;
         activity.expectedBeat+=Music.beats(step.dur);
@@ -1160,9 +1178,11 @@
       getTolerance:()=>state.centsTolerance||45,
       getExpectedHz:()=>{
         if(route!=='play'||!activity||activity.chooseHand||activity.placeHands) return null;
-        const focused=Music.focusedPitches(activity.notes[activity.index]||{}, activity.handFocus||'both');
-        const lead=focused.slice().sort((a,b)=>NOTES[a]-NOTES[b])[0];
-        return lead?NOTES[lead]:null;
+        const step=activity.notes[activity.index];
+        if(!step) return null;
+        const focus=activity.handFocus||'both';
+        const expected=Music.focusedPitches(step, focus)[0]||Music.leadPitch(step);
+        return expected?NOTES[expected]:null;
       }
     });
     const buffer=new Float32Array(micNode.fftSize);
@@ -1177,7 +1197,7 @@
       if(route!=='play'&&route!=='calibrate'&&route!=='diagnose'){paintListen(window.SonataPitch.rms(buffer),null,null,null);return;}
       const frame=micTracker.push(buffer,micContext.sampleRate);
       paintListen(frame.level,frame.note,frame.frequency,frame.confidence);
-      if(route==='diagnose'){noteDiagnostic(frame);return;}
+      if(route==='diagnose') noteDiagnostic(frame);
       if(!frame.emit) return;
       if(route==='calibrate'&&(frame.emit==='Do'||frame.emit==='Do5')) markCalibrated(frame.emit);
       else if(route==='play') handleNote(frame.emit,'micrófono');
@@ -1245,28 +1265,47 @@
     if(e.target.closest('#claimDailyChest')){claimDailyChest();return}
     const span=e.target.closest('[data-stats-span]');if(span){statsSpan=Number(span.dataset.statsSpan)||7;navigate('profile');return}
     const goal=e.target.closest('[data-goal]');if(goal){state.dailyGoal=Number(goal.dataset.goal);save();navigate('profile');return}
-    if(e.target.closest('#hearTarget')&&activity){const notes=Music.focusedPitches(activity.notes[activity.index]||{}, activity.handFocus||'both');const lead=notes[0];if(lead)playTone(lead);return}
+    if(e.target.closest('#hearTarget')&&activity){
+      const step=activity.notes[activity.index];
+      const focus=activity.handFocus||'both';
+      const lead=(step?Music.focusedPitches(step, focus)[0]:null)||(step?Music.leadPitch(step):null);
+      if(lead) playTone(lead);
+      return;
+    }
     if(e.target.closest('#enableMidi')){enableMIDI();return}
     const hand=e.target.closest('[data-hand]');if(hand&&activity){activity.hand=hand.dataset.hand;activity.chooseHand=false;activity.placeHands=true;if(state.micChoice==='granted'&&!micStream) requestMic();navigate('play');return}
     if(e.target.closest('#handsReady')&&activity){activity.placeHands=false;navigate('play');return}
     if(e.target.closest('#handSettings')&&activity){activity.chooseHand=true;activity.placeHands=false;navigate('play');return}
     const focus=e.target.closest('[data-focus]');if(focus&&activity){activity.handFocus=focus.dataset.focus;activity.collected=[];navigate('play');return}
     if(e.target.closest('#markLoopStart')&&activity){activity.loopStart=activity.index;activity.loopEnd=Math.min(activity.notes.length,activity.index+4);activity.loopEnabled=true;activity.loopClean=0;activity.passMistakes=0;navigate('play');toast('Inicio del fragmento marcado.');return}
-    if(e.target.closest('#markLoopEnd')&&activity){if(activity.loopStart<0)activity.loopStart=0;activity.loopEnd=Math.max(activity.loopStart+1,activity.index+1);activity.loopEnabled=true;activity.loopClean=0;activity.passMistakes=0;navigate('play');toast('Fin del fragmento marcado.');return}
+    if(e.target.closest('#markLoopEnd')&&activity){
+      if(activity.loopStart<0) activity.loopStart=Math.max(0,activity.index-3);
+      activity.loopEnd=Math.max(activity.loopStart+1,Math.min(activity.notes.length,activity.index+1));
+      activity.loopEnabled=true;activity.loopClean=0;activity.passMistakes=0;navigate('play');toast('Fin del fragmento marcado.');return;
+    }
     if(e.target.closest('#recalibrateMic')){diagStep=0;diagRows=[];diagNoise=[];diagPeak=0;if(micTracker)micTracker.reset();navigate('diagnose');toast('Medición reiniciada.');return}
     if(e.target.closest('#toggleLoop')&&activity){
       activity.loopEnabled=!activity.loopEnabled;
-      if(activity.loopEnabled){activity.loopStart=activity.index;activity.loopEnd=Math.min(activity.notes.length,activity.index+4);activity.loopClean=0;activity.passMistakes=0;}
-      else{activity.loopStart=-1;activity.loopEnd=-1}
+      if(activity.loopEnabled){
+        activity.loopStart=activity.index;
+        activity.loopEnd=Math.min(activity.notes.length,activity.index+4);
+        activity.loopClean=0;
+        activity.passMistakes=0;
+      }else{
+        activity.loopStart=-1;activity.loopEnd=-1;
+      }
       const btn=document.getElementById('toggleLoop');btn.textContent=activity.loopEnabled?'⟳ QUITAR BUCLE':'⟳ REPETIR 4 NOTAS';btn.setAttribute('aria-pressed',String(activity.loopEnabled));
+      const status=document.getElementById('loopStatus');
+      if(status) status.textContent=activity.loopEnabled?`Repetición ${activity.loopClean||0} de ${state.loopGoal}`:'Sin fragmento';
       toast(activity.loopEnabled?'Repitiendo este fragmento de 4 notas.':'Repetición desactivada.');return;
     }
     if(e.target.closest('#demoSequence')&&activity){
       clearTimeout(demoTimer);
       const segment=activity.notes.slice(activity.index,activity.index+4);
-      ignoreMicUntil=performance.now()+Math.max(0,segment.length-1)*beatMs()+750;
+      const beat=beatMs();
+      ignoreMicUntil=performance.now()+(segment.length-1)*beat+750;
       if(micTracker) micTracker.reset();
-      segment.forEach((step,i)=>{const lead=Music.focusedPitches(step,activity.handFocus||'both')[0]||Music.leadPitch(step);if(lead)demoTimer=setTimeout(()=>playTone(lead),i*beatMs())});
+      segment.forEach((step,i)=>{const lead=Music.focusedPitches(step,activity.handFocus||'both')[0]||Music.leadPitch(step);if(lead)demoTimer=setTimeout(()=>playTone(lead),i*beat)});
       return;
     }
     if(e.target.closest('#dismissPrize')){dismissPrize();return}
