@@ -610,7 +610,12 @@
     if(route!=='play'||!activity)return;
     activity.waiting=false;
     if(activity.index>=activity.notes.length){activity.finished=true;finishActivity();return}
-    if(activity.loopEnabled&&activity.loopStart>=0&&activity.index>=activity.loopEnd){activity.index=activity.loopStart;activity.expectedBeat=activity.notes.slice(0,activity.index).reduce((sum,step)=>sum+Music.beats(step.dur),-(activity.pickup||0));}
+    if(activity.loopEnabled&&activity.loopStart>=0&&activity.index>=activity.loopEnd){
+      const loopBeats=activity.notes.slice(activity.loopStart,activity.loopEnd).reduce((sum,step)=>sum+Music.beats(step.dur),0);
+      activity.index=activity.loopStart;
+      // Keep expectedBeat aligned with the metronome clock (origin) across loop repeats.
+      activity.expectedBeat-=loopBeats;
+    }
     const next=activity.notes[activity.index];
     const target=document.getElementById('targetNote');
     if(target) target.textContent=stepLabel(next);
@@ -643,7 +648,8 @@
     activity.expectedBeat+=Music.beats(done.dur);
     activity.index++;
     activity.collected=[];
-    activity.waiting=false;
+    // Lock input until the UI advances to the next highlighted note.
+    activity.waiting=true;
     const word=timing==='early'?'Pronto':timing==='late'?'Tarde':timing==='on'?'A tiempo':'';
     showFeedback('correct',word?`✓ ¡Correcto! ${word}`:'✓ ¡Correcto!',note);
     clearTimeout(feedbackTimer);
@@ -747,8 +753,24 @@
     if(!activity) return;
     const step=activity.notes[activity.index];
     if(!step||!step.rest) return;
-    if(state.rhythmOff||!activity.origin){
-      const wait=state.rhythmOff?Music.beats(step.dur)*600:400;
+    if(state.rhythmOff){
+      const wait=Music.beats(step.dur)*600;
+      restTimer=setTimeout(()=>{
+        if(!activity||activity.notes[activity.index]!==step||activity.waiting) return;
+        activity.expectedBeat+=Music.beats(step.dur);
+        activity.index++;
+        activity.waiting=false;
+        advanceNote(false);
+      }, wait);
+      return;
+    }
+    if(!activity.origin){
+      // Rhythm enabled during the count-in: don't consume the rest early.
+      if(activity.counting){
+        restTimer=setTimeout(scheduleRest, 40);
+        return;
+      }
+      const wait=400;
       restTimer=setTimeout(()=>{
         if(!activity||activity.notes[activity.index]!==step||activity.waiting) return;
         activity.expectedBeat+=Music.beats(step.dur);
