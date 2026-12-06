@@ -250,7 +250,7 @@
       n('Mi','q'),n('Mi','q'),n('Re','q'),n('Do','q'), n('Do','h'),
       n('Do','q'),n('Mi','q'),n('Fa','q'),n('Sol','q'), n('Mi','q'),n('Do','q'),n('Mi','q'),n('Re','q'), n('Do','w')
     ]},
-    {id:'minuet',title:'Minueto en Sol',emoji:'🎻',desc:'Dominio público · Avanzado · Petzold, simplificado sin sostenidos',premium:false,grade:'avanzado',meter:3,notes:[
+    {id:'minuet',title:'Minueto en Sol',emoji:'🎻',desc:'Dominio público · Avanzado · Petzold, simplificado sin sostenidos',premium:false,grade:'avanzado',meter:3,pickup:1,notes:[
       n('Re5','q'),
       n('Si','q'),n('Sol','q'),n('La','q'), n('Si','q'),n('Do5','q'),n('Re5','q'), n('Do5','q'),n('Si','q'),n('La','q'), n('Si','t'),
       n('Re5','q'),n('Sol5','q'),n('Re5','q'), n('Sol5','q'),n('Re5','q'),n('Si','q'), n('La','q'),n('Re5','q'),n('Re5','q'), n('Sol','t')
@@ -305,13 +305,8 @@
     }).join('');
     const stem = step.dur==='w' ? '' : `<line x1="${stemX}" y1="${stemUp?top-1:bottom+1}" x2="${stemX}" y2="${stemY}" stroke="${color}" stroke-width="2.4" stroke-linecap="round"/>`;
     const flag = step.dur==='e' ? `<path d="M${stemX} ${stemY} q12 8 4 18" fill="none" stroke="${color}" stroke-width="2.3" stroke-linecap="round"/>` : '';
-    const dot = step.dur==='t' ? (() => {
-      const yHead = pitchY(ids[0], clef)+dy;
-      // Augmentation dot for dotted-half notes (dur 't').
-      const dotX = stemUp ? x-4 : x+4;
-      return `<circle cx="${dotX}" cy="${yHead}" r="2.8" fill="${color}"/>`;
-    })() : '';
-    return heads+stem+dot+flag;
+    const dot = step.dur==='t' ? `<circle cx="${x+18}" cy="${bottom-6}" r="2.6" fill="${color}"/>` : '';
+    return heads+stem+flag+dot;
   }
 
   function drawCurrent(step, options){

@@ -298,20 +298,19 @@
     if(!rows.length) return '<p>Todavía no hay una tendencia de precisión. Termina un ejercicio para verla.</p>';
     const w=320,h=90;
     const step=rows.length===1?0:w/(rows.length-1);
-    const line=(key,color)=>{
-      let d='';
-      let started=false;
-      for(let i=0;i<rows.length;i++){
-        const value=rows[i][key];
-        if(value==null){started=false;continue;}
+    const line=key=>{
+      let path='',drawing=false;
+      rows.forEach((row,i)=>{
+        const value=row[key];
+        if(typeof value!=='number'){drawing=false;return;}
         const x=(i*step).toFixed(1);
         const y=(h-8-(value/100)*(h-16)).toFixed(1);
-        d+=`${started?'L':'M'} ${x} ${y} `;
-        started=true;
-      }
-      return d.trim();
+        path+=`${drawing?'L':'M'} ${x} ${y} `;
+        drawing=true;
+      });
+      return path;
     };
-    return `<div class="chart-block"><b>Precisión y ritmo</b><svg class="stats-chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Tendencia de precisión y ritmo"><path d="${line('accuracy','#1686d9')}" fill="none" stroke="#1686d9" stroke-width="3"/><path d="${line('rhythm','#1f9d6a')}" fill="none" stroke="#1f9d6a" stroke-width="3"/></svg><small>Azul: precisión. Verde: ritmo. Las sesiones sin ritmo no dibujan el verde.</small></div>`;
+    return `<div class="chart-block"><b>Precisión y ritmo</b><svg class="stats-chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Tendencia de precisión y ritmo"><path d="${line('accuracy')}" fill="none" stroke="#1686d9" stroke-width="3"/><path d="${line('rhythm')}" fill="none" stroke="#1f9d6a" stroke-width="3"/></svg><small>Azul: precisión. Verde: ritmo. Las sesiones sin ritmo no dibujan el verde.</small></div>`;
   }
   function missedList(){
     const rows=Object.entries(state.missedNotes||{}).filter(([,count])=>count>0).sort((a,b)=>b[1]-a[1]).slice(0,5);
@@ -348,7 +347,7 @@
     }else if(songLocked(data)){navigate('premium');return}
     stopInputs();
     const fixed=data.fixedHand||'';
-    activity={type,id,title:data.title,notes:Music.normalizeScore(data.notes),index:0,correct:0,mistakes:0,attempts:0,source:'pantalla',finished:false,hand:fixed==='both'?'both':(fixed||'right'),chooseHand:!fixed,placeHands:!!fixed,waiting:false,loopStart:-1,loopEnd:-1,loopEnabled:false,meter:data.meter||4,fixedHand:fixed,collected:[],expectedBeat:0,onTime:0,timed:0,origin:null,counting:false};
+    activity={type,id,title:data.title,notes:Music.normalizeScore(data.notes),index:0,correct:0,mistakes:0,attempts:0,source:'pantalla',finished:false,hand:fixed==='both'?'both':(fixed||'right'),chooseHand:!fixed,placeHands:!!fixed,waiting:false,loopStart:-1,loopEnd:-1,loopEnabled:false,meter:data.meter||4,pickup:data.pickup||0,fixedHand:fixed,collected:[],expectedBeat:-(data.pickup||0),onTime:0,timed:0,origin:null,counting:false};
     navigate('play');
   }
   // Guía ilustrativa para principiantes; no sustituye la digitación de una partitura revisada.
@@ -486,13 +485,10 @@
     const bass=pitches.some(note=>String(note).endsWith('3'));
     const rows=[];
     if(bass) rows.push(keyboardRow(['Do3','Re3','Mi3','Fa3','Sol3','La3','Si3','Do'],'left'));
-    if(birthday){
-      rows.push(keyboardRow(['Sol','La','Si','Do5','Re5','Mi5','Fa5','Sol5'],'right',[1,2,4,5,7]));
-    }else{
-      rows.push(keyboardRow(['Do','Re','Mi','Fa','Sol','La','Si','Do5'],'right'));
-      const needsUpper=pitches.some(note=>['Re5','Mi5','Fa5','Sol5'].includes(note));
-      if(needsUpper) rows.push(keyboardRow(['Do5','Re5','Mi5','Fa5','Sol5'],'right',[1,2,4]));
-    }
+    const needsHigh=pitches.some(note=>['Re5','Mi5','Fa5','Sol5'].includes(note));
+    if(birthday) rows.push(keyboardRow(['Sol','La','Si','Do5','Re5','Mi5','Fa5','Sol5'],'right',[1,2,4,5,7]));
+    else if(needsHigh) rows.push(keyboardRow(['Do','Re','Mi','Fa','Sol','La','Si','Do5','Re5','Mi5','Fa5','Sol5'],'right',[1,2,4,5,6,8,9,11]));
+    else rows.push(keyboardRow(['Do','Re','Mi','Fa','Sol','La','Si','Do5'],'right'));
     return `<div class="keyboard-guide"><span>Letras del ordenador: C Do, D Re, E Mi, F Fa, G Sol, A La, B Si. La letra sigue la nota esperada; Mayús o 8 suben la octava.</span></div>${rows.join('')}`;
   }
   const DUR_WORD={e:'corchea',q:'negra',h:'blanca',w:'redonda',t:'3 pulsos'};
@@ -591,8 +587,7 @@
     armChestClock();
   }
   function playTone(note){
-    ignoreMicUntil=performance.now()+750;
-    if(micTracker) micTracker.reset();
+    muteMic(750);
     try {
       const Context=window.AudioContext||window.webkitAudioContext;
       if(!Context)return;
@@ -611,11 +606,11 @@
     if(label){label.textContent=message;label.style.color=status==='correct'?'#138f53':'#d42d43';}
     if(note){const key=Array.from(document.querySelectorAll('.white-key')).find(el=>el.dataset.note===note);key?.classList.add(status==='correct'?'correct-flash':'wrong-flash');setTimeout(()=>key?.classList.remove('correct-flash','wrong-flash'),480)}
   }
-  function advanceNote(){
+  function advanceNote(keepFeedback){
     if(route!=='play'||!activity)return;
     activity.waiting=false;
     if(activity.index>=activity.notes.length){activity.finished=true;finishActivity();return}
-    if(activity.loopEnabled&&activity.loopStart>=0&&activity.index>=activity.loopEnd){activity.index=activity.loopStart;}
+    if(activity.loopEnabled&&activity.loopStart>=0&&activity.index>=activity.loopEnd){activity.index=activity.loopStart;activity.expectedBeat=activity.notes.slice(0,activity.index).reduce((sum,step)=>sum+Music.beats(step.dur),-(activity.pickup||0));}
     const next=activity.notes[activity.index];
     const target=document.getElementById('targetNote');
     if(target) target.textContent=stepLabel(next);
@@ -623,8 +618,10 @@
     if(staff){staff.innerHTML=staffDrawing(next);staff.classList.toggle('grand',pieceIsGrand());}
     updateFingerGuide();updateScore();
     scheduleRest();
-    const stage=document.getElementById('lessonStage');stage?.classList.remove('feedback-correct','feedback-wrong');
-    const label=document.getElementById('lessonFeedback');if(label){label.textContent='🎹 Toca la siguiente nota';label.style.color='#287fb9'}
+    if(!keepFeedback){
+      const stage=document.getElementById('lessonStage');stage?.classList.remove('feedback-correct','feedback-wrong');
+      const label=document.getElementById('lessonFeedback');if(label){label.textContent='🎹 Toca la siguiente nota';label.style.color='#287fb9'}
+    }
     const bar=document.getElementById('activityBar');if(bar)bar.style.width=`${activity.index/activity.notes.length*100}%`;
     const info=document.querySelector('.lesson-header p');if(info)info.textContent=`Nota ${activity.index+1} de ${activity.notes.length}`;
   }
@@ -646,20 +643,15 @@
     activity.expectedBeat+=Music.beats(done.dur);
     activity.index++;
     activity.collected=[];
-    activity.waiting=true;
+    activity.waiting=false;
     const word=timing==='early'?'Pronto':timing==='late'?'Tarde':timing==='on'?'A tiempo':'';
     showFeedback('correct',word?`✓ ¡Correcto! ${word}`:'✓ ¡Correcto!',note);
-    const beatMs=60000/state.bpm;
-    let delay=560;
-    if(activity.origin){
-      const nextExpected=activity.origin+activity.expectedBeat*beatMs;
-      delay=Math.max(0, Math.round(nextExpected-performance.now()));
-    }else{
-      delay=Math.max(0, Math.round(Music.beats(done.dur)*beatMs));
-    }
-    // Unlock the next note based on the intended metronome grid, not a fixed UI delay.
-    delay=Math.max(120, delay);
-    clearTimeout(feedbackTimer);feedbackTimer=setTimeout(advanceNote,delay);
+    clearTimeout(feedbackTimer);
+    const beatMs=60000/(state.bpm||80);
+    const upcoming=activity.notes[activity.index];
+    const gap=upcoming?Music.beats(upcoming.dur)*beatMs:beatMs;
+    const hold=state.rhythmOff?420:Math.min(70, Math.round(gap*0.15));
+    feedbackTimer=setTimeout(()=>advanceNote(true), hold);
   }
   function wrongNote(note,expected){
     activity.attempts++;
@@ -672,7 +664,7 @@
     if(!(note in NOTES))return;
     const step=activity.notes[activity.index];
     if(!step)return;
-    if(!state.rhythmOff&&(activity.counting||!activity.origin)){showFeedback('wrong','Escucha la cuenta del metrónomo.','');return;}
+    if(!state.rhythmOff&&activity.counting){showFeedback('wrong','Escucha la cuenta del metrónomo.','');return;}
     const pressed=Array.from(document.querySelectorAll('.white-key')).find(el=>el.dataset.note===note);
     pressed?.classList.add('pressed');if(pressed)setTimeout(()=>pressed.classList.remove('pressed'),160);
     if(source==='pantalla')playTone(note);
@@ -708,10 +700,14 @@
     state.lastDay=today;
   }
   function stopMetronome(){clearTimeout(metroTimer);metroTimer=null;clearTimeout(restTimer);restTimer=null;if(activity)activity.counting=false;}
+  function muteMic(ms){
+    const until=performance.now()+ms;
+    if(until>ignoreMicUntil) ignoreMicUntil=until;
+    if(micTracker) micTracker.reset();
+  }
   function playClick(accent){
     if(!state.metroClick) return;
-    ignoreMicUntil=performance.now()+180;
-    if(micTracker) micTracker.reset();
+    muteMic(180);
     try{
       const Context=window.AudioContext||window.webkitAudioContext;
       if(!Context)return;
@@ -742,9 +738,9 @@
     if(performance.now()+30<end) return;
     activity.expectedBeat+=Music.beats(step.dur);
     activity.index++;
-    activity.waiting=true;
+    activity.waiting=false;
     clearTimeout(feedbackTimer);
-    feedbackTimer=setTimeout(advanceNote,160);
+    advanceNote(false);
   }
   function scheduleRest(){
     clearTimeout(restTimer);
@@ -757,8 +753,8 @@
         if(!activity||activity.notes[activity.index]!==step||activity.waiting) return;
         activity.expectedBeat+=Music.beats(step.dur);
         activity.index++;
-        activity.waiting=true;
-        feedbackTimer=setTimeout(advanceNote,120);
+        activity.waiting=false;
+        advanceNote(false);
       }, wait);
       return;
     }
@@ -770,31 +766,41 @@
     stopMetronome();
     if(!activity||route!=='play'||activity.chooseHand||activity.placeHands||state.rhythmOff){
       paintBeat(state.rhythmOff?'Sin ritmo':'—', false);
-      if(activity) activity.origin=null;
+      if(activity){activity.origin=null;activity.counting=false;}
       return;
     }
     activity.origin=null;
     activity.counting=true;
-    // If the first note is a pickup (starts before the bar downbeat), shift the
-    // metronome grid so beat-1 accents align with the written rhythm.
-    const first=activity.notes&&activity.notes[0];
-    const meter=activity.meter||4;
-    const firstBeats=first&&!first.rest?Music.beats(first.dur):0;
-    const pickupOffsetBeats=(activity.id==='minuet' && firstBeats>0 && firstBeats<meter) ? (meter-firstBeats) : 0;
-    activity.expectedBeat=pickupOffsetBeats;
+    activity.expectedBeat=-(activity.pickup||0);
     let counted=0;
     const tick=()=>{
       if(route!=='play'||!activity||state.rhythmOff) return;
       const beatMs=60000/state.bpm;
-      if(activity.counting){
+      const meter=activity.meter||4;
+      const pickup=activity.pickup||0;
+      if(!activity.origin){
         counted++;
-        paintBeat(counted, true);
-        playClick(counted===1);
-        setTimeout(()=>paintBeat(counted, false), 90);
-        if(counted>=meter) activity.counting=false;
+        if(counted<=meter){
+          paintBeat(counted, true);
+          playClick(counted===1);
+          setTimeout(()=>paintBeat(counted, false), 90);
+          if(pickup && counted>=meter-pickup+1){
+            activity.origin=performance.now()+(meter-counted+1)*beatMs;
+            activity.counting=false;
+            activity.expectedBeat=-pickup;
+          }
+        }else{
+          activity.origin=performance.now();
+          activity.counting=false;
+          activity.expectedBeat=0;
+          paintBeat(1, true);
+          playClick(true);
+          setTimeout(()=>paintBeat(1, false), 90);
+          maybeAdvanceRest();
+        }
       }else{
-        if(!activity.origin) activity.origin=performance.now()-pickupOffsetBeats*beatMs;
-        const beat=((Math.round((performance.now()-activity.origin)/beatMs)%meter)+1);
+        const elapsed=Math.round((performance.now()-activity.origin)/beatMs);
+        const beat=((elapsed%meter)+meter)%meter+1;
         paintBeat(beat, true);
         playClick(beat===1);
         setTimeout(()=>{const dot=document.getElementById('metroDot');if(dot)dot.classList.remove('is-on');}, 90);
@@ -804,13 +810,27 @@
     };
     tick();
   }
+  let practiceFlush=null;
+  function flushPracticeSlice(){
+    if(!practiceStamp) return;
+    const now=performance.now();
+    const ms=Math.min(3*60*60*1000, now-practiceStamp);
+    if(ms<1000) return;
+    practiceStamp=now;
+    const key=dailyKey();
+    state.practiceLog[key]=(state.practiceLog[key]||0)+ms;
+    save();
+  }
   function beginPracticeClock(){
     if(practiceStamp||route!=='play'||!activity||activity.chooseHand||activity.placeHands) return;
     practiceStamp=performance.now();
+    clearInterval(practiceFlush);
+    practiceFlush=setInterval(flushPracticeSlice, 20000);
   }
   function endPracticeClock(){
+    clearInterval(practiceFlush);practiceFlush=null;
     if(!practiceStamp) return;
-    const ms=performance.now()-practiceStamp;
+    const ms=Math.min(3*60*60*1000, performance.now()-practiceStamp);
     practiceStamp=0;
     if(ms<400) return;
     const key=dailyKey();

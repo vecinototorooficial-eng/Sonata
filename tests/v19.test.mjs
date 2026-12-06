@@ -45,6 +45,9 @@ assert.equal(merged.xp, 42);
 assert.equal(merged.completed.l1.stars, 2);
 assert.equal(merged.micChoice, 'granted');
 
+const dotted = music.drawCurrent({right:['Si'], left:[], dur:'t', rest:false, chord:''});
+assert.match(dotted, /<circle /);
+assert.equal(music.SONGS.find(song => song.id === 'minuet').pickup, 1);
 const grand = music.drawCurrent({right:['Do','Mi','Sol'], left:['Do3'], dur:'h', rest:false, chord:'Do'});
 assert.match(grand, /Pentagrama grande|grand/);
 assert.match(grand, /𝄢/);
