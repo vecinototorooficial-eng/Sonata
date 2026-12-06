@@ -298,7 +298,19 @@
     if(!rows.length) return '<p>Todavía no hay una tendencia de precisión. Termina un ejercicio para verla.</p>';
     const w=320,h=90;
     const step=rows.length===1?0:w/(rows.length-1);
-    const line=(key,color)=>rows.map((row,i)=>`${i===0?'M':'L'} ${(i*step).toFixed(1)} ${(h-8-((row[key]||0)/100)*(h-16)).toFixed(1)}`).join(' ');
+    const line=(key,color)=>{
+      let d='';
+      let started=false;
+      for(let i=0;i<rows.length;i++){
+        const value=rows[i][key];
+        if(value==null){started=false;continue;}
+        const x=(i*step).toFixed(1);
+        const y=(h-8-(value/100)*(h-16)).toFixed(1);
+        d+=`${started?'L':'M'} ${x} ${y} `;
+        started=true;
+      }
+      return d.trim();
+    };
     return `<div class="chart-block"><b>Precisión y ritmo</b><svg class="stats-chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Tendencia de precisión y ritmo"><path d="${line('accuracy','#1686d9')}" fill="none" stroke="#1686d9" stroke-width="3"/><path d="${line('rhythm','#1f9d6a')}" fill="none" stroke="#1f9d6a" stroke-width="3"/></svg><small>Azul: precisión. Verde: ritmo. Las sesiones sin ritmo no dibujan el verde.</small></div>`;
   }
   function missedList(){
@@ -474,7 +486,13 @@
     const bass=pitches.some(note=>String(note).endsWith('3'));
     const rows=[];
     if(bass) rows.push(keyboardRow(['Do3','Re3','Mi3','Fa3','Sol3','La3','Si3','Do'],'left'));
-    rows.push(birthday?keyboardRow(['Sol','La','Si','Do5','Re5','Mi5','Fa5','Sol5'],'right',[1,2,4,5,7]):keyboardRow(['Do','Re','Mi','Fa','Sol','La','Si','Do5'],'right'));
+    if(birthday){
+      rows.push(keyboardRow(['Sol','La','Si','Do5','Re5','Mi5','Fa5','Sol5'],'right',[1,2,4,5,7]));
+    }else{
+      rows.push(keyboardRow(['Do','Re','Mi','Fa','Sol','La','Si','Do5'],'right'));
+      const needsUpper=pitches.some(note=>['Re5','Mi5','Fa5','Sol5'].includes(note));
+      if(needsUpper) rows.push(keyboardRow(['Do5','Re5','Mi5','Fa5','Sol5'],'right',[1,2,4]));
+    }
     return `<div class="keyboard-guide"><span>Letras del ordenador: C Do, D Re, E Mi, F Fa, G Sol, A La, B Si. La letra sigue la nota esperada; Mayús o 8 suben la octava.</span></div>${rows.join('')}`;
   }
   const DUR_WORD={e:'corchea',q:'negra',h:'blanca',w:'redonda',t:'3 pulsos'};
@@ -631,7 +649,17 @@
     activity.waiting=true;
     const word=timing==='early'?'Pronto':timing==='late'?'Tarde':timing==='on'?'A tiempo':'';
     showFeedback('correct',word?`✓ ¡Correcto! ${word}`:'✓ ¡Correcto!',note);
-    clearTimeout(feedbackTimer);feedbackTimer=setTimeout(advanceNote,560);
+    const beatMs=60000/state.bpm;
+    let delay=560;
+    if(activity.origin){
+      const nextExpected=activity.origin+activity.expectedBeat*beatMs;
+      delay=Math.max(0, Math.round(nextExpected-performance.now()));
+    }else{
+      delay=Math.max(0, Math.round(Music.beats(done.dur)*beatMs));
+    }
+    // Unlock the next note based on the intended metronome grid, not a fixed UI delay.
+    delay=Math.max(120, delay);
+    clearTimeout(feedbackTimer);feedbackTimer=setTimeout(advanceNote,delay);
   }
   function wrongNote(note,expected){
     activity.attempts++;
@@ -644,7 +672,7 @@
     if(!(note in NOTES))return;
     const step=activity.notes[activity.index];
     if(!step)return;
-    if(!state.rhythmOff&&activity.counting){showFeedback('wrong','Escucha la cuenta del metrónomo.','');return;}
+    if(!state.rhythmOff&&(activity.counting||!activity.origin)){showFeedback('wrong','Escucha la cuenta del metrónomo.','');return;}
     const pressed=Array.from(document.querySelectorAll('.white-key')).find(el=>el.dataset.note===note);
     pressed?.classList.add('pressed');if(pressed)setTimeout(()=>pressed.classList.remove('pressed'),160);
     if(source==='pantalla')playTone(note);
@@ -681,9 +709,9 @@
   }
   function stopMetronome(){clearTimeout(metroTimer);metroTimer=null;clearTimeout(restTimer);restTimer=null;if(activity)activity.counting=false;}
   function playClick(accent){
+    if(!state.metroClick) return;
     ignoreMicUntil=performance.now()+180;
     if(micTracker) micTracker.reset();
-    if(!state.metroClick) return;
     try{
       const Context=window.AudioContext||window.webkitAudioContext;
       if(!Context)return;
@@ -747,9 +775,14 @@
     }
     activity.origin=null;
     activity.counting=true;
-    activity.expectedBeat=0;
-    let counted=0;
+    // If the first note is a pickup (starts before the bar downbeat), shift the
+    // metronome grid so beat-1 accents align with the written rhythm.
+    const first=activity.notes&&activity.notes[0];
     const meter=activity.meter||4;
+    const firstBeats=first&&!first.rest?Music.beats(first.dur):0;
+    const pickupOffsetBeats=(activity.id==='minuet' && firstBeats>0 && firstBeats<meter) ? (meter-firstBeats) : 0;
+    activity.expectedBeat=pickupOffsetBeats;
+    let counted=0;
     const tick=()=>{
       if(route!=='play'||!activity||state.rhythmOff) return;
       const beatMs=60000/state.bpm;
@@ -760,7 +793,7 @@
         setTimeout(()=>paintBeat(counted, false), 90);
         if(counted>=meter) activity.counting=false;
       }else{
-        if(!activity.origin) activity.origin=performance.now();
+        if(!activity.origin) activity.origin=performance.now()-pickupOffsetBeats*beatMs;
         const beat=((Math.round((performance.now()-activity.origin)/beatMs)%meter)+1);
         paintBeat(beat, true);
         playClick(beat===1);
@@ -777,11 +810,12 @@
   }
   function endPracticeClock(){
     if(!practiceStamp) return;
-    const ms=Math.min(5*60*1000, performance.now()-practiceStamp);
+    const ms=performance.now()-practiceStamp;
     practiceStamp=0;
     if(ms<400) return;
     const key=dailyKey();
     state.practiceLog[key]=(state.practiceLog[key]||0)+ms;
+    save();
   }
   function msUntilMidnight(){
     const now=new Date();
@@ -1118,7 +1152,7 @@
   document.addEventListener('change',e=>{
     if(e.target.id==='micDebug'){state.micDebug=!!e.target.checked;save();return}
     if(e.target.id==='metroClick'){state.metroClick=!!e.target.checked;save();return}
-    if(e.target.id==='rhythmOff'||e.target.id==='rhythmOffPlay'){state.rhythmOff=!!e.target.checked;save();if(route==='play')startMetronome();if(e.target.id==='rhythmOff')navigate('profile');return}
+    if(e.target.id==='rhythmOff'||e.target.id==='rhythmOffPlay'){state.rhythmOff=!!e.target.checked;save();if(route==='play'){startMetronome();scheduleRest();}if(e.target.id==='rhythmOff')navigate('profile');return}
     if(e.target.id==='streakFreeze'){state.streakFreeze=!!e.target.checked;save();return}
     if(e.target.id==='chestGate'){state.dailyChestGate=!!e.target.checked;save();navigate('profile');return}
   });

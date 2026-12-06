@@ -305,7 +305,13 @@
     }).join('');
     const stem = step.dur==='w' ? '' : `<line x1="${stemX}" y1="${stemUp?top-1:bottom+1}" x2="${stemX}" y2="${stemY}" stroke="${color}" stroke-width="2.4" stroke-linecap="round"/>`;
     const flag = step.dur==='e' ? `<path d="M${stemX} ${stemY} q12 8 4 18" fill="none" stroke="${color}" stroke-width="2.3" stroke-linecap="round"/>` : '';
-    return heads+stem+flag;
+    const dot = step.dur==='t' ? (() => {
+      const yHead = pitchY(ids[0], clef)+dy;
+      // Augmentation dot for dotted-half notes (dur 't').
+      const dotX = stemUp ? x-4 : x+4;
+      return `<circle cx="${dotX}" cy="${yHead}" r="2.8" fill="${color}"/>`;
+    })() : '';
+    return heads+stem+dot+flag;
   }
 
   function drawCurrent(step, options){
