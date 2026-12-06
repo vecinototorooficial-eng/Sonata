@@ -72,7 +72,7 @@
     }catch{return false}
   }
   let route='home',activity=null,audioContext=null,micStream=null,micContext=null,micSource=null,micNode=null,micRaf=null,micTracker=null,ignoreMicUntil=0;
-  let metroTimer=null, restTimer=null, practiceStamp=0, chestClock=null;
+  let metroTimer=null, metroTick=null, restTimer=null, practiceStamp=0, chestClock=null;
   let midiInput=null,midiAccess=null,toastTimeout,feedbackTimer=null,demoTimer=null;
   const main=document.getElementById('mainContent');
   const clean = value => String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -595,17 +595,21 @@
       const text=`Ruido de la sala: ${noise.toFixed(3)}`;
       if(noiseNode.dataset.source!==text){noiseNode.dataset.source=text;noiseNode.textContent=text;}
     }
+    if(!frame.emit||diagStep>=DIAG_NOTES.length) return;
+    const target=DIAG_NOTES[diagStep];
+    const ok=frame.emit===target;
     if(frame.level>diagPeak) diagPeak=frame.level;
     const weak=document.getElementById('weakSignalHint');
     if(weak){
       const show=diagPeak>0&&diagPeak<0.03;
       weak.style.display=show?'':'none';
     }
-    if(!frame.emit||diagStep>=DIAG_NOTES.length) return;
-    const target=DIAG_NOTES[diagStep];
-    const ok=frame.emit===target;
     diagRows.push({target,heard:frame.emit,hz:frame.frequency,conf:frame.confidence,ok});
-    if(ok) diagStep++;
+    if(ok){
+      diagStep++;
+      diagPeak=0;
+      weak&&(weak.style.display='none');
+    }
     const list=document.getElementById('diagList');
     if(list) list.innerHTML=diagRows.map(row=>`<li>${row.ok?'✓':'✕'} ${prettyName(row.target)} → ${prettyName(row.heard)} <small>${row.hz?row.hz.toFixed(1):''} Hz · ${Math.round((row.conf||0)*100)}%</small></li>`).join('');
   }
@@ -665,6 +669,13 @@
             const beatCount=(now-activity.origin)/beforeMs;
             const afterMs=beatMs();
             activity.origin=now-beatCount*afterMs;
+            if(metroTick){
+              const now2=performance.now();
+              const elapsed=Math.round((now2-activity.origin)/afterMs);
+              const next=activity.origin+(elapsed+1)*afterMs;
+              clearTimeout(metroTimer);
+              metroTimer=setTimeout(metroTick, Math.max(0,next-now2));
+            }
           }
         }
       }
@@ -786,7 +797,7 @@
     else state.streak=1;
     state.lastDay=today;
   }
-  function stopMetronome(){clearTimeout(metroTimer);metroTimer=null;clearTimeout(restTimer);restTimer=null;if(activity)activity.counting=false;}
+  function stopMetronome(){clearTimeout(metroTimer);metroTimer=null;metroTick=null;clearTimeout(restTimer);restTimer=null;if(activity)activity.counting=false;}
   function muteMic(ms){
     const until=performance.now()+ms;
     if(until>ignoreMicUntil) ignoreMicUntil=until;
@@ -910,6 +921,7 @@
       }
       metroTimer=setTimeout(tick, ms);
     };
+    metroTick=tick;
     tick();
   }
   let practiceFlush=null;
