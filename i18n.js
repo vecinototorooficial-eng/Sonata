@@ -525,7 +525,35 @@
   "Secuencia del ejercicio": "Exercise sequence",
   "Partitura en clave de fa": "Bass-clef staff",
   "Pentagrama grande": "Grand staff",
-  "Racha de práctica:": "Practice streak:"
+  "Racha de práctica:": "Practice streak:",
+  "Modo espera": "Wait mode",
+  "Espera": "Wait",
+  "El ejercicio no avanza hasta la nota correcta y no marca tarde por esperar. Es el modo para empezar.": "The exercise waits for the correct note and does not mark you late for waiting. This is the way to start.",
+  "Tempo": "Tempo",
+  "+5% al acertar": "+5% when you get it",
+  "+5% al acertar el fragmento": "+5% after a clean pass",
+  "Solo izquierda": "Left only",
+  "Las dos": "Both",
+  "Solo derecha": "Right only",
+  "Manos por separado": "Hands separately",
+  "INICIO DEL FRAGMENTO": "LOOP START",
+  "FIN DEL FRAGMENTO": "LOOP END",
+  "Sin fragmento": "No loop",
+  "Inicio del fragmento marcado.": "Loop start marked.",
+  "Fin del fragmento marcado.": "Loop end marked.",
+  "DIAGNÓSTICO": "DIAGNOSTICS",
+  "DIAGNÓSTICO DEL MICRÓFONO": "MICROPHONE DIAGNOSTICS",
+  "Diagnóstico del micrófono": "Microphone diagnostics",
+  "Mide el ruido y comprueba Do, Mi y Sol.": "Measure the noise and check C, E and G.",
+  "Toca Do, luego Mi y luego Sol. Cada línea muestra la nota oída, la octava y la confianza. La detección de acordes por micrófono sigue siendo aproximada.": "Play C, then E, then G. Each line shows the note heard, the octave and the confidence. Microphone chord detection is still approximate.",
+  "Aún no hay notas.": "No notes yet.",
+  "Permite el micrófono en el navegador y pulsa Activar micrófono.": "Allow the microphone in the browser and tap Enable microphone.",
+  "Hay ruido de fondo. Aléjate de ventiladores y acércate al piano.": "There is background noise. Move away from fans and closer to the piano.",
+  "La señal es débil. Acerca el micrófono o toca un poco más fuerte.": "The signal is weak. Move the microphone closer or play a little louder.",
+  "Los auriculares Bluetooth pueden retrasar lo que oyes. Para practicar, usa el altavoz o auriculares con cable.": "Bluetooth headphones can delay what you hear. For practice, use the speaker or wired headphones.",
+  "RECALIBRAR": "RECALIBRATE",
+  "Medición reiniciada.": "Measurement restarted.",
+  "Volver al perfil": "Back to profile"
 };
   const regexes = [
     [new RegExp("^¡Hola de nuevo! 👋$"),"Welcome back! 👋"],
@@ -588,7 +616,10 @@
     [new RegExp("^Racha del cofre: (\\d+) días\\. Ábrelo una vez al día\\. Si falta un día, el cofre vuelve a bronce y lo que ya tienes se queda\\.$"),"Chest streak: $1 days. Open it once a day. If you miss a day, the chest returns to bronze and what you already own stays."],
     [new RegExp("^Hoy (\\d+) / (\\d+) min$"),"Today $1 / $2 min"],
     [new RegExp("^Racha de práctica: $"),"Practice streak:"],
-    [new RegExp("^Secuencia musical; nota actual (.+)$"),(_,name)=>`Musical sequence; current note ${dictionary[name]||name}`]
+    [new RegExp("^Secuencia musical; nota actual (.+)$"),(_,name)=>`Musical sequence; current note ${dictionary[name]||name}`],
+    [new RegExp("^Repetición (\\d+) de (\\d+)$"),"Loop $1 of $2"],
+    [new RegExp("^Fragmento limpio (\\d+) veces\\. Seguimos\\.$"),"Clean section $1 times. Moving on."],
+    [new RegExp("^Ruido de la sala: (.+)$"),"Room noise: $1"]
   ];
   const originalNodes=new WeakMap(), originalAttrs=new WeakMap();
   let language=localStorage.getItem(STORAGE)==='es'?'es':'en';

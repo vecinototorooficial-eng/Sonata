@@ -307,3 +307,7 @@ body:has(.lesson-stage) .staff.grand,body:has(.lesson-stage) .music-staff-svg.gr
 @keyframes chest-pop{from{transform:scale(.55) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
 @keyframes coin-rise{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion: reduce){.daily-prize,.daily-prize .chest-icon,.coin-burst{animation:none}}
+.loop-bar,.hand-focus{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:4px 0}
+.loop-bar .btn,.hand-focus .btn{font-size:11px;padding:8px 10px}
+.diag-list,.diag-tips{text-align:left;font-size:13px}
+.diag-tips{color:#5d7688}
