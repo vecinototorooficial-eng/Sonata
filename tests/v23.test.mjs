@@ -71,6 +71,50 @@ assert.equal(fromXml.notes.some(step=>step.rest), true);
 assert.equal(fromXml.notes[fromXml.notes.length-1].left[0], 'Do3');
 assert.equal(music.parseMusicXml('<score/>').ok, false);
 
+const hands=`<score-partwise><part id="P1"><measure><attributes><divisions>1</divisions></attributes>
+<note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><staff>1</staff></note>
+<backup><duration>1</duration></backup>
+<note><pitch><step>C</step><octave>3</octave></pitch><duration>1</duration><staff>2</staff></note>
+</measure></part></score-partwise>`;
+const together=music.parseMusicXml(hands);
+assert.equal(together.notes.length, 1);
+assert.deepEqual(together.notes[0].right, ['Do']);
+assert.deepEqual(together.notes[0].left, ['Do3']);
+
+const parts=`<score-partwise>
+<part id="P1"><measure><attributes><divisions>1</divisions></attributes>
+<note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration></note>
+<note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration></note>
+</measure></part>
+<part id="P2"><measure><attributes><divisions>1</divisions></attributes>
+<note><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration></note>
+<note><pitch><step>F</step><octave>4</octave></pitch><duration>1</duration></note>
+</measure></part></score-partwise>`;
+const aligned=music.parseMusicXml(parts);
+assert.equal(aligned.notes.length, 2);
+assert.deepEqual(aligned.notes[0].right, ['Do']);
+assert.deepEqual(aligned.notes[0].left, ['Mi']);
+assert.deepEqual(aligned.notes[1].right, ['Re']);
+assert.deepEqual(aligned.notes[1].left, ['Fa']);
+
+const grace=`<score-partwise><part><measure><attributes><divisions>1</divisions></attributes>
+<note><grace/><pitch><step>B</step><octave>4</octave></pitch></note>
+<note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration></note>
+</measure></part></score-partwise>`;
+const noGrace=music.parseMusicXml(grace);
+assert.equal(noGrace.notes.length, 1);
+assert.equal(noGrace.notes[0].right[0], 'Do');
+
+const dotted=`<score-partwise><part><measure><attributes><divisions>2</divisions></attributes>
+<note><pitch><step>C</step><octave>4</octave></pitch><duration>3</duration></note>
+<note><pitch><step>D</step><octave>4</octave></pitch><duration>2</duration></note>
+</measure></part></score-partwise>`;
+const dottedNotes=music.parseMusicXml(dotted);
+assert.equal(dottedNotes.notes[0].dur, 'q');
+assert.equal(dottedNotes.notes[1].rest, true);
+assert.equal(dottedNotes.notes[1].dur, 'e');
+assert.equal(dottedNotes.notes[2].right[0], 'Re');
+
 const both={notes:[{right:['Do'], left:['Do3'], dur:'q'}]};
 assert.equal(music.songHand(both), 'both');
 assert.equal(music.songHand({fixedHand:'left', notes:['Do']}), 'left');

@@ -375,7 +375,7 @@
     const beatsMatch=src.match(/<beats>(\d+)<\/beats>/i);
     const meter=beatsMatch?Math.min(6, Math.max(2, Number(beatsMatch[1])||4)):4;
     const tokens=src.match(/<divisions>\s*\d+\s*<\/divisions>|<part\b(?!-)[^>]*>|<\/part>|<backup\b[\s\S]*?<\/backup>|<forward\b[\s\S]*?<\/forward>|<note\b[\s\S]*?<\/note>/gi)||[];
-    let divisions=1, beat=0, pending=null;
+    let divisions=1, beat=0, pending=null, partIndex=0;
     const groups=[];
     const push=()=>{
       if(!pending) return;
@@ -392,13 +392,14 @@
       if(/^<part\b(?!-)/i.test(token)){
         push();
         pending=null;
+        partIndex+=1;
         beat=0;
         return;
       }
       const backupDur=token.match(/<backup\b[\s\S]*?<duration>\s*(\d+)\s*<\/duration>/i);
       if(backupDur){
         push();
-        beat-=Number(backupDur[1]||0)/divisions;
+        beat=Math.max(0, beat-Number(backupDur[1]||0)/divisions);
         return;
       }
       const forwardDur=token.match(/<forward\b[\s\S]*?<duration>\s*(\d+)\s*<\/duration>/i);
@@ -408,10 +409,10 @@
         return;
       }
       if(!/^<note\b/i.test(token)) return;
+      if(/<grace[\s/>]/i.test(token) || !/<duration>\s*\d+/i.test(token)) return;
       const isChord=/<chord\s*\/?>/i.test(token);
       const isRest=/<rest[\s/>]/i.test(token);
-      const isGrace=/<grace[\s/>]/i.test(token);
-      const raw=Number((token.match(/<duration>\s*(\d+)/i)||[])[1]|| (isGrace ? 0 : divisions));
+      const raw=Number((token.match(/<duration>\s*(\d+)/i)||[])[1]);
       const length=raw/divisions;
       if(!isChord){
         push();
@@ -428,7 +429,7 @@
       if(!name || !FREQ[name]) return;
       pending.rest=false;
       pending.dur=Math.max(pending.dur||0, length);
-      pending.items.push({name, dur:length, hand:staff===2||(!staff && octave<4)?'left':'right'});
+      pending.items.push({name, dur:length, hand:staff===2||(!staff && (partIndex>=2||octave<4))?'left':'right'});
     });
     push();
 
@@ -438,8 +439,9 @@
     itemGroups.forEach(group=>{
       const match=merged.find(m=>Math.abs(m.beat-group.beat)<1e-6);
       if(match) match.items=match.items.concat(group.items);
-      else merged.push({beat:group.beat, items:group.items});
+      else merged.push({beat:group.beat, items:group.items.slice()});
     });
+    merged.sort((a,b)=>a.beat-b.beat);
 
     const notes=stepsFromGroups(merged);
     if(!notes.length) return {ok:false, error:'notas'};
