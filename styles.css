@@ -236,6 +236,20 @@ html[data-skin="rainbow"] .practice-keyboard .white-key:nth-child(5n+5){backgrou
 .family-report{border:1px solid #d5e6f2;border-radius:16px;padding:14px;margin:10px 0;background:#fff}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
 @media(max-width:390px){.language-toggle{font-size:11px;min-width:84px;padding:4px}.language-toggle select{font-size:11px;max-width:92px}.top-right{gap:7px}}
+.install-hint{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:0 auto;max-width:940px;padding:10px 16px;background:#eef8ff;border-bottom:1px solid #cce4f6}
+.install-hint[hidden]{display:none}
+.install-hint p{margin:0;font-size:13px;font-weight:700;color:#176fae}
+.install-actions{display:flex;gap:8px}
+.landing{max-width:880px;margin:0 auto;padding:28px 16px 64px}
+.landing-hero{display:grid;gap:16px;padding:28px;border-radius:24px;background:linear-gradient(160deg,#e8f6ff,#fff);border:1px solid #d5e8f6}
+.landing-hero h1{margin:0;font-size:34px;letter-spacing:-.8px;color:#14598f}
+.landing-actions,.landing-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.feature-grid,.shot-grid,.faq-list{display:grid;gap:12px;margin:16px 0}
+.feature-grid{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.feature-card,.faq-list details,.draft-banner{border:1px solid #d5e6f2;border-radius:16px;padding:14px;background:#fff}
+.shot-grid img{width:100%;border-radius:16px;border:1px solid #d5e6f2}
+.draft-banner{background:#fff6df;border-color:#efd59a;color:#6d5420;font-weight:700}
+@media(max-width:700px){.landing-hero h1{font-size:28px}}
 @media print{
   .topbar,.bottom-nav,.toast,.no-print,.offline-banner,.skip-link{display:none!important}
   body{background:#fff}

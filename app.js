@@ -620,7 +620,7 @@
       <div class="profile-card"><h2>🥁 Ritmo</h2><label class="debug-label"><input id="waitMode" type="checkbox" ${state.waitMode?'checked':''}><span>Modo espera</span></label><p>El ejercicio no avanza hasta la nota correcta y no marca tarde por esperar. Es el modo para empezar.</p><label class="cents-label">Tempo <b id="tempoReadProfile">${state.tempoScale}</b>%</label><input id="tempoScaleProfile" type="range" min="50" max="100" step="5" value="${state.tempoScale}" aria-label="Tempo"><label class="debug-label"><input id="loopAuto" type="checkbox" ${state.loopAutoTempo?'checked':''}><span>+5% al acertar el fragmento</span></label><label class="debug-label"><input id="rhythmOff" type="checkbox" ${state.rhythmOff?'checked':''}><span>Practicar sin ritmo</span></label><p>Si lo activas, las lecciones no puntúan si llegas pronto o tarde. El metrónomo se apaga.</p><button class="btn secondary" data-nav="diagnose">DIAGNÓSTICO DEL MICRÓFONO</button></div>
       <div class="profile-card"><h2>🎤 Micrófono</h2><p>Tolerancia de afinación. Un valor más alto acepta pianos un poco desafinados.</p><label class="cents-label"><span>Tolerancia</span> <b id="centsRead">${state.centsTolerance||45}</b> cents</label><input id="centsTolerance" type="range" min="20" max="80" step="5" value="${state.centsTolerance||45}" aria-label="Tolerancia en cents"><label class="debug-label"><input id="micDebug" type="checkbox" ${state.micDebug?'checked':''}><span>Mostrar frecuencia y confianza</span></label></div>
       <div class="profile-card"><h2>⚙️ Pruebas</h2><p>Se guardan tus datos con el almacenamiento de este navegador. Si borras los datos del sitio, se perderá el progreso.</p><button class="btn ghost" id="resetProgress">BORRAR PROGRESO DE PRUEBA</button></div>
-      <p class="footer-note">MVP de evaluación. Sin cuentas verificadas, pagos operativos ni sincronización entre dispositivos.</p>`}
+      <p class="footer-note">MVP de evaluación. Sin cuentas verificadas, pagos operativos ni sincronización entre dispositivos. <a href="./landing/">Acerca de Sonata</a></p>`}
   function paywall(){return `${heading('Sonata Completo','El siguiente paso de tu camino musical.')}<div class="paywall"><div class="lock">🔐</div><div class="eyebrow">NIVEL INTERMEDIO Y CANCIONES</div><h1>Desbloquea todo Sonata</h1><div class="price">10 €</div><p>Precio previsto de un único pago. Incluye las lecciones intermedias y todas las canciones de esta versión.</p><button class="btn" id="fakeCheckout">COMPRA NO DISPONIBLE EN EL MVP</button><p class="small-print">No se realiza ningún cobro. Antes de vender habrá que integrar pagos reales y verificar permisos en un servidor.</p></div>`}
   function getLesson(id){return LESSONS.find(l=>l.id===id)}
   function getSong(id){return state.userSongs.find(song=>song.id===id)||SONGS.find(s=>s.id===id)}
@@ -2272,5 +2272,36 @@
     });
   }
   syncHeader();navigate('home');document.documentElement.classList.add('sonata-interactiva');
+  (function setupInstall(){
+    const box=document.getElementById('installHint');
+    if(!box) return;
+    let dismissed=false;
+    try{dismissed=localStorage.getItem('sonata_install_dismissed')==='1';}catch(e){}
+    const standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+    if(dismissed||standalone) return;
+    const text=document.getElementById('installText');
+    const button=document.getElementById('installNow');
+    const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    box.hidden=false;
+    if(ios&&text) text.textContent='En iPhone o iPad, pulsa Compartir y luego Añadir a pantalla de inicio.';
+    window.addEventListener('beforeinstallprompt',event=>{
+      event.preventDefault();
+      window.__sonataInstall=event;
+      if(button) button.hidden=false;
+      if(text&&!ios) text.textContent='En Android, pulsa Instalar para añadir Sonata a la pantalla de inicio.';
+    });
+    button?.addEventListener('click',async()=>{
+      const prompt=window.__sonataInstall;
+      if(!prompt) return;
+      prompt.prompt();
+      try{await prompt.userChoice;}catch(e){}
+      window.__sonataInstall=null;
+      box.hidden=true;
+    });
+    document.getElementById('installDismiss')?.addEventListener('click',()=>{
+      box.hidden=true;
+      try{localStorage.setItem('sonata_install_dismissed','1');}catch(e){}
+    });
+  })();
   if(state.micChoice==='unknown') showOnboarding();
 })();
