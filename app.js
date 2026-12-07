@@ -1237,6 +1237,8 @@
     activity.correct=0;
     activity.mistakes=0;
     activity.attempts=0;
+    // Duet auto-advance depends on duetIndex/duetTimer; clear it when restarting the run.
+    if(state.duet){clearDuet();activity.duetIndex=-1;}
     activity.onTime=0;
     activity.timed=0;
     activity.collected=[];
@@ -1992,7 +1994,11 @@
     const hand=e.target.closest('[data-hand]');if(hand&&activity){activity.hand=hand.dataset.hand;activity.chooseHand=false;activity.placeHands=true;if(state.micChoice==='granted'&&!micStream) requestMic();navigate('play');return}
     if(e.target.closest('#handsReady')&&activity){activity.placeHands=false;navigate('play');return}
     if(e.target.closest('#handSettings')&&activity){activity.chooseHand=true;activity.placeHands=false;navigate('play');return}
-    const focus=e.target.closest('[data-focus]');if(focus&&activity){activity.handFocus=focus.dataset.focus;activity.collected=[];navigate('play');return}
+    const focus=e.target.closest('[data-focus]');if(focus&&activity){
+      activity.handFocus=focus.dataset.focus;
+      // Duet auto-advance depends on duetIndex/duetTimer; resync when the focus changes.
+      if(state.duet){clearDuet();activity.duetIndex=-1;}
+      activity.collected=[];navigate('play');return}
     if(e.target.closest('#markLoopStart')&&activity){activity.loopStart=activity.index;activity.loopEnd=Math.min(activity.notes.length,activity.index+4);activity.loopEnabled=true;activity.loopClean=0;activity.passMistakes=0;navigate('play');toast('Inicio del fragmento marcado.');return}
     if(e.target.closest('#markLoopEnd')&&activity){
       if(activity.loopStart<0) activity.loopStart=Math.max(0,activity.index-3);

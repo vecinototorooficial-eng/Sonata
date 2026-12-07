@@ -881,16 +881,20 @@
   function backingEvents(song, beat){
     const meter=Math.min(6, Math.max(2, Math.round(Number(song&&song.meter)||4)));
     const whole=Number.isFinite(Number(beat))?Number(beat):0;
-    const pos=((Math.round(whole)%meter)+meter)%meter;
-    const bar=Math.abs(Math.floor(whole/meter))%4;
+    const beatInt=Math.floor(whole);
+    const isWholeBeat=Math.abs(whole-beatInt)<1e-9;
+    const pos=((beatInt % meter)+meter)%meter;
+    const bar=Math.abs(Math.floor(beatInt/meter))%4;
     const classical=songGenre(song)==='clásica'||songGenre(song)==='original';
     const events=[];
-    if(pos===0) events.push({kind:'bass', notes:[BACKING_ROOTS[bar]]});
-    if(pos===0||pos===Math.floor(meter/2)) events.push({kind:'chord', notes:BACKING_CHORDS[bar].slice()});
-    if(!classical){
-      if(pos===0) events.push({kind:'kick'});
-      if(pos===Math.floor(meter/2)) events.push({kind:'snare'});
-      if(pos!==0) events.push({kind:'hat'});
+    if(isWholeBeat){
+      if(pos===0) events.push({kind:'bass', notes:[BACKING_ROOTS[bar]]});
+      if(pos===0||pos===Math.floor(meter/2)) events.push({kind:'chord', notes:BACKING_CHORDS[bar].slice()});
+      if(!classical){
+        if(pos===0) events.push({kind:'kick'});
+        if(pos===Math.floor(meter/2)) events.push({kind:'snare'});
+        if(pos!==0) events.push({kind:'hat'});
+      }
     }
     return events;
   }
