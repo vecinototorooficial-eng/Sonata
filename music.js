@@ -164,8 +164,84 @@
       favourites: sanitizeIdList(source.favourites, 40),
       recentSongs: sanitizeIdList(source.recentSongs, 8),
       reminders: source.reminders===true,
-      reminderDate: dateOk(source.reminderDate) ? source.reminderDate : ''
+      reminderDate: dateOk(source.reminderDate) ? source.reminderDate : '',
+      musicianship: sanitizeMusicianship(source.musicianship)
     };
+  }
+  const THEORY_IDS=['values','meter','accidentals','keys','scales'];
+  const EAR_IDS=['highlow','interval','chord','rhythm','sight'];
+  function sanitizeMusicianship(value){
+    const src=value&&typeof value==='object'?value:{};
+    const count=key=>Math.max(0, Math.min(9999, Math.floor(Number(src[key])||0)));
+    const theory=Array.isArray(src.theory)?src.theory.filter(id=>THEORY_IDS.includes(id)):[];
+    const out={theory};
+    EAR_IDS.forEach(id=>{out[id]=count(id);});
+    return out;
+  }
+  function mulberry32(seed){
+    let a=Number(seed)||1;
+    return function(){
+      a|=0; a=a+0x6D2B79F5|0;
+      let t=Math.imul(a^a>>>15, 1|a);
+      t=t+Math.imul(t^t>>>7, 61|t)^t;
+      return ((t^t>>>14)>>>0)/4294967296;
+    };
+  }
+  const PITCH_ORDER=['Do3','Re3','Mi3','Fa3','Sol3','La3','Si3','Do','Re','Mi','Fa','Sol','La','Si','Do5','Re5','Mi5','Fa5','Sol5'];
+  const INTERVALS=[{id:'2', steps:1},{id:'3', steps:2},{id:'5', steps:4},{id:'8', steps:7}];
+  const TRIADS=[
+    {root:'Do', third:'Mi', fifth:'Sol', quality:'mayor'},
+    {root:'Fa', third:'La', fifth:'Do5', quality:'mayor'},
+    {root:'Sol', third:'Si', fifth:'Re5', quality:'mayor'},
+    {root:'Re', third:'Fa', fifth:'La', quality:'menor'},
+    {root:'Mi', third:'Sol', fifth:'Si', quality:'menor'},
+    {root:'La', third:'Do5', fifth:'Mi5', quality:'menor'}
+  ];
+  function earHighLow(seed){
+    const rng=mulberry32(seed);
+    const i=Math.floor(rng()*PITCH_ORDER.length);
+    let j=Math.floor(rng()*PITCH_ORDER.length);
+    if(j===i) j=(j+3)%PITCH_ORDER.length;
+    const a=PITCH_ORDER[i], b=PITCH_ORDER[j];
+    return {a, b, higher:FREQ[a]>=FREQ[b]?a:b, firstHigher:FREQ[a]>=FREQ[b]};
+  }
+  function earInterval(seed){
+    const rng=mulberry32(seed);
+    const kind=INTERVALS[Math.floor(rng()*INTERVALS.length)];
+    const max=PITCH_ORDER.length-1-kind.steps;
+    const i=Math.floor(rng()*(max+1));
+    return {low:PITCH_ORDER[i], high:PITCH_ORDER[i+kind.steps], answer:kind.id};
+  }
+  function earChord(seed){
+    const rng=mulberry32(seed);
+    const triad=TRIADS[Math.floor(rng()*TRIADS.length)];
+    return {notes:[triad.root, triad.third, triad.fifth], quality:triad.quality};
+  }
+  function echoPattern(seed, length){
+    const rng=mulberry32(seed);
+    const pool=['Do','Re','Mi','Fa','Sol'];
+    const size=Math.min(6, Math.max(3, length||4));
+    const notes=[];
+    for(let i=0;i<size;i++) notes.push(pool[Math.floor(rng()*pool.length)]);
+    return notes;
+  }
+  function sightPhrase(level, seed){
+    const rng=mulberry32(seed);
+    const pool=level==='confident'?['Do','Re','Mi','Fa','Sol','La','Sol3','Do3']:['Do','Re','Mi','Fa','Sol'];
+    const durs=level==='reading'?['q','h']:level==='rhythm'||level==='confident'?['q','e']:['q'];
+    const count=level==='confident'?8:level==='reading'?6:4;
+    const notes=[];
+    for(let i=0;i<count;i++){
+      if((level==='rhythm'||level==='confident') && i===2){
+        notes.push({rest:true, dur:'q', right:[], left:[]});
+        continue;
+      }
+      const name=pool[Math.floor(rng()*pool.length)];
+      const dur=durs[Math.floor(rng()*durs.length)];
+      const left=String(name).endsWith('3');
+      notes.push({right:left?[]:[name], left:left?[name]:[], dur, rest:false});
+    }
+    return notes;
   }
   function practiceMinutes(log, fromDay, toDay){
     if(!log || typeof log!=='object') return 0;
@@ -756,6 +832,7 @@
     solfege, isBass, beats, effectiveBpm, bumpTempo, focusedPitches, normalizeEvent, normalizeScore, stepPitches, leadPitch, stepHand,
     planSlices, suggestLevel, reviewDue, scheduleReview, addDays, GOAL_SONGS, upcomingWindow,
     songGenre, songHand, filterSongs, parseMidi, parseMusicXml, practiceMinutes,
+    earHighLow, earInterval, earChord, echoPattern, sightPhrase,
     judgeTiming, prevDate, chestTier, rollChestReward, claimDecision, sanitizeProgress,
     drawCurrent, glyph, validateCatalog
   };
