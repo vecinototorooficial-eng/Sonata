@@ -51,12 +51,12 @@
     {id:'fashion',icon:'🛍️',name:'Coleccionista',detail:'Compra una skin en la tienda.',earned:()=>state.ownedSkins.some(id=>id!=='classic')},
     {id:'master',icon:'💎',name:'Gran pianista',detail:'Completa las 8 lecciones.',earned:()=>completedCount()>=8},
     {id:'reader',icon:'📖',name:'Lector',detail:'Completa 12 lecciones.',earned:()=>completedCount()>=12},
-    {id:'streak7',icon:'🔥',name:'Semana seguida',detail:'Consigue una racha de 7 días.',earned:()=>state.streak>=7},
+    {id:'streak7',icon:'🔥',name:'Semana seguida',detail:'Consigue una racha de 7 días.',earned:()=>state.streak7Unlocked},
     {id:'songs3',icon:'🎶',name:'Tres canciones',detail:'Termina tres canciones.',earned:()=>Object.keys(state.songScores).length>=3},
     {id:'perfectsong',icon:'⭐',name:'Canción perfecta',detail:'Consigue tres estrellas en una canción.',earned:()=>Object.values(state.songScores).some(stars=>stars>=3)},
     {id:'library',icon:'📄',name:'Tu partitura',detail:'Importa una canción.',earned:()=>state.userSongs.length>=1}
   ];
-  const defaultState = () => ({xp:0,coins:0,completed:{},chests:{},songScores:{},ownedSkins:['classic'],equippedSkin:'classic',equippedBadge:'',email:'',invites:[],lastDay:'',streak:0,practiceDays:[],dailyCoinDate:'',missionStats:{daily:{},weekly:{}},claimedMissions:{},micChoice:'unknown',centsTolerance:45,micDebug:false,...Music.sanitizeProgress({})});
+  const defaultState = () => ({xp:0,coins:0,completed:{},chests:{},songScores:{},ownedSkins:['classic'],equippedSkin:'classic',equippedBadge:'',email:'',invites:[],lastDay:'',streak:0,streak7Unlocked:false,practiceDays:[],dailyCoinDate:'',missionStats:{daily:{},weekly:{}},claimedMissions:{},micChoice:'unknown',centsTolerance:45,micDebug:false,...Music.sanitizeProgress({})});
   function normalizeOwnedSkins(list){
     const ids=[];
     const add=id=>{if(SKINS.some(skin=>skin.id===id)&&!ids.includes(id))ids.push(id);};
@@ -68,7 +68,12 @@
     try {
       const saved=JSON.parse(localStorage.getItem(STORE_KEY)||'null');
       if(!saved||typeof saved!=='object')return defaultState();
-      return {...defaultState(),...saved,completed:saved.completed||{},chests:saved.chests||{},songScores:saved.songScores||{},invites:Array.isArray(saved.invites)?saved.invites:[],practiceDays:Array.isArray(saved.practiceDays)?saved.practiceDays:[],missionStats:saved.missionStats&&typeof saved.missionStats==='object'?{daily:saved.missionStats.daily||{},weekly:saved.missionStats.weekly||{}}:{daily:{},weekly:{}},claimedMissions:saved.claimedMissions&&typeof saved.claimedMissions==='object'?saved.claimedMissions:{},ownedSkins:normalizeOwnedSkins(saved.ownedSkins),equippedSkin:SKINS.some(s=>s.id===saved.equippedSkin)?saved.equippedSkin:'classic',micChoice:['granted','denied','skipped','unknown'].includes(saved.micChoice)?saved.micChoice:'unknown',centsTolerance:Math.min(80,Math.max(20,Number(saved.centsTolerance)||45)),micDebug:saved.micDebug===true,...Music.sanitizeProgress(saved)};
+      const merged={...defaultState(),...saved,completed:saved.completed||{},chests:saved.chests||{},songScores:saved.songScores||{},invites:Array.isArray(saved.invites)?saved.invites:[],practiceDays:Array.isArray(saved.practiceDays)?saved.practiceDays:[],missionStats:saved.missionStats&&typeof saved.missionStats==='object'?{daily:saved.missionStats.daily||{},weekly:saved.missionStats.weekly||{}}:{daily:{},weekly:{}},claimedMissions:saved.claimedMissions&&typeof saved.claimedMissions==='object'?saved.claimedMissions:{},ownedSkins:normalizeOwnedSkins(saved.ownedSkins),equippedSkin:SKINS.some(s=>s.id===saved.equippedSkin)?saved.equippedSkin:'classic',micChoice:['granted','denied','skipped','unknown'].includes(saved.micChoice)?saved.micChoice:'unknown',centsTolerance:Math.min(80,Math.max(20,Number(saved.centsTolerance)||45)),micDebug:saved.micDebug===true,...Music.sanitizeProgress(saved)};
+      // Migration: older saves unlocked streak7 based on the live streak counter; preserve equipped/unlocked state.
+      if(merged.streak7Unlocked===false&&saved.streak7Unlocked==null){
+        if(merged.equippedBadge==='streak7'||merged.streak>=7) merged.streak7Unlocked=true;
+      }
+      return merged;
     } catch {return defaultState()}
   }
   let state=loadState();
@@ -81,7 +86,7 @@
   let route='home',activity=null,audioContext=null,micStream=null,micContext=null,micSource=null,micNode=null,micRaf=null,micTracker=null,ignoreMicUntil=0;
   let libraryQuery='', libraryGrade='', libraryGenre='', libraryHand='', libraryFav=false;
   let metroTimer=null, metroTick=null, restTimer=null, performTimer=null, fallRaf=0, practiceStamp=0, chestClock=null;
-  let midiInput=null,midiAccess=null,toastTimeout,feedbackTimer=null,demoTimer=null;
+  let midiInput=null,midiAccess=null,toastTimeout,feedbackTimer=null,demoTimer=null,reminderTimer=null;
   const main=document.getElementById('mainContent');
   const clean = value => String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const normalize = value => String(value||'').trim().toLowerCase();
@@ -825,26 +830,63 @@
     ctx.fillText(rhythm==null?textOf('Sin ritmo'):`${rhythm}%  ${textOf('Ritmo')}`, 36, 264);
     ctx.fillStyle='#5d7688'; ctx.font='600 22px sans-serif';
     ctx.fillText('Sonata', 36, 320);
-    canvas.toBlob(blob=>{
-      if(!blob) return;
-      const file=new File([blob],'sonata-resultado.png',{type:'image/png'});
-      if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
-        navigator.share({files:[file], title:'Sonata'}).catch(()=>{});
-        return;
-      }
+    const dataUrlToBlob=(dataUrl)=>{
+      const parts=String(dataUrl).split(',');
+      if(parts.length<2) return null;
+      const meta=parts[0]||'';
+      const base64=parts[1]||'';
+      const mime=(meta.match(/data:(.*?);base64/)||[])[1]||'image/png';
+      const bin=atob(base64);
+      const len=bin.length;
+      const arr=new Uint8Array(len);
+      for(let i=0;i<len;i++) arr[i]=bin.charCodeAt(i);
+      return new Blob([arr],{type:mime});
+    };
+    const blob=dataUrlToBlob(canvas.toDataURL('image/png'));
+    if(!blob) return;
+    const file=new File([blob],'sonata-resultado.png',{type:'image/png'});
+    const download=()=>{
       const url=URL.createObjectURL(blob);
       const link=document.createElement('a');
-      link.href=url; link.download='sonata-resultado.png'; link.click();
-      setTimeout(()=>URL.revokeObjectURL(url), 1000);
-    });
+      link.href=url;
+      link.download='sonata-resultado.png';
+      link.style.display='none';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url), 10000);
+    };
+    const canShareFiles=typeof navigator.canShare==='function'&&navigator.canShare({files:[file]});
+    if(navigator.share&&canShareFiles){
+      navigator.share({files:[file], title:'Sonata'}).catch(()=>download());
+      return;
+    }
+    download();
   }
   function maybeRemind(){
     if(!state.reminders||typeof Notification==='undefined'||Notification.permission!=='granted') return;
     const today=dailyKey();
-    if(state.reminderDate===today||state.practiceDays.includes(today)||new Date().getHours()<16) return;
-    state.reminderDate=today;
-    save();
-    try{new Notification('Sonata',{body:textOf('Unos minutos de piano mantienen la racha.'), silent:true});}catch(e){}
+    if(state.reminderDate===today||state.practiceDays.includes(today)) return;
+    const now=new Date();
+    if(now.getHours()<16){
+      if(!reminderTimer){
+        const next=new Date(now.getFullYear(),now.getMonth(),now.getDate(),16,0,0,0);
+        const ms=Math.max(0,next-now);
+        reminderTimer=setTimeout(()=>{reminderTimer=null;maybeRemind();}, ms);
+      }
+      return;
+    }
+    try{
+      // Don't consume the reminder for the day unless we managed to create the notification.
+      new Notification('Sonata',{body:textOf('Unos minutos de piano mantienen la racha.'), silent:true});
+      state.reminderDate=today;
+      save();
+    }catch(e){
+      // If Notification construction fails transiently, retry shortly so it can still work without reload.
+      if(!reminderTimer){
+        reminderTimer=setTimeout(()=>{reminderTimer=null;maybeRemind();}, 60000);
+      }
+    }
   }
   function syncOffline(){
     const banner=document.getElementById('offlineBanner');
@@ -1205,6 +1247,7 @@
     if(state.lastDay===yesterday){state.streak+=1;state.streakFreezeReady=true;}
     else if(state.streakFreeze&&state.streakFreezeReady&&missedOne&&state.streak>0){state.streak+=1;state.streakFreezeReady=false;}
     else state.streak=1;
+    if(state.streak>=7) state.streak7Unlocked=true;
     state.lastDay=today;
   }
   function stopMetronome(){clearTimeout(metroTimer);metroTimer=null;metroTick=null;clearTimeout(restTimer);restTimer=null;clearTimeout(performTimer);performTimer=null;if(activity)activity.counting=false;}
@@ -1617,6 +1660,7 @@
       script.onerror=()=>reject(new Error('pitch'));
       document.body.appendChild(script);
     });
+    pitchReady.catch(()=>{pitchReady=null});
     return pitchReady;
   }
   function requestMic(){
@@ -1800,13 +1844,14 @@
     if(e.target.id==='chestGate'){state.dailyChestGate=!!e.target.checked;save();navigate('profile');return}
     if(e.target.id==='reminderToggle'){
       const want=!!e.target.checked;
-      if(!want){state.reminders=false;save();return}
+      if(!want){state.reminders=false;clearTimeout(reminderTimer);reminderTimer=null;save();return}
       if(typeof Notification==='undefined'){e.target.checked=false;toast('Este navegador no permite avisos.');return}
       Notification.requestPermission().then(permission=>{
         state.reminders=permission==='granted';
         if(!state.reminders) e.target.checked=false;
         save();
         toast(state.reminders?'Te avisaremos por la tarde si aún no has practicado.':'El aviso queda desactivado.');
+        if(state.reminders) maybeRemind();
       });
       return;
     }

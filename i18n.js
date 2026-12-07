@@ -785,6 +785,9 @@
   function paint(){
     if(observer)observer.disconnect();
     applyNode(document.getElementById('app'));
+    // Notices outside #app (e.g. skip link / offline banner) still need translation.
+    applyNode(document.querySelector('.skip-link'));
+    applyNode(document.getElementById('offlineBanner'));
     document.documentElement.lang=language;
     document.title=language==='en'?'Sonata — Learn piano':'Sonata — Aprende piano';
     const button=document.getElementById('languageToggle');
