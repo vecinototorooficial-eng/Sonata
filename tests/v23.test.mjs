@@ -111,9 +111,9 @@ const dotted=`<score-partwise><part><measure><attributes><divisions>2</divisions
 </measure></part></score-partwise>`;
 const dottedNotes=music.parseMusicXml(dotted);
 assert.equal(dottedNotes.notes[0].dur, 'q');
-assert.equal(dottedNotes.notes[1].rest, true);
-assert.equal(dottedNotes.notes[1].dur, 'e');
-assert.equal(dottedNotes.notes[2].right[0], 'Re');
+assert.equal(dottedNotes.notes[1].rest, false);
+assert.equal(dottedNotes.notes[1].dur, 'q');
+assert.equal(dottedNotes.notes[1].right[0], 'Re');
 
 const both={notes:[{right:['Do'], left:['Do3'], dur:'q'}]};
 assert.equal(music.songHand(both), 'both');
