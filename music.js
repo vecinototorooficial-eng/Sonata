@@ -52,7 +52,10 @@
       if(hand==='left') left = pitches.slice();
       else right = pitches.slice();
     }
-    return {right, left, dur, rest:false, chord:item.chord||''};
+    const event={right, left, dur, rest:false, chord:item.chord||''};
+    const finger=Math.round(Number(item.finger));
+    if(finger>=1&&finger<=5) event.finger=finger;
+    return event;
   }
   function normalizeScore(list){return (list||[]).map(normalizeEvent);}
   function stepPitches(step){
@@ -999,20 +1002,26 @@
     return errors;
   }
 
-  function techniqueLine(names, hand){
-    const step=name=>({[hand]:[name], dur:'q'});
-    return names.map(step).concat(names.slice(0,-1).reverse().map(step));
+  function techniqueLine(names, hand, up, down){
+    const step=(name,finger)=>({[hand]:[name], dur:'q', finger});
+    const ascent=names.map((name,i)=>step(name, up[i]));
+    const descent=names.slice().reverse().slice(1).map((name,i)=>step(name, down.slice(1)[i]));
+    return ascent.concat(descent);
   }
+  const FIVE=[1,2,3,4,5];
+  const FIVE_BACK=[5,4,3,2,1];
+  const ARP4=[1,2,3,5];
+  const ARP4_BACK=[5,3,2,1];
   const TECHNIQUE = [
-    {id:'c-scale', kind:'scale', hand:'right', title:'Escala de Do', subtitle:'Una octava con la derecha, sube y baja', emoji:'🎹', xp:40, notes:techniqueLine(['Do','Re','Mi','Fa','Sol','La','Si','Do5'],'right')},
-    {id:'c-scale-lh', kind:'scale', hand:'left', title:'Escala de Do con la izquierda', subtitle:'De Do grave a Do central', emoji:'🤚', xp:40, notes:techniqueLine(['Do3','Re3','Mi3','Fa3','Sol3','La3','Si3','Do'],'left')},
-    {id:'am-five', kind:'scale', hand:'right', title:'La menor, cinco dedos', subtitle:'La, Si, Do, Re y Mi agudos', emoji:'🌙', xp:30, notes:techniqueLine(['La','Si','Do5','Re5','Mi5'],'right')},
-    {id:'c-arp', kind:'arpeggio', hand:'right', title:'Arpegio de Do', subtitle:'Do, Mi, Sol y Do agudo', emoji:'🎹', xp:35, notes:techniqueLine(['Do','Mi','Sol','Do5'],'right')},
-    {id:'g-arp', kind:'arpeggio', hand:'right', title:'Arpegio de Sol', subtitle:'Sol, Si, Re y Sol agudo', emoji:'🎹', xp:35, notes:techniqueLine(['Sol','Si','Re5','Sol5'],'right')},
-    {id:'f-arp', kind:'arpeggio', hand:'right', title:'Arpegio de Fa', subtitle:'Fa, La, Do y Fa agudo', emoji:'🎹', xp:35, notes:techniqueLine(['Fa','La','Do5','Fa5'],'right')},
-    {id:'am-arp', kind:'arpeggio', hand:'right', title:'Arpegio de La menor', subtitle:'La, Do y Mi agudos', emoji:'🌙', xp:35, notes:techniqueLine(['La','Do5','Mi5'],'right')},
-    {id:'g-five', kind:'drill', hand:'right', title:'Cinco dedos en Sol', subtitle:'Las cinco primeras notas de Sol mayor', emoji:'✋', xp:30, notes:techniqueLine(['Sol','La','Si','Do5','Re5'],'right')},
-    {id:'c-turn', kind:'drill', hand:'right', title:'Giro de Do', subtitle:'Cinco dedos, ida y vuelta', emoji:'🔄', xp:25, notes:techniqueLine(['Do','Re','Mi','Fa','Sol'],'right')}
+    {id:'c-scale', kind:'scale', hand:'right', title:'Escala de Do', subtitle:'Una octava con la derecha, sube y baja', emoji:'🎹', xp:40, hands:'La derecha empieza con el pulgar en Do. El pulgar cruza y vuelve a caer en Fa.', notes:techniqueLine(['Do','Re','Mi','Fa','Sol','La','Si','Do5'],'right',[1,2,3,1,2,3,4,5],[5,4,3,2,1,3,2,1])},
+    {id:'c-scale-lh', kind:'scale', hand:'left', title:'Escala de Do con la izquierda', subtitle:'De Do grave a Do central', emoji:'🤚', xp:40, hands:'La izquierda empieza con el meñique en Do grave. El pulgar cruza en Fa grave.', notes:techniqueLine(['Do3','Re3','Mi3','Fa3','Sol3','La3','Si3','Do'],'left',[5,4,3,2,1,3,2,1],[1,2,3,1,2,3,4,5])},
+    {id:'am-five', kind:'scale', hand:'right', title:'La menor, cinco dedos', subtitle:'La, Si, Do, Re y Mi agudos', emoji:'🌙', xp:30, hands:'El pulgar derecho va en La. Los dedos 1 a 5 cubren La, Si, Do, Re y Mi.', notes:techniqueLine(['La','Si','Do5','Re5','Mi5'],'right',FIVE,FIVE_BACK)},
+    {id:'c-arp', kind:'arpeggio', hand:'right', title:'Arpegio de Do', subtitle:'Do, Mi, Sol y Do agudo', emoji:'🎹', xp:35, hands:'En el arpegio de Do, el pulgar va en Do y el meñique en Do agudo.', notes:techniqueLine(['Do','Mi','Sol','Do5'],'right',ARP4,ARP4_BACK)},
+    {id:'g-arp', kind:'arpeggio', hand:'right', title:'Arpegio de Sol', subtitle:'Sol, Si, Re y Sol agudo', emoji:'🎹', xp:35, hands:'En el arpegio de Sol, el pulgar va en Sol y el meñique en Sol agudo.', notes:techniqueLine(['Sol','Si','Re5','Sol5'],'right',ARP4,ARP4_BACK)},
+    {id:'f-arp', kind:'arpeggio', hand:'right', title:'Arpegio de Fa', subtitle:'Fa, La, Do y Fa agudo', emoji:'🎹', xp:35, hands:'En el arpegio de Fa, el pulgar va en Fa y el meñique en Fa agudo.', notes:techniqueLine(['Fa','La','Do5','Fa5'],'right',ARP4,ARP4_BACK)},
+    {id:'am-arp', kind:'arpeggio', hand:'right', title:'Arpegio de La menor', subtitle:'La, Do y Mi agudos', emoji:'🌙', xp:35, hands:'En el arpegio de La menor, el pulgar va en La, el medio en Do y el meñique en Mi.', notes:techniqueLine(['La','Do5','Mi5'],'right',[1,3,5],[5,3,1])},
+    {id:'g-five', kind:'drill', hand:'right', title:'Cinco dedos en Sol', subtitle:'Las cinco primeras notas de Sol mayor', emoji:'✋', xp:30, hands:'El pulgar derecho va en Sol. Los dedos 1 a 5 cubren Sol, La, Si, Do y Re.', notes:techniqueLine(['Sol','La','Si','Do5','Re5'],'right',FIVE,FIVE_BACK)},
+    {id:'c-turn', kind:'drill', hand:'right', title:'Giro de Do', subtitle:'Cinco dedos, ida y vuelta', emoji:'🔄', xp:25, hands:'El pulgar derecho va en Do central. Los dedos 1 a 5 cubren Do, Re, Mi, Fa y Sol.', notes:techniqueLine(['Do','Re','Mi','Fa','Sol'],'right',FIVE,FIVE_BACK)}
   ];
 
   const api = {

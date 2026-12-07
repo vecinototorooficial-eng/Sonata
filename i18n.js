@@ -913,7 +913,16 @@
   "Giro de Do": "C turn",
   "Cinco dedos, ida y vuelta": "Five fingers, up and back",
   "¡Técnica lista!": "Technique done!",
-  "Sigue el metrónomo. Si aciertas, la siguiente vuelta va un poco más rápido.": "Follow the metronome. If you play it cleanly, the next pass is a little faster."
+  "Sigue el metrónomo. Si aciertas, la siguiente vuelta va un poco más rápido.": "Follow the metronome. If you play it cleanly, the next pass is a little faster.",
+  "La derecha empieza con el pulgar en Do. El pulgar cruza y vuelve a caer en Fa.": "The right hand starts with the thumb on C. The thumb crosses and lands on F.",
+  "La izquierda empieza con el meñique en Do grave. El pulgar cruza en Fa grave.": "The left hand starts with the little finger on low C. The thumb crosses onto low F.",
+  "El pulgar derecho va en La. Los dedos 1 a 5 cubren La, Si, Do, Re y Mi.": "The right thumb goes on A. Fingers 1 to 5 cover A, B, C, D and E.",
+  "En el arpegio de Do, el pulgar va en Do y el meñique en Do agudo.": "In the C arpeggio, the thumb plays C and the little finger plays high C.",
+  "En el arpegio de Sol, el pulgar va en Sol y el meñique en Sol agudo.": "In the G arpeggio, the thumb plays G and the little finger plays high G.",
+  "En el arpegio de Fa, el pulgar va en Fa y el meñique en Fa agudo.": "In the F arpeggio, the thumb plays F and the little finger plays high F.",
+  "En el arpegio de La menor, el pulgar va en La, el medio en Do y el meñique en Mi.": "In the A minor arpeggio, the thumb plays A, the middle finger plays C and the little finger plays E.",
+  "El pulgar derecho va en Sol. Los dedos 1 a 5 cubren Sol, La, Si, Do y Re.": "The right thumb goes on G. Fingers 1 to 5 cover G, A, B, C and D.",
+  "El pulgar derecho va en Do central. Los dedos 1 a 5 cubren Do, Re, Mi, Fa y Sol.": "The right thumb goes on middle C. Fingers 1 to 5 cover C, D, E, F and G."
 };
   const regexes = [
     [new RegExp("^¡Hola de nuevo! 👋$"),"Welcome back! 👋"],
