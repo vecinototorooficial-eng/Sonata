@@ -670,11 +670,22 @@
     {name:'Do central',base:'Do',notes:['Do','Re','Mi','Fa','Sol']},
     {name:'Fa',base:'Fa',notes:['Fa','Sol','La','Si','Do5']},
     {name:'Sol',base:'Sol',notes:['Sol','La','Si','Do5','Re5']},
+    {name:'La',base:'La',notes:['La','Si','Do5','Re5','Mi5']},
     {name:'Do agudo',base:'Do5',notes:['Do5','Re5','Mi5','Fa5','Sol5']}
   ];
-  const BASS_POSITION={name:'Do grave',base:'Do3',notes:['Do3','Re3','Mi3','Fa3','Sol3']};
+  const BASS_POSITIONS=[
+    {name:'Do grave',base:'Do',notes:['Do3','Re3','Mi3','Fa3','Sol3']},
+    // Higher bass range that lets left-hand drills show finger numbers for La3/Si3/middle Do.
+    {name:'Fa grave',base:'Fa',notes:['Fa3','Sol3','La3','Si3','Do']}
+  ];
   function positionFor(note){
-    if(String(note).endsWith('3')) return BASS_POSITION;
+    // For left-hand activities, keep bass-finger guidance stable across the whole exercise.
+    const leftMode=activity?.hand==='left'||activity?.fixedHand==='left';
+    if(leftMode){
+      const bass=BASS_POSITIONS.find(p=>p.notes.includes(note));
+      if(bass) return bass;
+    }
+    if(String(note).endsWith('3')) return BASS_POSITIONS[0];
     const birthday=activity?.type==='song'&&activity.id==='birthday';
     if(birthday) return ['Sol','La','Si','Do5','Re5'].includes(note)?HAND_POSITIONS[2]:HAND_POSITIONS[3];
     const pool=activity?activity.notes.flatMap(step=>Music.stepPitches(step)):[];
@@ -732,13 +743,12 @@
     const usesBass=activity.notes.some(step=>step.left&&step.left.length);
     const usesTreble=activity.notes.some(step=>step.right&&step.right.length);
     if(usesBass&&usesTreble) return 'La derecha pone el pulgar en Do central (C) y la izquierda en Sol grave (G).';
-    if(activity.hand==='left'||activity.fixedHand==='left'||usesBass) return 'El pulgar izquierdo va en Sol grave (G).';
     const first=Music.leadPitch(activity.notes.find(step=>Music.stepPitches(step).length)||activity.notes[0]);
     const base=fingeringFor(first||'Do').position.base;
     const lines={
       right:{Do:'El pulgar derecho va en Do central (C).',Fa:'El pulgar derecho va en Fa (F).',Sol:'El pulgar derecho va en Sol (G).',Do5:'El pulgar derecho va en Do agudo (C).'},
-      left:{Do:'El pulgar izquierdo va en Sol (G).',Fa:'El pulgar izquierdo va en Do agudo (C).',Sol:'El pulgar izquierdo va en Re agudo (D).',Do5:'El pulgar izquierdo va en Sol agudo (G).'},
-      both:{Do:'El pulgar derecho va en Do central (C) y el izquierdo en Sol (G).',Fa:'El pulgar derecho va en Fa (F) y el izquierdo en Do agudo (C).',Sol:'El pulgar derecho va en Sol (G) y el izquierdo en Re agudo (D).',Do5:'El pulgar derecho va en Do agudo (C) y el izquierdo en Sol agudo (G).'}
+      left:{Do:'El pulgar izquierdo va en Sol grave (G).',Fa:'El pulgar izquierdo va en Do agudo (C).',Sol:'El pulgar izquierdo va en Re agudo (D).',Do5:'El pulgar izquierdo va en Sol agudo (G).',La:'El pulgar izquierdo va en Mi agudo (E).'},
+      both:{Do:'El pulgar derecho va en Do central (C) y el izquierdo en Sol (G).',Fa:'El pulgar derecho va en Fa (F) y el izquierdo en Do agudo (C).',Sol:'El pulgar derecho va en Sol (G) y el izquierdo en Re agudo (D).',Do5:'El pulgar derecho va en Do agudo (C) y el izquierdo en Sol agudo (G).',La:'El pulgar derecho va en La (A) y el izquierdo en Mi agudo (E).'}
     };
     const hand=activity.hand==='both'?'both':activity.hand==='left'?'left':'right';
     return (lines[hand]&&lines[hand][base])||lines.right.Do;
@@ -765,7 +775,7 @@
     const allowed=new Set();
     if(step&&step.right&&step.right[0]) positionFor(step.right[0]).notes.forEach(name=>allowed.add(name));
     if(step&&step.left&&step.left[0]) positionFor(step.left[0]).notes.forEach(name=>allowed.add(name));
-    if(activity.notes.some(item=>item.left.length)) BASS_POSITION.notes.forEach(name=>allowed.add(name));
+    if(activity.notes.some(item=>item.left.length)) BASS_POSITIONS.flatMap(p=>p.notes).forEach(name=>allowed.add(name));
     document.querySelectorAll('.white-key').forEach(key=>{
       const name=key.dataset.note;
       const finger=allowed.has(name)?fingerFor(name):0;
@@ -1494,10 +1504,16 @@
           const oldBeat=beatMs();
           const now=performance.now();
           const currentBeat=(activity.origin!=null)?(now-activity.origin)/oldBeat:null;
-          state.tempoScale=Music.bumpTempo(state.tempoScale);
-          save();
-          const read=document.getElementById('tempoRead');if(read) read.textContent=String(state.tempoScale);
-          const range=document.getElementById('tempoScale');if(range) range.value=String(state.tempoScale);
+          // Gym playback reads `gymTempo` (via `shownTempo()`), so auto-tempo shouldn't persist `state.tempoScale`.
+          if(activity.type==='gym'){
+            activity.gymTempo=Music.bumpTempo(activity.gymTempo);
+          }else{
+            state.tempoScale=Music.bumpTempo(state.tempoScale);
+            save();
+          }
+          const tempoNow=shownTempo();
+          const read=document.getElementById('tempoRead');if(read) read.textContent=String(tempoNow);
+          const range=document.getElementById('tempoScale');if(range) range.value=String(tempoNow);
           if(currentBeat!=null){
             const newBeat=beatMs();
             activity.origin=now-currentBeat*newBeat;
