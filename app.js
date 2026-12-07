@@ -240,7 +240,7 @@
     const warmBtn=warm
       ? `<button class="plan-step" data-lesson="${warm.id}"><b>Calentamiento</b><small><span>${slices.warm} min</span> · <span>${clean(warm.title)}</span></small></button>`
       : `<button class="plan-step" data-warmup><b>Calentamiento</b><small><span>${slices.warm} min</span> · <span>Escala de Do</span></small></button>`;
-    return `<section class="plan-card"><div class="eyebrow">PLAN DE HOY · ${total} MIN</div><h2><span>${LEVEL_NAME[state.placement.level]||'Principiante'}</span> · <span>${GOAL_NAME[goal]||GOAL_NAME.fun}</span></h2><div class="plan-grid">${warmBtn}<button class="plan-step" data-lesson="${lesson.id}"><b>Habilidad nueva</b><small><span>${slices.skill} min</span> · <span>${clean(lesson.title)}</span></small></button><button class="plan-step" data-song="${song.id}"><b>Canción</b><small><span>${slices.song} min</span> · <span>${clean(song.title)}</span></small></button><button class="plan-step" data-review><b>Repaso</b><small><span>${slices.review} min</span> · <span>${due.length?due.slice(0,3).map(note=>LETTER[note]).join(' '):'notas flojas'}</span></small></button></div></section>`;
+    return `<section class="plan-card"><div class="eyebrow">PLAN DE HOY · ${total} MIN</div><h2><span>${LEVEL_NAME[state.placement.level]||'Principiante'}</span> · <span>${GOAL_NAME[goal]||GOAL_NAME.fun}</span></h2><div class="plan-grid">${warmBtn}<button class="plan-step" data-lesson="${lesson.id}"><b>Habilidad nueva</b><small><span>${slices.skill} min</span> · <span>${clean(lesson.title)}</span></small></button><button class="plan-step" data-song="${song.id}"><b>Canción</b><small><span>${slices.song} min</span> · <span>${clean(song.title)}</span></small></button><button class="plan-step" data-review><b>Repaso</b><small><span>${slices.review} min</span> · <span>${due.length?due.slice(0,3).map(note=>LETTER[note]).join(' '):'notas flojas'}</span></small></button><button class="plan-step" data-nav="musicianship"><b>Oído y lectura</b><small>4 min · juegos y teoría</small></button></div></section>`;
   }
   let placePhase='intro', placeReading='bit', placeReadAt=0, placeReadMiss=0, placeScaleAt=0, placeScaleMiss=0, placeRhythmOn=0, placeBeatAt=0, placeTimer=null, placeCountLeft=0, placePlayBeat=0, placeHit=false;
   const PLACE_SCALE=['Do','Re','Mi','Fa','Sol'];
@@ -339,6 +339,7 @@
       ${dailyChestCard()}
       ${goalCard()}
       ${planCard()}
+      <section class="plan-card"><div class="eyebrow">MÚSICOS</div><h2>Oído, teoría y lectura</h2><p>Juegos cortos de oído, lecciones de teoría y frases al azar. Suman XP y no borran tu progreso.</p><button class="btn" data-nav="musicianship">PRACTICAR EL OÍDO</button></section>
       ${section('Continuar aprendiendo','Ver curso','path')}
       <section class="hero"><div class="hero-art"><div class="sheet"><span>♫</span></div></div><div class="hero-copy"><div class="eyebrow">UNIDAD ${l.unit} · ${l.unit===1?'FUNDAMENTOS':'NIVEL INTERMEDIO'}</div><h2>${clean(l.title)}</h2><p><span>${clean(l.subtitle)}</span>. <span>Practica nota a nota y consigue estrellas.</span></p><button class="btn" data-lesson="${l.id}">${isLocked(l)?'VER SONATA COMPLETO':finish===LESSONS.length?'REPETIR LECCIÓN':'CONTINUAR →'}</button></div></section>
       <section class="stats"><div class="stat"><div class="s-icon">✦</div><div><b>${state.xp} XP</b><small>Experiencia</small></div></div><div class="stat"><div class="s-icon">🔥</div><div><b>${state.streak} ${state.streak===1?'día':'días'}</b><small>Racha de práctica</small></div></div><div class="stat"><div class="s-icon">🎵</div><div><b>${finish} de ${LESSONS.length}</b><small>Lecciones</small></div></div></section>
@@ -805,6 +806,153 @@
   function calibratePage(){
     return `${heading('Prueba el micrófono','Toca un Do para confirmar que te oímos.')}<section class="calibrate-card"><div class="note-label">TOCA ESTA NOTA</div><div class="target-note">C · Do</div><p>Toca el Do central o el Do agudo en tu piano, con una nota clara. Si el micrófono falla, las lecciones siguen en la pantalla y con las letras del ordenador.</p>${listenPanel()}${micStream?'':`<button class="btn" data-mic-ask>🎤 ACTIVAR MICRÓFONO</button>`}<p id="calibrateResult">Aún no oímos un Do.</p><button class="btn" id="calibrateDone" disabled>EMPEZAR A PRACTICAR</button><button class="btn ghost" data-nav="home">Volver al inicio</button></section>`;
   }
+  const THEORY=[
+    {id:'values', title:'Valores de las notas', body:'La redonda dura cuatro pulsos, la blanca dos, la negra uno y la corchea medio pulso.', questions:[
+      {q:'¿Cuál dura más?', choices:['Una corchea','Una redonda'], answer:1},
+      {q:'¿Cuántos pulsos vale una blanca?', choices:['Uno','Dos','Cuatro'], answer:1},
+      {q:'Dos corcheas juntas valen…', choices:['Un pulso','Dos pulsos'], answer:0}
+    ]},
+    {id:'meter', title:'Compases', body:'El compás de 4/4 tiene cuatro negras. El de 3/4 tiene tres. El número de arriba dice cuántos pulsos entran.', questions:[
+      {q:'¿Cuántas negras caben en un compás de 4/4?', choices:['Tres','Cuatro'], answer:1},
+      {q:'Un vals suele ir en…', choices:['4/4','3/4'], answer:1},
+      {q:'El número de arriba del compás indica…', choices:['Cuántos pulsos hay','Qué dedo usar'], answer:0}
+    ]},
+    {id:'accidentals', title:'Sostenidos y bemoles', body:'Un sostenido sube la nota. Un bemol la baja. En el teclado de estas lecciones tocamos blancas; la armadura se lee para entender la tonalidad.', questions:[
+      {q:'Un sostenido hace la nota…', choices:['Más grave','Más aguda'], answer:1},
+      {q:'Un bemol hace la nota…', choices:['Más grave','Más aguda'], answer:0},
+      {q:'Fa sostenido está…', choices:['Por encima de Fa','Por debajo de Fa'], answer:0}
+    ]},
+    {id:'keys', title:'Tonalidades de Do, Sol y Fa', body:'Do mayor no altera ninguna nota. Sol mayor tiene un sostenido, el Fa. Fa mayor tiene un bemol, el Si.', questions:[
+      {q:'¿Qué tonalidad no altera ninguna nota?', choices:['Sol mayor','Do mayor'], answer:1},
+      {q:'Sol mayor altera…', choices:['El Fa','El Si'], answer:0},
+      {q:'Fa mayor altera…', choices:['El Fa','El Si'], answer:1}
+    ]},
+    {id:'scales', title:'La escala de Do', body:'Do mayor es Do, Re, Mi, Fa, Sol, La, Si y Do agudo. Hay un semitono entre Mi y Fa, y entre Si y Do.', questions:[
+      {q:'Después de Mi viene…', choices:['La nota Fa','La nota Sol'], answer:0},
+      {q:'Entre Mi y Fa hay…', choices:['Un tono','Un semitono'], answer:1},
+      {q:'La escala de Do mayor termina en…', choices:['La nota Si','Do agudo'], answer:1}
+    ]}
+  ];
+  let earMode='hub', earRound=[], earIndex=0, earScore=0, echoAt=0, sightNotes=[], sightIndex=0, sightMiss=0, theoryId='', theoryQ=0, earXp=0;
+  function startEar(kind){
+    const seed=(Date.now()%100000)+kind.length*13;
+    earMode=kind; earIndex=0; earScore=0; echoAt=0; sightIndex=0; sightMiss=0;
+    if(kind==='highlow') earRound=Array.from({length:4},(_,i)=>Music.earHighLow(seed+i*19));
+    else if(kind==='interval') earRound=Array.from({length:4},(_,i)=>Music.earInterval(seed+i*23));
+    else if(kind==='chord') earRound=Array.from({length:4},(_,i)=>Music.earChord(seed+i*29));
+    else if(kind==='rhythm') earRound=[Music.echoPattern(seed, 4)];
+    else if(kind==='sight'){
+      sightNotes=Music.sightPhrase(state.placement&&state.placement.level||'beginner', seed);
+      while(sightNotes[sightIndex]&&sightNotes[sightIndex].rest) sightIndex++;
+      earRound=[];
+    }
+    navigate('musicianship');
+  }
+  function grantMusicianship(kind, xp){
+    state.xp+=xp;
+    if(kind==='theory'){
+      if(!state.musicianship.theory.includes(theoryId)) state.musicianship.theory.push(theoryId);
+    }else state.musicianship[kind]=(state.musicianship[kind]||0)+1;
+    const today=dailyKey();
+    if(!state.practiceDays.includes(today)) state.practiceDays.push(today);
+    updateStreak();
+    earXp=xp;
+    earMode='done';
+    save();
+    navigate('musicianship');
+    toast(`+${xp} XP`);
+  }
+  function finishEar(kind){
+    const good=kind==='sight'?sightMiss<=1:kind==='rhythm'?true:earScore>=3;
+    grantMusicianship(kind, good?8:3);
+  }
+  function playEarPrompt(){
+    const item=earRound[earIndex];
+    if(!item) return;
+    if(earMode==='highlow'){playTone(item.a); setTimeout(()=>playTone(item.b), 520);}
+    else if(earMode==='interval'){playTone(item.low); setTimeout(()=>playTone(item.high), 520);}
+    else if(earMode==='chord') item.notes.forEach(playTone);
+    else if(earMode==='rhythm') item.forEach((name,i)=>setTimeout(()=>playTone(name), i*460));
+  }
+  function answerEar(value){
+    const item=earRound[earIndex];
+    if(!item) return;
+    const ok=earMode==='highlow'?(value==='first'?item.firstHigher:!item.firstHigher):earMode==='interval'?value===item.answer:value===item.quality;
+    if(ok) earScore++;
+    earIndex++;
+    if(earIndex>=earRound.length) finishEar(earMode);
+    else navigate('musicianship');
+  }
+  function musicianshipNote(note){
+    if(earMode==='rhythm'){
+      const want=earRound[0][echoAt];
+      if(note===want){
+        echoAt++;
+        if(echoAt>=earRound[0].length) finishEar('rhythm');
+        else navigate('musicianship');
+      }else{echoAt=0; toast('Otra vez desde el principio.'); navigate('musicianship');}
+      return;
+    }
+    if(earMode!=='sight') return;
+    const step=sightNotes[sightIndex];
+    if(!step||step.rest) return;
+    const want=step.right[0]||step.left[0];
+    if(note===want){
+      sightIndex++;
+      while(sightNotes[sightIndex]&&sightNotes[sightIndex].rest) sightIndex++;
+      if(sightIndex>=sightNotes.length) finishEar('sight');
+      else navigate('musicianship');
+    }else{sightMiss++; toast('Busca la nota del pentagrama.');}
+  }
+  function openTheory(id){
+    theoryId=id; theoryQ=0; earScore=0; earMode='theory';
+    navigate('musicianship');
+  }
+  function answerTheory(choice){
+    const lesson=THEORY.find(item=>item.id===theoryId);
+    if(!lesson) return;
+    if(Number(choice)===lesson.questions[theoryQ].answer) earScore++;
+    theoryQ++;
+    if(theoryQ>=lesson.questions.length){
+      const first=!state.musicianship.theory.includes(theoryId);
+      grantMusicianship('theory', first&&earScore>=2?10:2);
+    }else navigate('musicianship');
+  }
+  function musicianshipPage(){
+    if(earMode==='done') return `${heading('Ronda lista','El XP ya está en tu perfil.')}<section class="plan-card"><h2>+${earXp} XP</h2><button class="btn" data-ear="hub">VOLVER A MÚSICOS</button></section>`;
+    if(earMode==='theory'){
+      const lesson=THEORY.find(item=>item.id===theoryId);
+      const question=lesson.questions[theoryQ];
+      return `${heading(lesson.title,'Mini lección')}<section class="plan-card"><p>${lesson.body}</p><h2>${question.q}</h2><div class="ear-actions">${question.choices.map((choice,index)=>`<button class="btn ${index?'secondary':''}" data-theory-choice="${index}">${choice}</button>`).join('')}</div></section>`;
+    }
+    if(earMode==='sight'){
+      const step=sightNotes[sightIndex];
+      const drawing=step?Music.drawCurrent(step):'';
+      const bass=sightNotes.some(item=>Music.stepPitches(item).some(name=>String(name).endsWith('3')));
+      const keys=`${bass?keyboardRow(['Do3','Re3','Mi3','Fa3','Sol3','La3','Si3','Do'],'left'):''}${keyboardRow(['Do','Re','Mi','Fa','Sol','La','Si','Do5'],'right')}`;
+      return `${heading('Lectura a primera vista','Toca la nota que ves. El nivel sigue tu prueba de hoy.')}<section class="plan-card"><p>Nota ${Math.min(sightNotes.length, sightIndex+1)} de ${sightNotes.length}</p><div class="staff">${drawing}</div>${keys}</section>`;
+    }
+    if(earMode==='rhythm'){
+      return `${heading('Eco de ritmo','Escucha y repite las notas en el mismo orden.')}<section class="plan-card"><p>Nota ${echoAt+1} de ${earRound[0].length}</p><button class="btn" id="playEar">ESCUCHAR</button>${keyboardRow(['Do','Re','Mi','Fa','Sol'],'right',[1,2,4])}</section>`;
+    }
+    if(earMode==='highlow'||earMode==='interval'||earMode==='chord'){
+      const titles={highlow:'¿Cuál es más aguda?', interval:'¿Qué intervalo oyes?', chord:'¿Mayor o menor?'};
+      const buttons=earMode==='highlow'
+        ? `<button class="btn" data-ear-answer="first">LA PRIMERA</button><button class="btn secondary" data-ear-answer="second">LA SEGUNDA</button>`
+        : earMode==='interval'
+          ? `<button class="btn" data-ear-answer="2">SEGUNDA</button><button class="btn secondary" data-ear-answer="3">TERCERA</button><button class="btn secondary" data-ear-answer="5">QUINTA</button><button class="btn secondary" data-ear-answer="8">OCTAVA</button>`
+          : `<button class="btn" data-ear-answer="mayor">MAYOR</button><button class="btn secondary" data-ear-answer="menor">MENOR</button>`;
+      return `${heading(titles[earMode],`Pregunta ${earIndex+1} de ${earRound.length}`)}<section class="plan-card"><button class="btn" id="playEar">ESCUCHAR</button><div class="ear-actions">${buttons}</div></section>`;
+    }
+    const done=state.musicianship;
+    return `${heading('Oído, teoría y lectura','Juegos cortos. Cada ronda suma XP.')}<section class="plan-card"><div class="plan-grid">
+      <button class="plan-step" data-ear="highlow"><b>Agudo o grave</b><small>${done.highlow} rondas</small></button>
+      <button class="plan-step" data-ear="interval"><b>Intervalos</b><small>${done.interval} rondas</small></button>
+      <button class="plan-step" data-ear="chord"><b>Mayor o menor</b><small>${done.chord} rondas</small></button>
+      <button class="plan-step" data-ear="rhythm"><b>Eco</b><small>${done.rhythm} rondas</small></button>
+      <button class="plan-step" data-ear="sight"><b>Lectura</b><small>${done.sight} rondas</small></button>
+    </div><h2>Teoría</h2>${THEORY.map(item=>`<button class="btn ${done.theory.includes(item.id)?'secondary':''}" data-theory="${item.id}">${done.theory.includes(item.id)?'✓ ':''}${item.title}</button>`).join('')}</section>`;
+  }
   function textOf(value){return window.SonataI18n?window.SonataI18n.translate(String(value||'')):String(value||'');}
   function shareResult(){
     if(!activity) return;
@@ -852,9 +1000,9 @@
   }
   function navigate(next){
     if(next!=='placement') stopPlacePulse();
-    if(next!=='play'&&next!=='result'&&next!=='calibrate'&&next!=='diagnose')stopInputs();
+    if(next!=='play'&&next!=='result'&&next!=='calibrate'&&next!=='diagnose'&&next!=='musicianship')stopInputs();
     route=next;
-    const pages={home,path,songs,rewards,shop,missions,profile,premium:paywall,play:playPage,result:resultPage,calibrate:calibratePage,diagnose:diagnosePage,placement:placementPage};
+    const pages={home,path,songs,rewards,shop,missions,profile,premium:paywall,play:playPage,result:resultPage,calibrate:calibratePage,diagnose:diagnosePage,placement:placementPage,musicianship:musicianshipPage};
     listenStateSource='';listenNoteSource='';
     if(next==='play'&&activity) skipOtherHand();
     main.innerHTML=(pages[next]||home)();
@@ -1593,13 +1741,14 @@
       if(frameSkip) return;
       micNode.getFloatTimeDomainData(buffer);
       if(performance.now()<ignoreMicUntil){micTracker.reset();paintListen(window.SonataPitch.rms(buffer),null,null,null);return;}
-      if(route!=='play'&&route!=='calibrate'&&route!=='diagnose'){paintListen(window.SonataPitch.rms(buffer),null,null,null);return;}
+      if(route!=='play'&&route!=='calibrate'&&route!=='diagnose'&&route!=='musicianship'){paintListen(window.SonataPitch.rms(buffer),null,null,null);return;}
       const frame=micTracker.push(buffer,micContext.sampleRate);
       paintListen(frame.level,frame.note,frame.frequency,frame.confidence);
       if(route==='diagnose') noteDiagnostic(frame);
       if(!frame.emit) return;
       if(route==='calibrate'&&(frame.emit==='Do'||frame.emit==='Do5')) markCalibrated(frame.emit);
       else if(route==='play') handleNote(frame.emit,'micrófono');
+      else if(route==='musicianship') musicianshipNote(frame.emit);
     };
     listen();
     paintListen(0,null);
@@ -1664,7 +1813,12 @@
       return;
     }
     if(e.target.closest('#calibrateDone')){navigate('path');return}
-    const nav=e.target.closest('[data-nav]');if(nav){navigate(nav.dataset.nav);return}
+    const nav=e.target.closest('[data-nav]');if(nav){if(nav.dataset.nav==='musicianship') earMode='hub'; navigate(nav.dataset.nav);return}
+    const ear=e.target.closest('[data-ear]');if(ear){if(ear.dataset.ear==='hub'){earMode='hub';navigate('musicianship');}else startEar(ear.dataset.ear);return}
+    const earAnswer=e.target.closest('[data-ear-answer]');if(earAnswer){answerEar(earAnswer.dataset.earAnswer);return}
+    const theory=e.target.closest('[data-theory]');if(theory){openTheory(theory.dataset.theory);return}
+    const theoryChoice=e.target.closest('[data-theory-choice]');if(theoryChoice){answerTheory(theoryChoice.dataset.theoryChoice);return}
+    if(e.target.closest('#playEar')){playEarPrompt();return}
     const placeRead=e.target.closest('[data-place-read]');if(placeRead){placeReading=placeRead.dataset.placeRead;placeReadAt=0;placeReadMiss=0;placeScaleAt=0;placeScaleMiss=0;placePhase=placeReading==='no'?'scale':'read';navigate('placement');return}
     const goalChoice=e.target.closest('[data-goal-choice]');if(goalChoice){finishPlacement(goalChoice.dataset.goalChoice);return}
     if(e.target.closest('[data-review]')){startReview();return}
@@ -1705,7 +1859,7 @@
       if(selected?.earned()){state.equippedBadge=selected.id;save();navigate(route);toast(`¡Insignia ${selected.name} equipada!`)}
       return;
     }
-    const note=e.target.closest('[data-note]');if(note){handleNote(note.dataset.note);return}
+    const note=e.target.closest('[data-note]');if(note){if(route==='musicianship') musicianshipNote(note.dataset.note); else handleNote(note.dataset.note);return}
     if(e.target.closest('#leaveLesson')){navigate(activity?.type==='song'||activity?.type==='mistakes'?'songs':activity?.type==='warmup'||activity?.type==='review'?'home':'path');return}
     if(e.target.closest('#toggleFall')){toggleFallView();return}
     if(e.target.closest('#togglePerform')){togglePerform();return}
@@ -1827,25 +1981,33 @@
     const letter=event.key.toLowerCase();
     const lower=LOWER_OCTAVE[letter];
     if(!lower)return;
+    if(route==='musicianship'){
+      const want=earMode==='rhythm'&&earRound[0]?earRound[0][echoAt]:earMode==='sight'&&sightNotes[sightIndex]&&!sightNotes[sightIndex].rest?(sightNotes[sightIndex].right[0]||sightNotes[sightIndex].left[0]):'';
+      if(!event.shiftKey&&want&&LETTER[want]&&LETTER[want].toLowerCase()===letter) return want;
+      if(event.shiftKey) return UPPER_OCTAVE[letter];
+      return lower;
+    }
     const need=activity?Music.focusedPitches(activity.notes[activity.index]||{}, activity.handFocus||'both'):[];
     const matches=need.filter(name=>LETTER[name]&&LETTER[name].toLowerCase()===letter);
     if(event.shiftKey){const upper=matches.find(name=>name.endsWith('5'));return upper||UPPER_OCTAVE[letter];}
-    const pending=matches.find(name=>!(activity.collected||[]).includes(name));
-    if(pending) return pending;
+    if(activity&&route==='play'){
+      const pending=matches.find(name=>!(activity.collected||[]).includes(name));
+      if(pending) return pending;
+    }
     if(matches[0]) return matches[0];
     return lower;
   }
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape'){dismissPrize();return}
-    if(route!=='play'||e.repeat||['INPUT','TEXTAREA'].includes(document.activeElement?.tagName))return;
+    if((route!=='play'&&route!=='musicianship')||e.repeat||['INPUT','TEXTAREA'].includes(document.activeElement?.tagName))return;
     const note=noteFromComputerKey(e);
-    if(note){e.preventDefault();handleNote(note)}
+    if(note){e.preventDefault(); if(route==='musicianship') musicianshipNote(note); else handleNote(note)}
   });
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
     window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(err=>console.warn('SW:',err)));
   }
   function needsMigration(){
-    try{const saved=JSON.parse(localStorage.getItem(STORE_KEY)||'null');return !!saved&&(saved.bpm==null||saved.waitMode==null||saved.tempoScale==null||saved.learnGoal==null||saved.reviewLog==null||saved.songViews==null||saved.userSongs==null||saved.favourites==null||saved.recentSongs==null||saved.reminders==null);}catch{return false}
+    try{const saved=JSON.parse(localStorage.getItem(STORE_KEY)||'null');return !!saved&&(saved.bpm==null||saved.waitMode==null||saved.tempoScale==null||saved.learnGoal==null||saved.reviewLog==null||saved.songViews==null||saved.userSongs==null||saved.favourites==null||saved.recentSongs==null||saved.reminders==null||saved.musicianship==null);}catch{return false}
   }
   if(storedSkinsNeedCleanup()||needsMigration())save();
   document.querySelector('.bottom-nav')?.addEventListener('keydown',event=>{
