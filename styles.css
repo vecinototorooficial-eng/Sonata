@@ -96,7 +96,7 @@ html[data-skin="gold"] .practice-keyboard .white-key{background:linear-gradient(
 html[data-skin] .practice-keyboard .white-key.guide-target{background:linear-gradient(#f1fff8,#a9e8d1);border-color:#39bda4}
 @media(orientation:landscape) and (max-height:570px) and (max-width:1100px){
  html,body{height:100%;overflow:hidden}#app{height:100dvh;min-height:0;overflow:hidden}
- body:has(.lesson-stage) .topbar,body:has(.lesson-stage) .bottom-nav{display:none!important}
+ body:has(.lesson-stage) .topbar,body:has(.lesson-stage) .bottom-nav,body:has(.lesson-stage) .install-hint{display:none!important}
  body:has(.lesson-stage) main{height:100dvh;overflow:auto;width:100%;max-width:none;padding:5px 12px 9px}
  body:has(.lesson-stage) .lesson-top{height:39px;gap:8px;margin:0}
  body:has(.lesson-stage) .lesson-header{margin:0 0 3px}
@@ -148,7 +148,7 @@ html[data-skin] .practice-keyboard .white-key.guide-target{background:linear-gra
 .lesson-controls{margin:10px auto;max-width:940px}
 .lesson-controls .btn{padding:10px 13px;font-size:10px}
 @media(orientation:landscape) and (max-height:640px) and (max-width:1150px){
- body:has(.lesson-stage) .topbar,body:has(.lesson-stage) .bottom-nav{display:none!important}
+ body:has(.lesson-stage) .topbar,body:has(.lesson-stage) .bottom-nav,body:has(.lesson-stage) .install-hint{display:none!important}
  body:has(.lesson-stage) main{height:100dvh;overflow:auto;width:100%;max-width:none;padding:5px 8px 8px}
  body:has(.lesson-stage) .lesson-stage{max-width:none;display:grid;grid-template-columns:23% 77%;grid-template-areas:'target fingers' 'keyboard keyboard' 'feedback feedback' 'score score';align-items:center;padding:3px 8px;gap:2px 4px}
  body:has(.lesson-stage) .target-display{grid-area:target}

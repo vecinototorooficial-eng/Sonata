@@ -863,6 +863,7 @@
   "Instala Sonata en la pantalla de inicio para abrirla como una aplicación.": "Install Sonata on your home screen to open it like an app.",
   "En iPhone o iPad, pulsa Compartir y luego Añadir a pantalla de inicio.": "On iPhone or iPad, tap Share and then Add to Home Screen.",
   "En Android, pulsa Instalar para añadir Sonata a la pantalla de inicio.": "On Android, tap Install to add Sonata to the home screen.",
+  "Pulsa Instalar para añadir Sonata a la pantalla de inicio.": "Tap Install to add Sonata to your home screen.",
   "INSTALAR": "INSTALL",
   "AHORA NO": "NOT NOW",
   "Política de privacidad": "Privacy policy",
@@ -1065,7 +1066,8 @@
     if(observer)observer.disconnect();
     applyNode(document.getElementById('app'));
     document.documentElement.lang=language;
-    document.title=TITLES[language]||TITLES.en;
+    const pageTitle=document.documentElement.dataset.sonataTitle;
+    document.title=pageTitle?`Sonata — ${translate(pageTitle)}`:(TITLES[language]||TITLES.en);
     const select=document.getElementById('languageSelect');
     if(select&&select.value!==language) select.value=language;
     if(observer)observer.observe(document.getElementById('app'),{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTRS});
