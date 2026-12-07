@@ -155,9 +155,60 @@
       dailyChestDate: dateOk(source.dailyChestDate) ? source.dailyChestDate : '',
       dailyChestStreak: Math.max(0, Math.floor(Number(source.dailyChestStreak)||0)),
       dailyChestGate: source.dailyChestGate!==false,
-      skinBonusDays: Math.max(0, Math.floor(Number(source.skinBonusDays)||0))
+      skinBonusDays: Math.max(0, Math.floor(Number(source.skinBonusDays)||0)),
+      learnGoal: ['pop','classical','reading','fun'].includes(source.learnGoal) ? source.learnGoal : '',
+      placement: source.placement && typeof source.placement==='object' && ['beginner','reading','rhythm','confident'].includes(source.placement.level) ? {level:source.placement.level, at: dateOk(source.placement.at)?source.placement.at:''} : null,
+      reviewLog: sanitizeReview(source.reviewLog)
     };
   }
+  function sanitizeReview(log){
+    const out={};
+    if(!log||typeof log!=='object') return out;
+    for(const [note, row] of Object.entries(log)){
+      if(!FREQ[note]||!row||typeof row!=='object') continue;
+      out[note]={interval:Math.max(0, Math.min(30, Math.floor(Number(row.interval)||0))), due: dateOk(row.due)?row.due:''};
+    }
+    return out;
+  }
+  function addDays(iso, days){
+    const [y,m,d]=String(iso||'').split('-').map(Number);
+    const dt=new Date(y||2026, (m||1)-1, d||1);
+    dt.setDate(dt.getDate()+days);
+    return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+  }
+  function planSlices(minutes){
+    const goal=Number(minutes)||10;
+    if(goal<=5) return {warm:1, skill:1, song:2, review:1};
+    if(goal<=10) return {warm:2, skill:3, song:3, review:2};
+    return {warm:3, skill:4, song:5, review:3};
+  }
+  function suggestLevel(input){
+    const reading=input.reading;
+    const scale=Number(input.scaleMistakes)||0;
+    const tries=Number(input.rhythmTries)||0;
+    const onTime=Number(input.rhythmOnTime)||0;
+    const rhythm=tries?onTime/tries:0;
+    const readMisses=Number(input.readMisses)||0;
+    const readSkill=reading==='yes'&&readMisses>1?'bit':reading;
+    if(readSkill==='no'||scale>2) return 'beginner';
+    if(readSkill==='yes'&&scale===0&&rhythm>=0.6) return 'confident';
+    if(tries&&rhythm<0.5) return 'rhythm';
+    return 'reading';
+  }
+  function reviewDue(log, today){
+    return Object.entries(log||{}).filter(([,row])=>row && (!row.due || row.due<=today)).map(([note])=>note);
+  }
+  function scheduleReview(row, today, correct){
+    const prev=row&&row.interval||0;
+    const interval=correct ? (prev<1?1:prev<3?3:7) : 0;
+    return {interval, due: addDays(today, interval)};
+  }
+  const GOAL_SONGS={
+    pop:['jingle','macdonald','saints','birthday'],
+    classical:['ode','minuet','canon','aura'],
+    reading:['twinkle','frere','london','mary'],
+    fun:['twinkle','mary','frere','jingle']
+  };
 
   function q(name){return {right:[name], dur:'q'};}
   function n(name, dur){return {right:[name], dur};}
@@ -360,6 +411,7 @@
   const api = {
     NOTES:FREQ, LETTER, TREBLE_Y, BASS_Y, BEATS, LINES, LESSONS, SONGS, CHEST_RANGES,
     solfege, isBass, beats, effectiveBpm, bumpTempo, focusedPitches, normalizeEvent, normalizeScore, stepPitches, leadPitch, stepHand,
+    planSlices, suggestLevel, reviewDue, scheduleReview, addDays, GOAL_SONGS,
     judgeTiming, prevDate, chestTier, rollChestReward, claimDecision, sanitizeProgress,
     drawCurrent, glyph, validateCatalog
   };
