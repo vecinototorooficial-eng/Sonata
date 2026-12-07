@@ -169,7 +169,8 @@
       reminderDate: dateOk(source.reminderDate) ? source.reminderDate : '',
       noteNames: source.noteNames==='letter' ? 'letter' : 'solfege',
       noteNamesChosen: source.noteNamesChosen===true,
-      musicianship: sanitizeMusicianship(source.musicianship)
+      musicianship: sanitizeMusicianship(source.musicianship),
+      takes: sanitizeTakes(source.takes)
     };
   }
   const THEORY_IDS=['values','meter','accidentals','keys','scales'];
@@ -931,6 +932,40 @@
     return {activeProfile:'p1', roster:[{id:'p1', name:'Perfil 1', avatar:'🎹'}], library:{p1:snap}};
   }
 
+  function sanitizeTakes(value){
+    const out={};
+    if(!value||typeof value!=='object') return out;
+    Object.entries(value).forEach(([songId, list])=>{
+      if(!/^[a-z0-9_-]{1,40}$/i.test(songId)||!Array.isArray(list)) return;
+      const takes=list.filter(take=>take&&Array.isArray(take.events)).slice(-5).map(take=>({
+        id:String(take.id||'t').replace(/[^a-z0-9]/gi,'').slice(0,16)||'t',
+        at:typeof take.at==='string'?take.at.slice(0,24):'',
+        bpm:Math.min(160, Math.max(40, Math.round(Number(take.bpm)||80))),
+        events:take.events.filter(ev=>ev&&FREQ[ev.note]&&Number.isFinite(Number(ev.t))).slice(0,180).map(ev=>({
+          note:ev.note,
+          t:Math.max(0, Math.min(600000, Math.round(Number(ev.t)))),
+          ok:ev.ok===true
+        }))
+      })).filter(take=>take.events.length);
+      if(takes.length) out[songId]=takes;
+    });
+    return out;
+  }
+  function takeOverlay(notes, events){
+    const expected=[];
+    normalizeScore(notes).forEach(step=>{
+      if(step.rest) return;
+      stepPitches(step).forEach(note=>expected.push(note));
+    });
+    const played=(events||[]).map(ev=>ev&&ev.note).filter(Boolean);
+    const rows=[];
+    const length=Math.min(80, Math.max(expected.length, played.length));
+    for(let i=0;i<length;i++){
+      rows.push({ref:expected[i]||'', played:played[i]||'', match:!!(expected[i]&&played[i]&&expected[i]===played[i])});
+    }
+    return {rows, matched:rows.filter(row=>row.match).length, expected:expected.length};
+  }
+
   function validateCatalog(){
     const errors = [];
     const ids = new Set();
@@ -953,7 +988,7 @@
     planSlices, suggestLevel, reviewDue, scheduleReview, addDays, GOAL_SONGS, upcomingWindow,
     songGenre, songHand, filterSongs, parseMidi, parseMusicXml, practiceMinutes, backingEvents, duetNotes,
     earHighLow, earInterval, earChord, echoPattern, sightPhrase,
-    judgeTiming, prevDate, chestTier, rollChestReward, claimDecision, sanitizeProgress, attachProfiles, PROFILE_AVATARS,
+    judgeTiming, prevDate, chestTier, rollChestReward, claimDecision, sanitizeProgress, attachProfiles, PROFILE_AVATARS, sanitizeTakes, takeOverlay,
     drawCurrent, glyph, validateCatalog
   };
   if(typeof window!=='undefined') window.SonataMusic = api;
