@@ -293,6 +293,9 @@
     return LESSONS.find((item,index)=>!state.completed[item.id]&&!isLocked(item)&&isAvailable(index))||LESSONS[0];
   }
   function warmPlanLesson(skill){
+    // If today's "new skill" is already completed (e.g. nothing else unlocked),
+    // keep the warm-up aligned with it instead of jumping to the last completed lesson.
+    if(state.completed[skill.id]) return skill;
     for(let i=LESSONS.length-1;i>=0;i--){
       const item=LESSONS[i];
       if(state.completed[item.id]&&item.id!==skill.id) return item;
