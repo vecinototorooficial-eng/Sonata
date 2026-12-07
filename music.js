@@ -167,6 +167,8 @@
       recentSongs: sanitizeIdList(source.recentSongs, 8),
       reminders: source.reminders===true,
       reminderDate: dateOk(source.reminderDate) ? source.reminderDate : '',
+      noteNames: source.noteNames==='letter' ? 'letter' : 'solfege',
+      noteNamesChosen: source.noteNamesChosen===true,
       musicianship: sanitizeMusicianship(source.musicianship)
     };
   }
@@ -905,6 +907,30 @@
     return [];
   }
 
+  const PROFILE_AVATARS=['🎹','🎵','🌙','🐱','🌟','🐻','🦊','🐸','🌈','🎸'];
+  function attachProfiles(saved){
+    const source=saved&&typeof saved==='object'?saved:{};
+    const library=source.library&&typeof source.library==='object'?source.library:null;
+    const roster=Array.isArray(source.roster)?source.roster.filter(item=>item&&typeof item.id==='string'&&item.id.length>0&&item.id.length<40).slice(0,12):[];
+    const active=typeof source.activeProfile==='string'?source.activeProfile:'';
+    if(roster.length&&library&&library[active]){
+      return {
+        activeProfile:active,
+        roster:roster.map(item=>({
+          id:item.id,
+          name:String(item.name||'Perfil').replace(/[<>]/g,'').trim().slice(0,24)||'Perfil',
+          avatar:PROFILE_AVATARS.includes(item.avatar)?item.avatar:'🎹'
+        })),
+        library
+      };
+    }
+    const snap={};
+    Object.entries(source).forEach(([key,value])=>{
+      if(key!=='roster'&&key!=='library'&&key!=='activeProfile') snap[key]=value;
+    });
+    return {activeProfile:'p1', roster:[{id:'p1', name:'Perfil 1', avatar:'🎹'}], library:{p1:snap}};
+  }
+
   function validateCatalog(){
     const errors = [];
     const ids = new Set();
@@ -927,7 +953,7 @@
     planSlices, suggestLevel, reviewDue, scheduleReview, addDays, GOAL_SONGS, upcomingWindow,
     songGenre, songHand, filterSongs, parseMidi, parseMusicXml, practiceMinutes, backingEvents, duetNotes,
     earHighLow, earInterval, earChord, echoPattern, sightPhrase,
-    judgeTiming, prevDate, chestTier, rollChestReward, claimDecision, sanitizeProgress,
+    judgeTiming, prevDate, chestTier, rollChestReward, claimDecision, sanitizeProgress, attachProfiles, PROFILE_AVATARS,
     drawCurrent, glyph, validateCatalog
   };
   if(typeof window!=='undefined') window.SonataMusic = api;

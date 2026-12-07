@@ -800,7 +800,29 @@
   "Canción": "Song",
   "Repaso": "Review",
   "notas flojas": "weak notes",
-  "Do, Re y Mi": "C, D and E"
+  "Do, Re y Mi": "C, D and E",
+  "Perfiles": "Profiles",
+  "Cada persona guarda su propio progreso en este dispositivo.": "Each person keeps their own progress on this device.",
+  "Nombre del perfil": "Profile name",
+  "Nombre": "Name",
+  "AÑADIR PERFIL": "ADD PROFILE",
+  "INFORME FAMILIAR": "FAMILY REPORT",
+  "Informe familiar": "Family report",
+  "Progreso de cada perfil en este dispositivo.": "Progress for each profile on this device.",
+  "Nombres de las notas": "Note names",
+  "Cómo se nombran las teclas": "How the keys are named",
+  "Do, Re, Mi": "Do, Re, Mi",
+  "C, D, E": "C, D, E",
+  "IMPRIMIR INFORME": "PRINT REPORT",
+  "COMPARTIR INFORME": "SHARE REPORT",
+  "Ninguna por ahora.": "None yet.",
+  "Progreso guardado solo en este dispositivo.": "Progress is stored only on this device.",
+  "¿Quitar este perfil de este dispositivo?": "Remove this profile from this device?",
+  "Perfil quitado.": "Profile removed.",
+  "Idioma": "Language",
+  "Elige un avatar": "Choose an avatar",
+  "Informe de Sonata": "Sonata report",
+  "¿Quieres borrar el progreso de este perfil en este dispositivo?": "Delete this profile's progress saved on this device?"
 };
   const regexes = [
     [new RegExp("^¡Hola de nuevo! 👋$"),"Welcome back! 👋"],
@@ -882,18 +904,80 @@
     [new RegExp("^Fallos de (.+)$"),(_,name)=>`Mistakes in ${dictionary[name]||name}`]
   ];
   const originalNodes=new WeakMap(), originalAttrs=new WeakMap();
-  let language=localStorage.getItem(STORAGE)==='es'?'es':'en';
+  const LANGS=['es','en','pt','fr','it','de'];
+  const TITLES={es:'Sonata — Aprende piano', en:'Sonata — Learn piano', pt:'Sonata — Aprenda piano', fr:'Sonata — Apprendre le piano', it:'Sonata — Impara il pianoforte', de:'Sonata — Klavier lernen'};
+  const SOLFEGE=['Do','Re','Mi','Fa','Sol','La','Si'];
+  const LETTERS=['C','D','E','F','G','A','B'];
+  const NOTE_PACK={
+    en:{solfege:['Do','Re','Mi','Fa','Sol','La','Si'], letter:LETTERS, high:word=>'High '+word, low:word=>'Low '+word},
+    pt:{solfege:['Dó','Ré','Mi','Fá','Sol','Lá','Si'], letter:LETTERS, high:word=>word+' agudo', low:word=>word+' grave'},
+    fr:{solfege:['Do','Ré','Mi','Fa','Sol','La','Si'], letter:LETTERS, high:word=>word+' aigu', low:word=>word+' grave'},
+    it:{solfege:['Do','Re','Mi','Fa','Sol','La','Si'], letter:LETTERS, high:word=>word+' acuto', low:word=>word+' grave'},
+    de:{solfege:['Do','Re','Mi','Fa','Sol','La','Si'], letter:LETTERS, high:word=>'Hohes '+word, low:word=>'Tiefes '+word}
+  };
+  const DYNAMIC=[
+    [/^Nota (\d+) de (\d+)$/, {en:'Note $1 of $2', pt:'Nota $1 de $2', fr:'Note $1 sur $2', it:'Nota $1 di $2', de:'Note $1 von $2'}],
+    [/^(\d+) de (\d+)$/, {en:'$1 of $2', pt:'$1 de $2', fr:'$1 sur $2', it:'$1 di $2', de:'$1 von $2'}],
+    [/^Pregunta (\d+) de (\d+)$/, {en:'Question $1 of $2', pt:'Pergunta $1 de $2', fr:'Question $1 sur $2', it:'Domanda $1 di $2', de:'Frage $1 von $2'}],
+    [/^Lección (\d+) de (\d+)$/, {en:'Lesson $1 of $2', pt:'Lição $1 de $2', fr:'Leçon $1 sur $2', it:'Lezione $1 di $2', de:'Lektion $1 von $2'}],
+    [/^(\d+) CANCIONES$/, {en:'$1 SONGS', pt:'$1 CANÇÕES', fr:'$1 MORCEAUX', it:'$1 BRANI', de:'$1 LIEDER'}],
+    [/^(\d+)\/(\d+) LECCIONES$/, {en:'$1/$2 LESSONS', pt:'$1/$2 LIÇÕES', fr:'$1/$2 LEÇONS', it:'$1/$2 LEZIONI', de:'$1/$2 LEKTIONEN'}],
+    [/^(\d+) min$/, {en:'$1 min', pt:'$1 min', fr:'$1 min', it:'$1 min', de:'$1 Min.'}],
+    [/^Hoy (\d+) \/ (\d+) min$/, {en:'Today $1 / $2 min', pt:'Hoje $1 / $2 min', fr:'Aujourd’hui $1 / $2 min', it:'Oggi $1 / $2 min', de:'Heute $1 / $2 Min.'}],
+    [/^Pulso (\d+) de 4$/, {en:'Beat $1 of 4', pt:'Pulso $1 de 4', fr:'Temps $1 sur 4', it:'Battito $1 di 4', de:'Schlag $1 von 4'}],
+    [/^Cuenta (\d+)$/, {en:'Count $1', pt:'Contagem $1', fr:'Décompte $1', it:'Conteggio $1', de:'Zählzeit $1'}],
+    [/^(\d+) notas$/, {en:'$1 notes', pt:'$1 notas', fr:'$1 notes', it:'$1 note', de:'$1 Noten'}],
+    [/^(\d+) monedas$/, {en:'$1 coins', pt:'$1 moedas', fr:'$1 pièces', it:'$1 monete', de:'$1 Münzen'}],
+    [/^(\d+) MONEDAS$/, {en:'$1 COINS', pt:'$1 MOEDAS', fr:'$1 PIÈCES', it:'$1 MONETE', de:'$1 MÜNZEN'}],
+    [/^(\d+) día$/, {en:'$1 day', pt:'$1 dia', fr:'$1 jour', it:'$1 giorno', de:'$1 Tag'}],
+    [/^(\d+) días$/, {en:'$1 days', pt:'$1 dias', fr:'$1 jours', it:'$1 giorni', de:'$1 Tage'}],
+    [/^(\d+) estrella$/, {en:'$1 star', pt:'$1 estrela', fr:'$1 étoile', it:'$1 stella', de:'$1 Stern'}],
+    [/^(\d+) estrellas$/, {en:'$1 stars', pt:'$1 estrelas', fr:'$1 étoiles', it:'$1 stelle', de:'$1 Sterne'}],
+    [/^Dedo (\d+)$/, {en:'Finger $1', pt:'Dedo $1', fr:'Doigt $1', it:'Dito $1', de:'Finger $1'}],
+    [/^PLAN DE HOY · (\d+) MIN$/, {en:"TODAY'S PLAN · $1 MIN", pt:'PLANO DE HOJE · $1 MIN', fr:'PLAN DU JOUR · $1 MIN', it:'PIANO DI OGGI · $1 MIN', de:'HEUTIGER PLAN · $1 MIN'}],
+    [/^(\d+) min · (.+)$/, {en:'$1 min · $2', pt:'$1 min · $2', fr:'$1 min · $2', it:'$1 min · $2', de:'$1 Min. · $2'}]
+  ];
+  let language=LANGS.includes(localStorage.getItem(STORAGE))?localStorage.getItem(STORAGE):'en';
+  let noteNames='solfege';
   let observer, scheduled=false;
+  const listeners=new Set();
+  function packFor(lang){
+    const packs=window.SONATA_PACKS||{};
+    return lang==='en'?dictionary:(packs[lang]||{});
+  }
+  function formatNoteToken(value){
+    const match=String(value).match(/^(?:(Do|Re|Mi|Fa|Sol|La|Si)(?: (agudo|grave))?|([A-G]) (agudo|grave))$/);
+    if(!match||language==='es') return null;
+    const pack=NOTE_PACK[language]||NOTE_PACK.en;
+    const syllable=SOLFEGE.indexOf(match[1]||'');
+    const letter=LETTERS.indexOf(match[3]||'');
+    const index=syllable>=0?syllable:letter;
+    if(index<0) return null;
+    const word=(noteNames==='letter'?pack.letter:pack.solfege)[index];
+    const octave=match[2]||match[4];
+    if(octave==='agudo') return pack.high(word);
+    if(octave==='grave') return pack.low(word);
+    return word;
+  }
   function translateNoteLabel(name){
-    if(dictionary[name])return dictionary[name];
-    return name.replace(/Do grave|Re grave|Mi grave|Fa grave|Sol grave|La grave|Si grave|Do agudo|Re agudo|Mi agudo|Fa agudo|Sol agudo/g,part=>dictionary[part]||part);
+    return formatNoteToken(name)||packFor(language)[name]||dictionary[name]||name;
   }
   function translate(str){
     if(language==='es'||!str||!str.trim())return str;
-    const m=str.match(/^(\s*)(.*?)(\s*)$/s);
-    if(!m)return str;
-    const value=m[2];
-    let replacement=dictionary[value];
+    const wrapped=str.match(/^(\s*)(.*?)(\s*)$/s);
+    if(!wrapped)return str;
+    const value=wrapped[2];
+    const note=formatNoteToken(value);
+    if(note) return wrapped[1]+note+wrapped[3];
+    const table=packFor(language);
+    let replacement=table[value];
+    if(replacement===undefined&&language!=='en') replacement=dictionary[value];
+    if(replacement===undefined){
+      for(const [regex, texts] of DYNAMIC){
+        if(regex.test(value)){regex.lastIndex=0;replacement=value.replace(regex, texts[language]||texts.en);break}
+        regex.lastIndex=0;
+      }
+    }
     if(replacement===undefined){
       for(const [regex,template] of regexes){
         regex.lastIndex=0;
@@ -901,18 +985,18 @@
       }
     }
     if(replacement===undefined)return str;
-    return m[1]+replacement+m[3];
+    return wrapped[1]+replacement+wrapped[3];
   }
   const ATTRS=['aria-label','placeholder','title','alt'];
   function applyNode(node){
     if(node.nodeType===3){
       const prev=originalNodes.get(node),cur=node.nodeValue;
       if(!prev||cur!==prev.output){originalNodes.set(node,{source:cur,output:cur})}
-      const item=originalNodes.get(node),result=language==='en'?translate(item.source):item.source;
+      const item=originalNodes.get(node),result=translate(item.source);
       if(cur!==result){item.output=result;node.nodeValue=result}else item.output=cur;
       return;
     }
-    if(node.nodeType!==1)return;
+    if(node.nodeType!==1||node.hasAttribute('data-i18n-skip'))return;
     const tag=node.tagName;
     if(['SCRIPT','STYLE','NOSCRIPT'].includes(tag))return;
     let records=originalAttrs.get(node);
@@ -921,7 +1005,7 @@
       if(!node.hasAttribute(key))continue;
       const value=node.getAttribute(key);
       if(!records[key]||value!==records[key].output)records[key]={source:value,output:value};
-      const entry=records[key],localized=language==='en'?translate(entry.source):entry.source;
+      const entry=records[key],localized=translate(entry.source);
       if(value!==localized)node.setAttribute(key,localized);
       entry.output=localized;
     }
@@ -931,19 +1015,24 @@
     if(observer)observer.disconnect();
     applyNode(document.getElementById('app'));
     document.documentElement.lang=language;
-    document.title=language==='en'?'Sonata — Learn piano':'Sonata — Aprende piano';
-    const button=document.getElementById('languageToggle');
-    if(button){button.textContent=language==='en'?'🌐 Español':'🌐 English';button.setAttribute('aria-label',language==='en'?'Switch to Spanish':'Cambiar a inglés');button.setAttribute('aria-pressed',language==='es'?'true':'false')}
+    document.title=TITLES[language]||TITLES.en;
+    const select=document.getElementById('languageSelect');
+    if(select&&select.value!==language) select.value=language;
     if(observer)observer.observe(document.getElementById('app'),{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTRS});
   }
   function requestPaint(){if(scheduled)return;scheduled=true;queueMicrotask(()=>{scheduled=false;paint()})}
-  function setLanguage(value){language=value==='es'?'es':'en';try{localStorage.setItem(STORAGE,language)}catch{}requestPaint()}
+  function setLanguage(value){
+    language=LANGS.includes(value)?value:'en';
+    try{localStorage.setItem(STORAGE,language)}catch{}
+    requestPaint();
+    listeners.forEach(fn=>{try{fn(language)}catch(e){}});
+  }
   function initialize(){
     const app=document.getElementById('app');if(!app)return;
     observer=new MutationObserver(requestPaint);
-    document.getElementById('languageToggle')?.addEventListener('click',()=>setLanguage(language==='en'?'es':'en'));
+    document.getElementById('languageSelect')?.addEventListener('change',event=>setLanguage(event.target.value));
     requestPaint();
   }
-  window.SonataI18n={translate,refresh:requestPaint,setLanguage,getLanguage:()=>language};
+  window.SonataI18n={translate,refresh:requestPaint,setLanguage,getLanguage:()=>language,setNoteNames(value){noteNames=value==='letter'?'letter':'solfege';requestPaint()},onLanguage(fn){listeners.add(fn)}};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initialize,{once:true});else initialize();
 })();
