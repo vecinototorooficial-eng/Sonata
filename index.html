@@ -4,7 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<meta name="description" content="Sonata: learn piano with interactive lessons, songs and rewards.">
+<meta name="description" content="Sonata: learn piano with interactive lessons, songs and rewards. Practice stays on this device.">
+<meta property="og:title" content="Sonata — Learn piano">
+<meta property="og:description" content="Free piano practice in the browser. Lessons, public-domain songs and a microphone that never leaves the device.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://vecinototorooficial-eng.github.io/Sonata/">
+<meta property="og:image" content="https://vecinototorooficial-eng.github.io/Sonata/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://vecinototorooficial-eng.github.io/Sonata/">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Sonata">
@@ -35,6 +42,10 @@ html:not(.sonata-interactiva) .brand,html:not(.sonata-interactiva) .top-avatar{p
     <button class="brand" data-nav="home" aria-label="Sonata, ir al inicio"><span class="brand-icon">♫</span><span>sonata</span></button>
     <div class="top-right"><label class="language-toggle" data-i18n-skip><span class="sr-only">Idioma</span><select id="languageSelect" aria-label="Idioma"><option value="es">Español</option><option value="en" selected>English</option><option value="pt">Português</option><option value="fr">Français</option><option value="it">Italiano</option><option value="de">Deutsch</option></select></label><span class="top-coins" id="topCoins"><span id="topCoinSlot" aria-hidden="true"></span> <b id="topCoinsValue" aria-hidden="true">0</b><span class="sr-only" id="topCoinsLabel">0 monedas</span></span><span class="top-xp"><span aria-hidden="true">✦</span> <b id="topXP">0</b> XP</span><button class="top-avatar" data-nav="profile" aria-label="Ir al perfil">P</button></div>
   </header>
+  <div id="installHint" class="install-hint" hidden>
+    <p id="installText">Instala Sonata en la pantalla de inicio para abrirla como una aplicación.</p>
+    <div class="install-actions"><button class="btn" id="installNow" type="button" hidden>INSTALAR</button><button class="btn ghost" id="installDismiss" type="button">AHORA NO</button></div>
+  </div>
   <main id="mainContent" tabindex="-1">
 <section class="offline-preview" aria-label="Inicio de Sonata">
   <div style="max-width:640px;margin:26px auto;padding:22px;border:1px solid #dceaf4;border-radius:20px;background:#f7fbff;text-align:center">
@@ -64,6 +75,7 @@ html:not(.sonata-interactiva) .brand,html:not(.sonata-interactiva) .top-avatar{p
   <div class="overlay" id="micOverlay" aria-hidden="true"></div>
 </div>
 <script defer src="./i18n-packs.js"></script>
+<script defer src="./i18n-landing.js"></script>
 <script defer src="./i18n.js"></script>
 <script defer src="./music.js"></script>
 <script defer src="./app.js"></script>

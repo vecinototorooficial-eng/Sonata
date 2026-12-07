@@ -96,7 +96,7 @@ html[data-skin="gold"] .practice-keyboard .white-key{background:linear-gradient(
 html[data-skin] .practice-keyboard .white-key.guide-target{background:linear-gradient(#f1fff8,#a9e8d1);border-color:#39bda4}
 @media(orientation:landscape) and (max-height:570px) and (max-width:1100px){
  html,body{height:100%;overflow:hidden}#app{height:100dvh;min-height:0;overflow:hidden}
- body:has(.lesson-stage) .topbar,body:has(.lesson-stage) .bottom-nav{display:none!important}
+ body:has(.lesson-stage) .topbar,body:has(.lesson-stage) .bottom-nav,body:has(.lesson-stage) .install-hint{display:none!important}
  body:has(.lesson-stage) main{height:100dvh;overflow:auto;width:100%;max-width:none;padding:5px 12px 9px}
  body:has(.lesson-stage) .lesson-top{height:39px;gap:8px;margin:0}
  body:has(.lesson-stage) .lesson-header{margin:0 0 3px}
@@ -148,7 +148,7 @@ html[data-skin] .practice-keyboard .white-key.guide-target{background:linear-gra
 .lesson-controls{margin:10px auto;max-width:940px}
 .lesson-controls .btn{padding:10px 13px;font-size:10px}
 @media(orientation:landscape) and (max-height:640px) and (max-width:1150px){
- body:has(.lesson-stage) .topbar,body:has(.lesson-stage) .bottom-nav{display:none!important}
+ body:has(.lesson-stage) .topbar,body:has(.lesson-stage) .bottom-nav,body:has(.lesson-stage) .install-hint{display:none!important}
  body:has(.lesson-stage) main{height:100dvh;overflow:auto;width:100%;max-width:none;padding:5px 8px 8px}
  body:has(.lesson-stage) .lesson-stage{max-width:none;display:grid;grid-template-columns:23% 77%;grid-template-areas:'target fingers' 'keyboard keyboard' 'feedback feedback' 'score score';align-items:center;padding:3px 8px;gap:2px 4px}
  body:has(.lesson-stage) .target-display{grid-area:target}
@@ -236,6 +236,20 @@ html[data-skin="rainbow"] .practice-keyboard .white-key:nth-child(5n+5){backgrou
 .family-report{border:1px solid #d5e6f2;border-radius:16px;padding:14px;margin:10px 0;background:#fff}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
 @media(max-width:390px){.language-toggle{font-size:11px;min-width:84px;padding:4px}.language-toggle select{font-size:11px;max-width:92px}.top-right{gap:7px}}
+.install-hint{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:0 auto;max-width:940px;padding:10px 16px;background:#eef8ff;border-bottom:1px solid #cce4f6}
+.install-hint[hidden]{display:none}
+.install-hint p{margin:0;font-size:13px;font-weight:700;color:#176fae}
+.install-actions{display:flex;gap:8px}
+.landing{max-width:880px;margin:0 auto;padding:28px 16px 64px}
+.landing-hero{display:grid;gap:16px;padding:28px;border-radius:24px;background:linear-gradient(160deg,#e8f6ff,#fff);border:1px solid #d5e8f6}
+.landing-hero h1{margin:0;font-size:34px;letter-spacing:-.8px;color:#14598f}
+.landing-actions,.landing-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.feature-grid,.shot-grid,.faq-list{display:grid;gap:12px;margin:16px 0}
+.feature-grid{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.feature-card,.faq-list details,.draft-banner{border:1px solid #d5e6f2;border-radius:16px;padding:14px;background:#fff}
+.shot-grid img{width:100%;border-radius:16px;border:1px solid #d5e6f2}
+.draft-banner{background:#fff6df;border-color:#efd59a;color:#6d5420;font-weight:700}
+@media(max-width:700px){.landing-hero h1{font-size:28px}}
 @media print{
   .topbar,.bottom-nav,.toast,.no-print,.offline-banner,.skip-link{display:none!important}
   body{background:#fff}

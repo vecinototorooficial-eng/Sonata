@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Sonata es una aplicación gratuita para practicar piano. Las lecciones y el micrófono se quedan en el dispositivo.">
+<meta property="og:title" content="Sonata — Aprende piano">
+<meta property="og:description" content="Práctica de piano en el navegador. Lecciones, canciones de dominio público y un micrófono que no sale del dispositivo.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://vecinototorooficial-eng.github.io/Sonata/landing/">
+<meta property="og:image" content="https://vecinototorooficial-eng.github.io/Sonata/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://vecinototorooficial-eng.github.io/Sonata/landing/">
+<link rel="icon" href="../icons/favicon.png" type="image/png">
+<link rel="stylesheet" href="../styles.css">
+<title>Sonata — Aprende piano</title>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Sonata",
+  "applicationCategory": "EducationalApplication",
+  "operatingSystem": "Web",
+  "url": "https://vecinototorooficial-eng.github.io/Sonata/",
+  "description": "Free piano practice in the browser. Lessons, public-domain songs and a microphone that stays on the device.",
+  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "Do I need an account?", "acceptedAnswer": {"@type": "Answer", "text": "No. Sonata has no sign-in and no server."}},
+    {"@type": "Question", "name": "Is the microphone uploaded?", "acceptedAnswer": {"@type": "Answer", "text": "No. Microphone audio is processed on the device and is never uploaded."}},
+    {"@type": "Question", "name": "Does it work offline?", "acceptedAnswer": {"@type": "Answer", "text": "After the first visit, the app can be opened without a network."}}
+  ]
+}
+</script>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <a class="brand" href="../index.html" aria-label="Sonata, ir al inicio"><span class="brand-icon">♫</span><span>sonata</span></a>
+    <label class="language-toggle" data-i18n-skip><span class="sr-only">Idioma</span><select id="languageSelect" aria-label="Idioma"><option value="es" selected>Español</option><option value="en">English</option><option value="pt">Português</option><option value="fr">Français</option><option value="it">Italiano</option><option value="de">Deutsch</option></select></label>
+  </header>
+  <main class="landing">
+    <section class="landing-hero">
+      <p class="eyebrow">SONATA</p>
+      <h1>Aprende piano, a tu ritmo</h1>
+      <p>Sonata es una aplicación gratuita para practicar en el piano. Las lecciones, las canciones y el micrófono se quedan en este dispositivo.</p>
+      <div class="landing-actions"><a class="btn" href="../index.html">Abrir la aplicación</a></div>
+    </section>
+    <h2>Qué puedes hacer</h2>
+    <div class="feature-grid">
+      <article class="feature-card"><h3>Lecciones cortas</h3><p>Empieza por las teclas blancas y avanza a dos manos, acordes y lectura.</p></article>
+      <article class="feature-card"><h3>Canciones de dominio público</h3><p>Melodías tradicionales y piezas clásicas simplificadas, ordenadas por nivel.</p></article>
+      <article class="feature-card"><h3>El micrófono no se envía</h3><p>Si usas el micrófono, el audio se analiza en el dispositivo y no se sube a ningún servidor.</p></article>
+      <article class="feature-card"><h3>Varios perfiles</h3><p>Cada persona de la casa guarda su propio progreso, sin crear una cuenta.</p></article>
+    </div>
+    <h2>La aplicación</h2>
+    <div class="shot-grid">
+      <figure><img src="./images/home.png" alt="Pantalla de inicio de Sonata" width="390" height="844"><figcaption>Inicio</figcaption></figure>
+      <figure><img src="./images/practice.png" alt="Práctica de una canción en Sonata" width="390" height="844"><figcaption>Práctica</figcaption></figure>
+      <figure><img src="./images/songs.png" alt="Biblioteca de canciones de Sonata" width="390" height="844"><figcaption>Canciones</figcaption></figure>
+    </div>
+    <h2>Preguntas frecuentes</h2>
+    <div class="faq-list">
+      <details open><summary>¿Necesito una cuenta?</summary><p>No. Sonata no tiene inicio de sesión ni servidor.</p></details>
+      <details><summary>¿La aplicación es gratuita?</summary><p>Sí. Todavía no hay pagos. El contenido de esta versión se abre en el dispositivo.</p></details>
+      <details><summary>¿Funciona sin conexión?</summary><p>Después de la primera visita, la aplicación se puede abrir sin red.</p></details>
+      <details><summary>¿Qué piano necesito?</summary><p>Vale un piano acústico, uno digital, el teclado de la pantalla o las letras del ordenador.</p></details>
+    </div>
+    <nav class="landing-links" aria-label="Páginas de información"><a href="../privacy.html">Privacidad</a><a href="../terms.html">Términos</a><a href="../index.html">Volver a la aplicación</a></nav>
+  </main>
+</div>
+<script defer src="../i18n-packs.js"></script>
+<script defer src="../i18n-landing.js"></script>
+<script defer src="../i18n.js"></script>
+</body>
+</html>
