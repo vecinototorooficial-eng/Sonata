@@ -220,8 +220,7 @@
     const songId=(Music.GOAL_SONGS[goal]||Music.GOAL_SONGS.fun).find(id=>!(state.songScores[id]>=3))||'twinkle';
     const song=getSong(songId);
     const lesson=LESSONS.find((item,index)=>!state.completed[item.id]&&!isLocked(item)&&isAvailable(index))||LESSONS[0];
-    const warmIndex=LESSONS.findIndex(item=>item.id==='l1');
-    const warm=(!state.completed.l1&&isAvailable(warmIndex))?LESSONS[warmIndex]:lesson;
+    const warm=LESSONS.find(item=>item.id==='l1')||lesson;
     const due=Music.reviewDue(state.reviewLog, dailyKey());
     const total=slices.warm+slices.skill+slices.song+slices.review;
     return `<section class="plan-card"><div class="eyebrow">PLAN DE HOY · ${total} MIN</div><h2><span>${LEVEL_NAME[state.placement.level]||'Principiante'}</span> · <span>${GOAL_NAME[goal]||GOAL_NAME.fun}</span></h2><div class="plan-grid"><button class="plan-step" data-lesson="${warm.id}"><b>Calentamiento</b><small><span>${slices.warm} min</span> · <span>${clean(warm.title)}</span></small></button><button class="plan-step" data-lesson="${lesson.id}"><b>Habilidad nueva</b><small><span>${slices.skill} min</span> · <span>${clean(lesson.title)}</span></small></button><button class="plan-step" data-song="${song.id}"><b>Canción</b><small><span>${slices.song} min</span> · <span>${clean(song.title)}</span></small></button><button class="plan-step" data-review><b>Repaso</b><small><span>${slices.review} min</span> · <span>${due.length?due.slice(0,3).map(note=>LETTER[note]).join(' '):'notas flojas'}</span></small></button></div></section>`;
@@ -263,13 +262,17 @@
     paintPlaceBeat();
     placeTimer=setInterval(()=>{
       if(route!=='placement'||placePhase!=='rhythm'){stopPlacePulse();return;}
+      const now=performance.now();
       if(placeCountLeft>0){
+        const accent=placeCountLeft===4;
         placeCountLeft--;
-        if(placeCountLeft===0){placePlayBeat=0;placeHit=false;placeBeatAt=performance.now();}
+        if(placeCountLeft===0){placePlayBeat=0;placeHit=false;placeBeatAt=now;}
+        playClick(accent);
       }else{
         placePlayBeat++;
         placeHit=false;
-        placeBeatAt=performance.now();
+        placeBeatAt=now;
+        playClick(placePlayBeat===1);
         if(placePlayBeat>=4){stopPlacePulse();placePhase='goal';navigate('placement');return;}
       }
       paintPlaceBeat();
@@ -1345,9 +1348,12 @@
         const want=PLACE_SCALE[placeScaleAt];
         if(note===want){placeScaleAt++;if(placeScaleAt>=PLACE_SCALE.length){placePhase='rhythm';}}
         else placeScaleMiss++;
-      }else if(placePhase==='rhythm'&&placeCountLeft===0&&(note==='Do'||note==='Do5')&&!placeHit){
-        const delta=(performance.now()-placeBeatAt)/750;
-        if(delta>=0&&delta<=1){placeHit=true;if(delta<=0.6) placeRhythmOn++;}
+      }else if(placePhase==='rhythm'){
+        if(placeCountLeft===0&&(note==='Do'||note==='Do5')&&!placeHit){
+          const delta=(performance.now()-placeBeatAt)/750;
+          if(delta>=0&&delta<=1){placeHit=true;if(delta<=0.6) placeRhythmOn++;}
+        }
+        // During the pulse window we never restart the placement countdown on taps.
         return;
       }
       const startRhythm=placePhase==='rhythm';
