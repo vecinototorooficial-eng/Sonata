@@ -885,7 +885,7 @@
     activity.recordStarted=0;
     if(!events.length) return null;
     if(!state.takes||typeof state.takes!=='object') state.takes={};
-    const take={id:'t'+Date.now().toString(36), at:new Date().toISOString(), bpm:state.bpm, events};
+    const take={id:'t'+Date.now().toString(36), at:new Date().toISOString(), bpm:state.bpm, hand:activity.handFocus||'both', events};
     state.takes[activity.id]=(state.takes[activity.id]||[]).concat(take).slice(-5);
     save();
     return take;
@@ -901,7 +901,7 @@
     const list=(state.takes&&state.takes[songId])||[];
     if(!list.length) return '<section class="plan-card"><h2>Tomas guardadas</h2><p>No hay tomas todavía.</p></section>';
     const cards=[...list].reverse().map(take=>{
-      const overlay=Music.takeOverlay(activity.notes, take.events);
+      const overlay=Music.takeOverlay(activity.notes, take.events, take.hand||activity.handFocus||'both');
       const ref=overlay.rows.map(row=>`<span class="take-dot">${row.ref?clean(noteName(row.ref)):'—'}</span>`).join('');
       const got=overlay.rows.map(row=>`<span class="take-dot ${row.match?'is-on':row.played?'is-off':''}">${row.played?clean(noteName(row.played)):'—'}</span>`).join('');
       return `<article class="take-card"><p><button class="btn secondary" data-play-take="${take.id}">ESCUCHAR TOMA</button> <span>${overlay.matched} de ${overlay.expected}</span></p><p>La partitura</p><div class="take-row" aria-label="Comparación con la partitura">${ref}</div><p>Tu toma</p><div class="take-row">${got}</div></article>`;
@@ -1143,6 +1143,7 @@
     if(banner) banner.hidden=navigator.onLine!==false;
   }
   function navigate(next){
+    if(next!=='result') clearTakePlayback();
     if(next!=='placement') stopPlacePulse();
     if(next!=='play'&&next!=='result'&&next!=='calibrate'&&next!=='diagnose'&&next!=='musicianship')stopInputs();
     route=next;
@@ -1518,7 +1519,10 @@
     return Music.judgeTiming(delta);
   }
   function acceptStep(note){
-    rememberTake(note, true);
+    const doneNow=activity.notes[activity.index];
+    const heard=Music.focusedPitches(doneNow, activity.handFocus||'both');
+    const played=heard.length>1&&(activity.collected||[]).length>1?activity.collected.slice():[note];
+    played.forEach(name=>rememberTake(name, true));
     const timing=gradeTiming();
     const done=activity.notes[activity.index];
     if(activity.missLog) activity.missLog=activity.missLog.filter(i=>i!==activity.index);
@@ -2125,7 +2129,7 @@
     if(e.target.closest('#leaveLesson')){if(activity?.recording)saveTake();navigate(activity?.type==='song'||activity?.type==='mistakes'?'songs':activity?.type==='warmup'||activity?.type==='review'?'home':'path');return}
     if(e.target.closest('#toggleFall')){toggleFallView();return}
     if(e.target.closest('#togglePerform')){togglePerform();return}
-    if(e.target.closest('#toggleRecord')){if(!activity||activity.type!=='song')return;if(activity.recording){const saved=saveTake();toast(saved?'La toma se guardó en este dispositivo.':'No hay tomas todavía.');}else{activity.recording=true;activity.recordEvents=[];activity.recordStarted=performance.now();}navigate('play');return}
+    if(e.target.closest('#toggleRecord')){if(!activity||activity.type!=='song')return;if(activity.recording){const savedTake=saveTake();toast(savedTake?'La toma se guardó en este dispositivo.':'No hay tomas todavía.');}else{activity.recording=true;activity.recordEvents=[];activity.recordStarted=performance.now();}const recordButton=document.getElementById('toggleRecord');if(recordButton){recordButton.textContent=activity.recording?'DETENER TOMA':'GRABAR TOMA';recordButton.setAttribute('aria-pressed',activity.recording?'true':'false');}return}
     const replay=e.target.closest('[data-play-take]');if(replay){playSavedTake(replay.dataset.playTake);return}
     if(e.target.closest('#replayMistakes')){replayMistakes();return}
     if(e.target.closest('#claimDailyChest')){claimDailyChest();return}

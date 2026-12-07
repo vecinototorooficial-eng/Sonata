@@ -8,6 +8,13 @@ const overlay=music.takeOverlay(notes, [{note:'Do',t:0,ok:true},{note:'Mi',t:400
 assert.equal(overlay.matched, 1);
 assert.equal(overlay.expected, 2);
 assert.equal(overlay.rows[1].played, 'Mi');
+const chord=[{right:['Do','Mi','Sol'],left:[],dur:'q',rest:false},{right:['Re'],left:[],dur:'q',rest:false}];
+const chordTake=music.takeOverlay(chord, [{note:'Do'},{note:'Mi'},{note:'Sol'},{note:'Re'}]);
+assert.equal(chordTake.matched, 4);
+const hands=[{right:['Do'],left:['Do3'],dur:'q',rest:false},{left:['Re3'],dur:'q',rest:false},{right:['Mi'],dur:'q',rest:false}];
+const rightHand=music.takeOverlay(hands, [{note:'Do'},{note:'Mi'}], 'right');
+assert.equal(rightHand.expected, 2);
+assert.equal(rightHand.matched, 2);
 const clean=music.sanitizeProgress({xp:48, favourites:['ode'], songScores:{twinkle:2}, takes:{twinkle:[{id:'t1', bpm:90, events:[{note:'Do', t:10, ok:true},{note:'Nope', t:1}]}]}});
 assert.equal(clean.takes.twinkle[0].events.length, 1);
 assert.equal(clean.takes.twinkle[0].bpm, 90);

@@ -941,6 +941,7 @@
         id:String(take.id||'t').replace(/[^a-z0-9]/gi,'').slice(0,16)||'t',
         at:typeof take.at==='string'?take.at.slice(0,24):'',
         bpm:Math.min(160, Math.max(40, Math.round(Number(take.bpm)||80))),
+        hand:take.hand==='left'||take.hand==='right'?take.hand:'both',
         events:take.events.filter(ev=>ev&&FREQ[ev.note]&&Number.isFinite(Number(ev.t))).slice(0,180).map(ev=>({
           note:ev.note,
           t:Math.max(0, Math.min(600000, Math.round(Number(ev.t)))),
@@ -951,11 +952,12 @@
     });
     return out;
   }
-  function takeOverlay(notes, events){
+  function takeOverlay(notes, events, focus){
+    const hand=focus==='left'||focus==='right'?focus:'both';
     const expected=[];
     normalizeScore(notes).forEach(step=>{
       if(step.rest) return;
-      stepPitches(step).forEach(note=>expected.push(note));
+      focusedPitches(step, hand).forEach(note=>expected.push(note));
     });
     const played=(events||[]).map(ev=>ev&&ev.note).filter(Boolean);
     const rows=[];
