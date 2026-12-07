@@ -1984,7 +1984,7 @@
     if(route==='musicianship'){
       const want=earMode==='rhythm'&&earRound[0]?earRound[0][echoAt]:earMode==='sight'&&sightNotes[sightIndex]&&!sightNotes[sightIndex].rest?(sightNotes[sightIndex].right[0]||sightNotes[sightIndex].left[0]):'';
       if(!event.shiftKey&&want&&LETTER[want]&&LETTER[want].toLowerCase()===letter) return want;
-      if(event.shiftKey) return UPPER_OCTAVE[letter]||lower;
+      if(event.shiftKey) return UPPER_OCTAVE[letter];
       return lower;
     }
     const need=activity?Music.focusedPitches(activity.notes[activity.index]||{}, activity.handFocus||'both'):[];
