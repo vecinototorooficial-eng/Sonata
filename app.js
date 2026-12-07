@@ -928,7 +928,9 @@
     if(earMode==='sight'){
       const step=sightNotes[sightIndex];
       const drawing=step?Music.drawCurrent(step):'';
-      return `${heading('Lectura a primera vista','Toca la nota que ves. El nivel sigue tu prueba de hoy.')}<section class="plan-card"><p>Nota ${Math.min(sightNotes.length, sightIndex+1)} de ${sightNotes.length}</p><div class="staff">${drawing}</div>${keyboardRow(['Do3','Re3','Mi3','Fa3','Sol3','La3','Si3','Do','Re','Mi','Fa','Sol','La','Si','Do5'],'right',[])}</section>`;
+      const bass=sightNotes.some(item=>Music.stepPitches(item).some(name=>String(name).endsWith('3')));
+      const keys=`${bass?keyboardRow(['Do3','Re3','Mi3','Fa3','Sol3','La3','Si3','Do'],'left'):''}${keyboardRow(['Do','Re','Mi','Fa','Sol','La','Si','Do5'],'right')}`;
+      return `${heading('Lectura a primera vista','Toca la nota que ves. El nivel sigue tu prueba de hoy.')}<section class="plan-card"><p>Nota ${Math.min(sightNotes.length, sightIndex+1)} de ${sightNotes.length}</p><div class="staff">${drawing}</div>${keys}</section>`;
     }
     if(earMode==='rhythm'){
       return `${heading('Eco de ritmo','Escucha y repite las notas en el mismo orden.')}<section class="plan-card"><p>Nota ${echoAt+1} de ${earRound[0].length}</p><button class="btn" id="playEar">ESCUCHAR</button>${keyboardRow(['Do','Re','Mi','Fa','Sol'],'right',[1,2,4])}</section>`;
@@ -1979,19 +1981,13 @@
     const letter=event.key.toLowerCase();
     const lower=LOWER_OCTAVE[letter];
     if(!lower)return;
-    let need=[];
     if(route==='musicianship'){
-      if(earMode==='sight'){
-        const step=sightNotes[sightIndex];
-        const want=step&&!step.rest?(step.right[0]||step.left[0]):null;
-        need=want?[want]:[];
-      }else if(earMode==='rhythm'){
-        const want=earRound[0]&&earRound[0][echoAt];
-        need=want?[want]:[];
-      }
-    }else{
-      need=activity?Music.focusedPitches(activity.notes[activity.index]||{}, activity.handFocus||'both'):[];
+      const want=earMode==='rhythm'&&earRound[0]?earRound[0][echoAt]:earMode==='sight'&&sightNotes[sightIndex]&&!sightNotes[sightIndex].rest?(sightNotes[sightIndex].right[0]||sightNotes[sightIndex].left[0]):'';
+      if(!event.shiftKey&&want&&LETTER[want]&&LETTER[want].toLowerCase()===letter) return want;
+      if(event.shiftKey) return UPPER_OCTAVE[letter]||lower;
+      return lower;
     }
+    const need=activity?Music.focusedPitches(activity.notes[activity.index]||{}, activity.handFocus||'both'):[];
     const matches=need.filter(name=>LETTER[name]&&LETTER[name].toLowerCase()===letter);
     if(event.shiftKey){const upper=matches.find(name=>name.endsWith('5'));return upper||UPPER_OCTAVE[letter];}
     if(activity&&route==='play'){
