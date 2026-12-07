@@ -261,10 +261,15 @@
       const onset=group.beat;
       const gap=onset-written;
       if(gap>=0.25){
-        const restDur=fitDown(gap);
-        if(restDur){
+        // Fill the whole silence with one-or-more rests so later onsets don't drift.
+        let remaining=gap;
+        let guard=0;
+        while(remaining>=0.25 && guard++<8){
+          const restDur=fitDown(remaining);
+          if(!restDur) break;
           notes.push({rest:true, dur:restDur, right:[], left:[]});
           written+=beats(restDur);
+          remaining=onset-written;
         }
       }
       const right=[], left=[];
