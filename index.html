@@ -28,6 +28,8 @@ html:not(.sonata-interactiva) .brand,html:not(.sonata-interactiva) .top-avatar{p
 </style>
 </head>
 <body>
+<a class="skip-link" href="#mainContent">Saltar al contenido</a>
+<p id="offlineBanner" class="offline-banner" hidden role="status">Estás sin conexión. La práctica guardada sigue disponible.</p>
 <div id="app">
   <header class="topbar">
     <button class="brand" data-nav="home" aria-label="Sonata, ir al inicio"><span class="brand-icon">♫</span><span>sonata</span></button>
@@ -62,7 +64,6 @@ html:not(.sonata-interactiva) .brand,html:not(.sonata-interactiva) .top-avatar{p
   <div class="overlay" id="micOverlay" aria-hidden="true"></div>
 </div>
 <script defer src="./i18n.js"></script>
-<script defer src="./pitch.js"></script>
 <script defer src="./music.js"></script>
 <script defer src="./app.js"></script>
 </body>

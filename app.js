@@ -37,7 +37,9 @@
     {id:'d3',period:'daily',icon:'🎂',name:'Momento musical',detail:'Termina una canción hoy.',metric:'songs',goal:1,reward:20},
     {id:'w1',period:'weekly',icon:'🔥',name:'Tres días de música',detail:'Practica en tres días diferentes esta semana.',metric:'days',goal:3,reward:75},
     {id:'w2',period:'weekly',icon:'🏅',name:'Superpianista',detail:'Completa cinco ejercicios esta semana.',metric:'activities',goal:5,reward:90},
-    {id:'w3',period:'weekly',icon:'🎶',name:'Amante de las canciones',detail:'Termina tres canciones esta semana.',metric:'songs',goal:3,reward:65}
+    {id:'w3',period:'weekly',icon:'🎶',name:'Amante de las canciones',detail:'Termina tres canciones esta semana.',metric:'songs',goal:3,reward:65},
+    {id:'w4',period:'weekly',icon:'📚',name:'Dos lecciones',detail:'Termina dos lecciones esta semana.',metric:'lessons',goal:2,reward:80},
+    {id:'w5',period:'weekly',icon:'⏱️',name:'Veinte minutos',detail:'Practica veinte minutos esta semana.',metric:'minutes',goal:20,reward:100}
   ];
   const ACHIEVEMENTS = [
     {id:'first',icon:'🎹',name:'Primera nota',detail:'Completa tu primera lección.',earned:()=>completedCount()>=1},
@@ -47,7 +49,12 @@
     {id:'song',icon:'🎂',name:'Mi primera canción',detail:'Termina una canción.',earned:()=>Object.keys(state.songScores).length>=1},
     {id:'collector',icon:'🎁',name:'Buscatesoros',detail:'Abre tu primer cofre.',earned:()=>Object.keys(state.chests).length>=1},
     {id:'fashion',icon:'🛍️',name:'Coleccionista',detail:'Compra una skin en la tienda.',earned:()=>state.ownedSkins.some(id=>id!=='classic')},
-    {id:'master',icon:'💎',name:'Gran pianista',detail:'Completa las 8 lecciones.',earned:()=>completedCount()>=8}
+    {id:'master',icon:'💎',name:'Gran pianista',detail:'Completa las 8 lecciones.',earned:()=>completedCount()>=8},
+    {id:'reader',icon:'📖',name:'Lector',detail:'Completa 12 lecciones.',earned:()=>completedCount()>=12},
+    {id:'streak7',icon:'🔥',name:'Semana seguida',detail:'Consigue una racha de 7 días.',earned:()=>state.streak>=7},
+    {id:'songs3',icon:'🎶',name:'Tres canciones',detail:'Termina tres canciones.',earned:()=>Object.keys(state.songScores).length>=3},
+    {id:'perfectsong',icon:'⭐',name:'Canción perfecta',detail:'Consigue tres estrellas en una canción.',earned:()=>Object.values(state.songScores).some(stars=>stars>=3)},
+    {id:'library',icon:'📄',name:'Tu partitura',detail:'Importa una canción.',earned:()=>state.userSongs.length>=1}
   ];
   const defaultState = () => ({xp:0,coins:0,completed:{},chests:{},songScores:{},ownedSkins:['classic'],equippedSkin:'classic',equippedBadge:'',email:'',invites:[],lastDay:'',streak:0,practiceDays:[],dailyCoinDate:'',missionStats:{daily:{},weekly:{}},claimedMissions:{},micChoice:'unknown',centsTolerance:45,micDebug:false,...Music.sanitizeProgress({})});
   function normalizeOwnedSkins(list){
@@ -103,6 +110,11 @@
   }
   function missionCount(mission){
     const {stats}=missionBucket(mission.period);
+    if(mission.metric==='minutes'){
+      const start=mission.period==='daily'?dailyKey():weekKey();
+      return Music.practiceMinutes(state.practiceLog, start, dailyKey());
+    }
+    if(mission.metric==='lessons') return Number(stats.lessons||0);
     return mission.metric==='days'?new Set(stats.days||[]).size:Number(stats[mission.metric]||0);
   }
   function missionClaimKey(mission){return `${mission.period}:${mission.period==='daily'?dailyKey():weekKey()}:${mission.id}`;}
@@ -113,6 +125,7 @@
       const {stats}=missionBucket(period);
       stats.activities=(stats.activities||0)+1;
       if(type==='song')stats.songs=(stats.songs||0)+1;
+      if(type==='lesson')stats.lessons=(stats.lessons||0)+1;
       if(!Array.isArray(stats.days))stats.days=[];
       if(!stats.days.includes(today))stats.days.push(today);
     }
@@ -502,6 +515,7 @@
         <label class="debug-label"><input id="chestGate" type="checkbox" ${state.dailyChestGate?'checked':''}><span>Pedir un ejercicio para el cofre diario</span></label>
         <button class="btn secondary" data-nav="path">VER CAMINO MUSICAL</button> <button class="btn secondary" data-nav="shop">🛍️ TIENDA DE SKINS</button> <button class="btn secondary" data-nav="missions">🎯 Misiones</button></div>
       <div class="profile-card"><h2>🏅 Tus insignias</h2><p>Elige una insignia ganada para lucirla en tu perfil.</p>${achievementCards()}</div>
+      <div class="profile-card"><h2>🔔 Recordatorio</h2><label class="debug-label"><input id="reminderToggle" type="checkbox" ${state.reminders?'checked':''}><span>Avisarme por la tarde</span></label><p>Si todavía no has practicado, Sonata puede mostrar un aviso local después de las 16:00. No sale de este dispositivo.</p></div>
       <div class="profile-card"><h2>🥁 Ritmo</h2><label class="debug-label"><input id="waitMode" type="checkbox" ${state.waitMode?'checked':''}><span>Modo espera</span></label><p>El ejercicio no avanza hasta la nota correcta y no marca tarde por esperar. Es el modo para empezar.</p><label class="cents-label">Tempo <b id="tempoReadProfile">${state.tempoScale}</b>%</label><input id="tempoScaleProfile" type="range" min="50" max="100" step="5" value="${state.tempoScale}" aria-label="Tempo"><label class="debug-label"><input id="loopAuto" type="checkbox" ${state.loopAutoTempo?'checked':''}><span>+5% al acertar el fragmento</span></label><label class="debug-label"><input id="rhythmOff" type="checkbox" ${state.rhythmOff?'checked':''}><span>Practicar sin ritmo</span></label><p>Si lo activas, las lecciones no puntúan si llegas pronto o tarde. El metrónomo se apaga.</p><button class="btn secondary" data-nav="diagnose">DIAGNÓSTICO DEL MICRÓFONO</button></div>
       <div class="profile-card"><h2>🎤 Micrófono</h2><p>Tolerancia de afinación. Un valor más alto acepta pianos un poco desafinados.</p><label class="cents-label"><span>Tolerancia</span> <b id="centsRead">${state.centsTolerance||45}</b> cents</label><input id="centsTolerance" type="range" min="20" max="80" step="5" value="${state.centsTolerance||45}" aria-label="Tolerancia en cents"><label class="debug-label"><input id="micDebug" type="checkbox" ${state.micDebug?'checked':''}><span>Mostrar frecuencia y confianza</span></label></div>
       <div class="profile-card"><h2>⚙️ Pruebas</h2><p>Se guardan tus datos con el almacenamiento de este navegador. Si borras los datos del sitio, se perderá el progreso.</p><button class="btn ghost" id="resetProgress">BORRAR PROGRESO DE PRUEBA</button></div>
@@ -754,7 +768,7 @@
     const misses=Array.isArray(activity.missLog)?activity.missLog.length:0;
     const nextNav=activity.type==='review'||activity.type==='warmup'?'home':isLesson?'path':'songs';
     const doneTitle=activity.type==='review'?'¡Repaso completado!':activity.type==='warmup'?'¡Calentamiento listo!':activity.type==='mistakes'?'¡Fallos repasados!':isLesson?'¡Lección completada!':'¡Canción completada!';
-    return `<div class="result"><div class="result-burst">🎉</div><h1>${doneTitle}</h1>${misses?`<p>${misses} notas se quedaron fuera.</p>`:'<p>¡Has llegado hasta la última nota!</p>'}<div class="stars" aria-label="${stars} ${stars===1?'estrella':'estrellas'}">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><div class="result-stats"><div><strong>${accuracy}%</strong><small>Precisión</small></div><div><strong>${rhythm==null?'Sin ritmo':rhythm+'%'}</strong><small>Ritmo</small></div><div><strong>${count}</strong><small>Notas correctas</small></div><div><strong>+${activity.awardedXP||0}</strong><small>XP nuevos</small></div></div><p>${activity.awardedCoins?`<span class="coin-price">${coinIcon(16)}<span>+${activity.awardedCoins} monedas por practicar hoy.</span></span> `:''}<span>${activity.newChest?'🎁 ¡Has desbloqueado un cofre! Ve a Recompensas para abrirlo.':'Mejora tus estrellas repitiendo la actividad.'}</span></p><div class="actions">${misses?`<button class="btn secondary" id="replayMistakes">REPETIR FALLOS</button>`:''}<button class="btn secondary" id="retryActivity">REPETIR</button><button class="btn" data-nav="${nextNav}">CONTINUAR →</button>${activity.newChest?'<button class="btn gold" data-nav="rewards">VER COFRES</button>':''}</div></div>`}
+    return `<div class="result"><div class="result-burst">🎉</div><h1>${doneTitle}</h1>${misses?`<p>${misses} notas se quedaron fuera.</p>`:'<p>¡Has llegado hasta la última nota!</p>'}<div class="stars" aria-label="${stars} ${stars===1?'estrella':'estrellas'}">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><div class="result-stats"><div><strong>${accuracy}%</strong><small>Precisión</small></div><div><strong>${rhythm==null?'Sin ritmo':rhythm+'%'}</strong><small>Ritmo</small></div><div><strong>${count}</strong><small>Notas correctas</small></div><div><strong>+${activity.awardedXP||0}</strong><small>XP nuevos</small></div></div><p>${activity.awardedCoins?`<span class="coin-price">${coinIcon(16)}<span>+${activity.awardedCoins} monedas por practicar hoy.</span></span> `:''}<span>${activity.newChest?'🎁 ¡Has desbloqueado un cofre! Ve a Recompensas para abrirlo.':'Mejora tus estrellas repitiendo la actividad.'}</span></p><div class="actions">${misses?`<button class="btn secondary" id="replayMistakes">REPETIR FALLOS</button>`:''}<button class="btn secondary" id="retryActivity">REPETIR</button><button class="btn secondary" id="shareResult">COMPARTIR RESULTADO</button><button class="btn" data-nav="${nextNav}">CONTINUAR →</button>${activity.newChest?'<button class="btn gold" data-nav="rewards">VER COFRES</button>':''}</div></div>`}
   const DIAG_NOTES=['Do','Mi','Sol'];
   let diagStep=0, diagRows=[], diagNoise=[], diagPeak=0;
   function diagnosePage(){
@@ -791,6 +805,51 @@
   function calibratePage(){
     return `${heading('Prueba el micrófono','Toca un Do para confirmar que te oímos.')}<section class="calibrate-card"><div class="note-label">TOCA ESTA NOTA</div><div class="target-note">C · Do</div><p>Toca el Do central o el Do agudo en tu piano, con una nota clara. Si el micrófono falla, las lecciones siguen en la pantalla y con las letras del ordenador.</p>${listenPanel()}${micStream?'':`<button class="btn" data-mic-ask>🎤 ACTIVAR MICRÓFONO</button>`}<p id="calibrateResult">Aún no oímos un Do.</p><button class="btn" id="calibrateDone" disabled>EMPEZAR A PRACTICAR</button><button class="btn ghost" data-nav="home">Volver al inicio</button></section>`;
   }
+  function textOf(value){return window.SonataI18n?window.SonataI18n.translate(String(value||'')):String(value||'');}
+  function shareResult(){
+    if(!activity) return;
+    const accuracy=Math.round(activity.correct/Math.max(1,activity.attempts)*100);
+    const stars=accuracy>=95?3:accuracy>=75?2:1;
+    const rhythm=activity.timed?Math.round(activity.onTime/activity.timed*100):null;
+    const canvas=document.createElement('canvas');
+    canvas.width=640; canvas.height=360;
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle='#f4f9fd'; ctx.fillRect(0,0,640,360);
+    ctx.fillStyle='#1686d9'; ctx.fillRect(0,0,640,10);
+    ctx.fillStyle='#16324a'; ctx.font='700 34px sans-serif';
+    ctx.fillText(textOf(activity.title).slice(0,28), 36, 78);
+    ctx.fillStyle='#e2a51a'; ctx.font='64px sans-serif';
+    ctx.fillText('★'.repeat(stars)+'☆'.repeat(3-stars), 36, 160);
+    ctx.fillStyle='#16324a'; ctx.font='600 28px sans-serif';
+    ctx.fillText(`${accuracy}%  ${textOf('Precisión')}`, 36, 220);
+    ctx.fillText(rhythm==null?textOf('Sin ritmo'):`${rhythm}%  ${textOf('Ritmo')}`, 36, 264);
+    ctx.fillStyle='#5d7688'; ctx.font='600 22px sans-serif';
+    ctx.fillText('Sonata', 36, 320);
+    canvas.toBlob(blob=>{
+      if(!blob) return;
+      const file=new File([blob],'sonata-resultado.png',{type:'image/png'});
+      if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+        navigator.share({files:[file], title:'Sonata'}).catch(()=>{});
+        return;
+      }
+      const url=URL.createObjectURL(blob);
+      const link=document.createElement('a');
+      link.href=url; link.download='sonata-resultado.png'; link.click();
+      setTimeout(()=>URL.revokeObjectURL(url), 1000);
+    });
+  }
+  function maybeRemind(){
+    if(!state.reminders||typeof Notification==='undefined'||Notification.permission!=='granted') return;
+    const today=dailyKey();
+    if(state.reminderDate===today||state.practiceDays.includes(today)||new Date().getHours()<16) return;
+    state.reminderDate=today;
+    save();
+    try{new Notification('Sonata',{body:textOf('Unos minutos de piano mantienen la racha.'), silent:true});}catch(e){}
+  }
+  function syncOffline(){
+    const banner=document.getElementById('offlineBanner');
+    if(banner) banner.hidden=navigator.onLine!==false;
+  }
   function navigate(next){
     if(next!=='placement') stopPlacePulse();
     if(next!=='play'&&next!=='result'&&next!=='calibrate'&&next!=='diagnose')stopInputs();
@@ -799,7 +858,12 @@
     listenStateSource='';listenNoteSource='';
     if(next==='play'&&activity) skipOtherHand();
     main.innerHTML=(pages[next]||home)();
-    document.querySelectorAll('.nav-item').forEach(el=>el.classList.toggle('selected',el.dataset.nav===next||(next==='play'&&el.dataset.nav==='path')));
+    document.querySelectorAll('.nav-item').forEach(el=>{
+      const on=el.dataset.nav===next||(next==='play'&&el.dataset.nav==='path');
+      el.classList.toggle('selected', on);
+      if(on) el.setAttribute('aria-current','page');
+      else el.removeAttribute('aria-current');
+    });
     window.scrollTo({top:0,behavior:'instant'});
     syncHeader();
     if(next==='play' && activity){
@@ -1542,13 +1606,28 @@
     const button=document.getElementById('enableMic');
     if(button){button.textContent='🎤 ESCUCHANDO';button.disabled=true;button.removeAttribute('data-mic-ask');}
   }
+  let pitchReady=null;
+  function ensurePitch(){
+    if(window.SonataPitch) return Promise.resolve();
+    if(pitchReady) return pitchReady;
+    pitchReady=new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.src='./pitch.js';
+      script.onload=()=>window.SonataPitch?resolve():reject(new Error('pitch'));
+      script.onerror=()=>reject(new Error('pitch'));
+      document.body.appendChild(script);
+    });
+    return pitchReady;
+  }
   function requestMic(){
     if(micStream) return Promise.resolve('granted');
     const secure=window.isSecureContext||location.hostname==='localhost'||location.hostname==='127.0.0.1';
     if(!secure){showMicHelp('insecure');return Promise.resolve('insecure');}
     if(!navigator.mediaDevices?.getUserMedia){showMicHelp('unsupported');return Promise.resolve('unsupported');}
     const open=constraints=>navigator.mediaDevices.getUserMedia(constraints);
-    return open({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}).catch(error=>{
+    return ensurePitch().catch(()=>'pitch').then(ready=>{
+      if(ready==='pitch'){showMicHelp('unsupported');return 'unsupported';}
+      return open({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}).catch(error=>{
       if(error&&error.name==='OverconstrainedError') return open({audio:true});
       throw error;
     }).then(stream=>{
@@ -1562,6 +1641,7 @@
       save();
       showMicHelp(kind);
       return kind;
+    });
     });
   }
   // Navegación y acciones delegadas (sobreviven a renderizados de pantalla).
@@ -1678,6 +1758,7 @@
     }
     if(e.target.closest('#dismissPrize')){dismissPrize();return}
     if(e.target.closest('#retryActivity')&&activity){if(activity.type==='review')startReview();else if(activity.type==='warmup')startScaleWarmup();else if(activity.type==='mistakes')retryMistakes();else startActivity(activity.type,activity.id);return}
+    if(e.target.closest('#shareResult')){shareResult();return}
     if(e.target.closest('#fakeCheckout')){toast('Todavía no se realizan pagos en el MVP.');return}
     if(e.target.closest('#resetProgress')){const ask='¿Quieres borrar todo el progreso guardado en este dispositivo?';if(confirm(window.SonataI18n?window.SonataI18n.translate(ask):ask)){const keep={micChoice:state.micChoice,centsTolerance:state.centsTolerance,micDebug:state.micDebug,bpm:state.bpm,metroClick:state.metroClick,rhythmOff:state.rhythmOff,dailyGoal:state.dailyGoal,streakFreeze:state.streakFreeze,dailyChestGate:state.dailyChestGate,waitMode:state.waitMode,tempoScale:state.tempoScale,loopGoal:state.loopGoal,loopAutoTempo:state.loopAutoTempo};state=defaultState();Object.assign(state,keep);save();navigate('home');toast('Progreso de prueba borrado.')}return}
   });
@@ -1717,6 +1798,18 @@
     if(e.target.id==='rhythmOff'||e.target.id==='rhythmOffPlay'){state.rhythmOff=!!e.target.checked;save();if(route==='play'){startMetronome();scheduleRest();}if(e.target.id==='rhythmOff')navigate('profile');return}
     if(e.target.id==='streakFreeze'){state.streakFreeze=!!e.target.checked;save();return}
     if(e.target.id==='chestGate'){state.dailyChestGate=!!e.target.checked;save();navigate('profile');return}
+    if(e.target.id==='reminderToggle'){
+      const want=!!e.target.checked;
+      if(!want){state.reminders=false;save();return}
+      if(typeof Notification==='undefined'){e.target.checked=false;toast('Este navegador no permite avisos.');return}
+      Notification.requestPermission().then(permission=>{
+        state.reminders=permission==='granted';
+        if(!state.reminders) e.target.checked=false;
+        save();
+        toast(state.reminders?'Te avisaremos por la tarde si aún no has practicado.':'El aviso queda desactivado.');
+      });
+      return;
+    }
     if(e.target.id==='songGrade'){libraryGrade=e.target.value;navigate('songs');return}
     if(e.target.id==='songGenre'){libraryGenre=e.target.value;navigate('songs');return}
     if(e.target.id==='songHand'){libraryHand=e.target.value;navigate('songs');return}
@@ -1752,9 +1845,21 @@
     window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(err=>console.warn('SW:',err)));
   }
   function needsMigration(){
-    try{const saved=JSON.parse(localStorage.getItem(STORE_KEY)||'null');return !!saved&&(saved.bpm==null||saved.waitMode==null||saved.tempoScale==null||saved.learnGoal==null||saved.reviewLog==null||saved.songViews==null||saved.userSongs==null||saved.favourites==null||saved.recentSongs==null);}catch{return false}
+    try{const saved=JSON.parse(localStorage.getItem(STORE_KEY)||'null');return !!saved&&(saved.bpm==null||saved.waitMode==null||saved.tempoScale==null||saved.learnGoal==null||saved.reviewLog==null||saved.songViews==null||saved.userSongs==null||saved.favourites==null||saved.recentSongs==null||saved.reminders==null);}catch{return false}
   }
   if(storedSkinsNeedCleanup()||needsMigration())save();
+  document.querySelector('.bottom-nav')?.addEventListener('keydown',event=>{
+    if(event.key!=='ArrowRight'&&event.key!=='ArrowLeft') return;
+    const items=[...document.querySelectorAll('.nav-item')];
+    const index=items.indexOf(document.activeElement);
+    if(index<0) return;
+    event.preventDefault();
+    items[(index+(event.key==='ArrowRight'?1:-1)+items.length)%items.length].focus();
+  });
+  window.addEventListener('online', syncOffline);
+  window.addEventListener('offline', syncOffline);
+  syncOffline();
+  maybeRemind();
   syncHeader();navigate('home');document.documentElement.classList.add('sonata-interactiva');
   if(state.micChoice==='unknown') showOnboarding();
 })();

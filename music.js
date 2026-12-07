@@ -162,8 +162,20 @@
       songViews: sanitizeViews(source.songViews),
       userSongs: sanitizeUserSongs(source.userSongs),
       favourites: sanitizeIdList(source.favourites, 40),
-      recentSongs: sanitizeIdList(source.recentSongs, 8)
+      recentSongs: sanitizeIdList(source.recentSongs, 8),
+      reminders: source.reminders===true,
+      reminderDate: dateOk(source.reminderDate) ? source.reminderDate : ''
     };
+  }
+  function practiceMinutes(log, fromDay, toDay){
+    if(!log || typeof log!=='object') return 0;
+    let ms=0;
+    Object.entries(log).forEach(([day, value])=>{
+      if(typeof day!=='string' || day<fromDay || day>toDay) return;
+      const amount=Number(value && value.ms!=null ? value.ms : value);
+      if(Number.isFinite(amount) && amount>0) ms+=amount;
+    });
+    return Math.floor(ms/60000);
   }
   function sanitizeIdList(list, limit){
     if(!Array.isArray(list)) return [];
@@ -743,7 +755,7 @@
     NOTES:FREQ, LETTER, TREBLE_Y, BASS_Y, BEATS, LINES, LESSONS, SONGS, CHEST_RANGES,
     solfege, isBass, beats, effectiveBpm, bumpTempo, focusedPitches, normalizeEvent, normalizeScore, stepPitches, leadPitch, stepHand,
     planSlices, suggestLevel, reviewDue, scheduleReview, addDays, GOAL_SONGS, upcomingWindow,
-    songGenre, songHand, filterSongs, parseMidi, parseMusicXml,
+    songGenre, songHand, filterSongs, parseMidi, parseMusicXml, practiceMinutes,
     judgeTiming, prevDate, chestTier, rollChestReward, claimDecision, sanitizeProgress,
     drawCurrent, glyph, validateCatalog
   };
