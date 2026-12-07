@@ -110,6 +110,17 @@
     } catch {return blankProfiles(defaultState())}
   }
   let state=loadState();
+  // If the user hasn't manually chosen note names, keep them in sync with the UI language.
+  try{
+    if(state.noteNamesChosen!==true){
+      const uiLang=localStorage.getItem('sonata_ui_language')||'en';
+      const next=NOTE_BY_LANG[uiLang]||'solfege';
+      if(state.noteNames!==next){
+        state.noteNames=next;
+        if(state.library&&state.activeProfile) state.library[state.activeProfile]=learnerSnapshot(state);
+      }
+    }
+  }catch{}
   function storedSkinsNeedCleanup(){
     try{
       const saved=JSON.parse(localStorage.getItem(STORE_KEY)||'null');
