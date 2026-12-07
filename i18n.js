@@ -1067,7 +1067,14 @@
     applyNode(document.getElementById('app'));
     document.documentElement.lang=language;
     const desiredTitle=TITLES[language]||TITLES.en;
-    if(!/(\/privacy\.html|\/terms\.html)$/.test(location.pathname)) document.title=desiredTitle;
+    const isLegalPage=/\/(privacy|terms)\.html$/.test(location.pathname);
+    if(!isLegalPage){
+      document.title=desiredTitle;
+    }else if(language!=='es'){
+      const dataTitle=document.documentElement.dataset.sonataTitle;
+      const translatedTitle=dataTitle?translate(dataTitle):'';
+      if(translatedTitle) document.title=`Sonata — ${translatedTitle}`;
+    }
     const select=document.getElementById('languageSelect');
     if(select&&select.value!==language) select.value=language;
     if(observer)observer.observe(document.getElementById('app'),{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTRS});
