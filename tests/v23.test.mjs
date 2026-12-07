@@ -111,9 +111,33 @@ const dotted=`<score-partwise><part><measure><attributes><divisions>2</divisions
 </measure></part></score-partwise>`;
 const dottedNotes=music.parseMusicXml(dotted);
 assert.equal(dottedNotes.notes[0].dur, 'q');
-assert.equal(dottedNotes.notes[1].rest, false);
-assert.equal(dottedNotes.notes[1].dur, 'q');
-assert.equal(dottedNotes.notes[1].right[0], 'Re');
+assert.equal(dottedNotes.notes[1].rest, true);
+assert.equal(dottedNotes.notes[1].dur, 'e');
+assert.equal(dottedNotes.notes[2].right[0], 'Re');
+
+const held=`<score-partwise><part><measure><attributes><divisions>1</divisions></attributes>
+<note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration><staff>1</staff></note>
+<backup><duration>4</duration></backup>
+<note><pitch><step>C</step><octave>3</octave></pitch><duration>1</duration><staff>2</staff></note>
+<note><pitch><step>D</step><octave>3</octave></pitch><duration>1</duration><staff>2</staff></note>
+<note><pitch><step>E</step><octave>3</octave></pitch><duration>1</duration><staff>2</staff></note>
+<note><pitch><step>F</step><octave>3</octave></pitch><duration>1</duration><staff>2</staff></note>
+</measure></part></score-partwise>`;
+const heldNotes=music.parseMusicXml(held);
+assert.equal(heldNotes.notes.length, 4);
+assert.deepEqual(heldNotes.notes.map(step=>step.dur), ['q','q','q','q']);
+assert.deepEqual(heldNotes.notes[0].right, ['Do']);
+assert.deepEqual(heldNotes.notes[1].left, ['Re3']);
+assert.equal(heldNotes.notes[1].right.length, 0);
+
+const tight=`<score-partwise><part><measure><attributes><divisions>10</divisions></attributes>
+<note><pitch><step>C</step><octave>4</octave></pitch><duration>10</duration></note>
+<forward><duration>3</duration></forward>
+<note><pitch><step>D</step><octave>4</octave></pitch><duration>10</duration></note>
+</measure></part></score-partwise>`;
+const tightNotes=music.parseMusicXml(tight);
+assert.equal(tightNotes.notes.some(step=>step.rest), false);
+assert.deepEqual(tightNotes.notes.map(step=>step.right[0]), ['Do','Re']);
 
 const both={notes:[{right:['Do'], left:['Do3'], dur:'q'}]};
 assert.equal(music.songHand(both), 'both');

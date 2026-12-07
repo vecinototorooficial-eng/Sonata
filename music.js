@@ -248,86 +248,39 @@
     });
     return best;
   }
+  function fitDown(value){
+    const options=[['w',4],['t',3],['h',2],['q',1],['e',0.5]];
+    const hit=options.find(pair=>pair[1]<=value+0.05);
+    return hit?hit[0]:'';
+  }
   function stepsFromGroups(groups){
+    const playable=(groups||[]).filter(group=>group&&group.items&&group.items.length).slice().sort((a,b)=>a.beat-b.beat);
     const notes=[];
-    const REST_THRESHOLD=0.25; // avoid turning tiny float gaps into half-beat rests
-    const EPS=1e-6;
-
-    const sorted=(groups||[]).filter(group=>group && group.items && group.items.length).slice().sort((a,b)=>a.beat-b.beat);
-    let index=0;
-    let cursor=0; // real beat cursor (used to keep timing aligned to source onsets/ends)
-
-    // Track active held notes so later onsets can start while earlier notes are still sounding.
-    const activeLeft=new Map();  // name -> endBeat
-    const activeRight=new Map(); // name -> endBeat
-
-    function removeEnded(){
-      for(const [name, endBeat] of activeLeft.entries()){
-        if(endBeat<=cursor+EPS) activeLeft.delete(name);
-      }
-      for(const [name, endBeat] of activeRight.entries()){
-        if(endBeat<=cursor+EPS) activeRight.delete(name);
-      }
-    }
-
-    function addGroup(group){
-      group.items.forEach(item=>{
-        if(!item || !item.name) return;
-        const endBeat=group.beat + (Number(item.dur)||0);
-        const isLeft=item.hand==='left';
-        const map=isLeft ? activeLeft : activeRight;
-        const prev=map.get(item.name);
-        if(prev==null || endBeat>prev) map.set(item.name, endBeat);
-      });
-    }
-
-    function emitSegment(nextBeat){
-      const durReal=nextBeat-cursor;
-      if(!(durReal>EPS)) return;
-      const dur=quantizeDur(durReal);
-      if(activeLeft.size || activeRight.size){
-        notes.push({right:Array.from(activeRight.keys()), left:Array.from(activeLeft.keys()), dur, rest:false});
-      }else{
-        notes.push({rest:true, dur, right:[], left:[]});
-      }
-      cursor=nextBeat;
-    }
-
-    while((index<sorted.length || activeLeft.size || activeRight.size) && notes.length<128){
-      removeEnded();
-
-      // If nothing is sounding, jump to the next onset and optionally emit a rest.
-      if(!activeLeft.size && !activeRight.size){
-        if(index>=sorted.length) break;
-        const nextStart=sorted[index].beat;
-        const gap=nextStart-cursor;
-        if(gap>=REST_THRESHOLD){
-          const restDur=quantizeDur(gap);
+    let written=0;
+    playable.forEach((group,index)=>{
+      const onset=group.beat;
+      const gap=onset-written;
+      if(gap>=0.25){
+        const restDur=fitDown(gap);
+        if(restDur){
           notes.push({rest:true, dur:restDur, right:[], left:[]});
+          written+=beats(restDur);
         }
-        cursor=nextStart;
-        removeEnded();
       }
-
-      // Add all notes that start at the current cursor beat.
-      while(index<sorted.length && Math.abs(sorted[index].beat-cursor)<EPS){
-        addGroup(sorted[index]);
-        index++;
-      }
-
-      if(!activeLeft.size && !activeRight.size) continue;
-
-      // Next boundary is either the next onset or when the earliest active note ends.
-      let nextEnd=Infinity;
-      for(const endBeat of activeLeft.values()) nextEnd=Math.min(nextEnd, endBeat);
-      for(const endBeat of activeRight.values()) nextEnd=Math.min(nextEnd, endBeat);
-      const nextStart=index<sorted.length ? sorted[index].beat : Infinity;
-      const nextBeat=Math.min(nextEnd, nextStart);
-
-      if(!(nextBeat<Infinity) || nextBeat<=cursor+EPS) continue;
-      emitSegment(nextBeat);
-    }
-
+      const right=[], left=[];
+      let raw=0.25;
+      group.items.forEach(item=>{
+        raw=Math.max(raw, item.dur||0.25);
+        const bag=item.hand==='left'?left:right;
+        if(!bag.includes(item.name)) bag.push(item.name);
+      });
+      if(!right.length&&!left.length) return;
+      const next=playable[index+1];
+      const untilNext=next?Math.max(0.25, next.beat-onset):raw;
+      const stepDur=fitDown(Math.min(raw, untilNext))||'e';
+      notes.push({right, left, dur:stepDur, rest:false});
+      written=onset+beats(stepDur);
+    });
     return notes.slice(0, 128);
   }
   function readVLQ(bytes, index){
