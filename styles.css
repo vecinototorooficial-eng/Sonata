@@ -321,7 +321,15 @@ body:has(.lesson-stage) .staff.grand,body:has(.lesson-stage) .music-staff-svg.gr
 .song-actions{display:flex;flex-wrap:wrap;gap:6px}
 .recent-row{margin:0 0 12px}
 .recent-list{display:flex;gap:6px;overflow:auto;padding-bottom:4px}
-.empty-library{color:#5d7688}
+.empty-library{color:#3d5a6e}
+.song-meta,.library-bar p,.diag-tips{color:#3d5a6e}
+.skip-link{position:absolute;left:12px;top:-48px;z-index:30;background:#16324a;color:#fff;padding:10px 14px;border-radius:10px;font-weight:800}
+.skip-link:focus{top:12px}
+.offline-banner{margin:0;padding:8px 16px;background:#16324a;color:#fff;text-align:center;font-size:13px}
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  .daily-prize,.daily-prize .chest-icon,.coin-burst{animation:none}
+}
 .loop-bar,.hand-focus{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:4px 0}
 .loop-bar .btn,.hand-focus .btn{font-size:11px;padding:8px 10px}
 .diag-list,.diag-tips{text-align:left;font-size:13px}
