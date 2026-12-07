@@ -790,10 +790,9 @@
     if(!inTime()||activity.origin==null) return activity.expectedBeat;
     const clock=(performance.now()-activity.origin)/beatMs()-(activity.beatShift||0);
     if(activity.perform) return clock;
-    // During rests, keep the falling playhead moving so the highway doesn't freeze.
-    const step=activity.notes?.[activity.index];
-    if(step?.rest) return clock;
-    return Math.min(clock, activity.expectedBeat);
+    const step=activity.notes[activity.index];
+    const hold=step&&step.rest?activity.expectedBeat+Music.beats(step.dur):activity.expectedBeat;
+    return Math.min(clock, hold);
   }
   function placeFalling(){
     const now=fallNowBeat();
