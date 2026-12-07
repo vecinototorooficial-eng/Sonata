@@ -908,7 +908,7 @@
     const list=(state.takes&&state.takes[songId])||[];
     if(!list.length) return '<section class="plan-card"><h2>Tomas guardadas</h2><p>No hay tomas todavía.</p></section>';
     const cards=[...list].reverse().map(take=>{
-	      const overlay=Music.takeOverlay(activity.notes, take.events, activity.handFocus||'both');
+	      const overlay=Music.takeOverlay(activity.notes, take.events, take.hand||'both');
       const ref=overlay.rows.map(row=>`<span class="take-dot">${row.ref?clean(noteName(row.ref)):'—'}</span>`).join('');
       const got=overlay.rows.map(row=>`<span class="take-dot ${row.match?'is-on':row.played?'is-off':''}">${row.played?clean(noteName(row.played)):'—'}</span>`).join('');
       return `<article class="take-card"><p><button class="btn secondary" data-play-take="${take.id}">ESCUCHAR TOMA</button> <span>${overlay.matched} de ${overlay.expected}</span></p><p>La partitura</p><div class="take-row" aria-label="Comparación con la partitura">${ref}</div><p>Tu toma</p><div class="take-row">${got}</div></article>`;
@@ -2139,7 +2139,7 @@
     if(e.target.closest('#leaveLesson')){if(activity?.recording)saveTake();navigate(activity?.type==='song'||activity?.type==='mistakes'?'songs':activity?.type==='warmup'||activity?.type==='review'?'home':'path');return}
     if(e.target.closest('#toggleFall')){toggleFallView();return}
     if(e.target.closest('#togglePerform')){togglePerform();return}
-    if(e.target.closest('#toggleRecord')){if(!activity||activity.type!=='song')return;if(activity.recording){const saved=saveTake();toast(saved?'La toma se guardó en este dispositivo.':'No hay tomas todavía.');}else{activity.recording=true;activity.recordEvents=[];activity.recordStarted=performance.now();}if(route!=='play') navigate('play'); else main.innerHTML=playPage();return}
+    if(e.target.closest('#toggleRecord')){if(!activity||activity.type!=='song')return;if(activity.recording){const saved=saveTake();toast(saved?'La toma se guardó en este dispositivo.':'No hay tomas todavía.');}else{activity.recording=true;activity.recordEvents=[];activity.recordStarted=performance.now();}if(route!=='play') navigate('play'); else {main.innerHTML=playPage();updateFingerGuide();updateScore();if(noteView()==='fall') paintFalling();}return}
     const replay=e.target.closest('[data-play-take]');if(replay){playSavedTake(replay.dataset.playTake);return}
     if(e.target.closest('#replayMistakes')){replayMistakes();return}
     if(e.target.closest('#claimDailyChest')){claimDailyChest();return}
