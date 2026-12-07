@@ -732,13 +732,14 @@
       <button class="hand-choice" data-hand="right">🤚 Mano derecha <span>→</span></button>
       <button class="hand-choice" data-hand="left">✋ Mano izquierda <span>→</span></button>
       <button class="hand-choice" data-hand="both">🙌 Ambas manos (por turnos) <span>→</span></button>
-      <small>Por ahora las notas se practican de una en una. «Ambas manos» alterna la guía y no reproduce una partitura a dos voces.</small></div>
+      <small>Por ahora las notas se practican de una en una. «Ambas manos» alterna la guía. Activa Dúo en la partitura si quieres que la aplicación toque la otra mano.</small></div>
     </div>`;
   }
   function pieceUsesBoth(){return !!(activity&&activity.notes.some(step=>step.left.length&&step.right.length));}
+  function handsInScore(){return !!(activity&&activity.notes.some(step=>step.left.length)&&activity.notes.some(step=>step.right.length));}
   function metroBar(){
-    const hands=pieceUsesBoth()?`<div class="hand-focus" role="group" aria-label="Manos por separado"><button class="btn ${activity.handFocus==='left'?'':'secondary'}" data-focus="left">Solo izquierda</button><button class="btn ${(activity.handFocus||'both')==='both'?'':'secondary'}" data-focus="both">Las dos</button><button class="btn ${activity.handFocus==='right'?'':'secondary'}" data-focus="right">Solo derecha</button></div>`:'';
-    return `${hands}<div class="metro" id="metro"><span class="metro-dot" id="metroDot"></span><b id="metroBeat">${state.waitMode?'Espera':state.rhythmOff?'Sin ritmo':'1'}</b><label class="cents-label">BPM <b id="bpmRead">${state.bpm}</b></label><input id="bpmRange" type="range" min="40" max="160" step="1" value="${state.bpm}" aria-label="BPM"><label class="cents-label">Tempo <b id="tempoRead">${state.tempoScale}</b>%</label><input id="tempoScale" type="range" min="50" max="100" step="5" value="${state.tempoScale}" aria-label="Tempo"><label class="debug-label"><input id="metroClick" type="checkbox" ${state.metroClick?'checked':''}><span>Clic</span></label><label class="debug-label"><input id="waitModePlay" type="checkbox" ${state.waitMode?'checked':''}><span>Modo espera</span></label><label class="debug-label"><input id="rhythmOffPlay" type="checkbox" ${state.rhythmOff?'checked':''}><span>Practicar sin ritmo</span></label></div>
+    const hands=(handsInScore()||state.duet)?`<div class="hand-focus" role="group" aria-label="Manos por separado"><button class="btn ${activity.handFocus==='left'?'':'secondary'}" data-focus="left">Solo izquierda</button><button class="btn ${(activity.handFocus||'both')==='both'?'':'secondary'}" data-focus="both">Las dos</button><button class="btn ${activity.handFocus==='right'?'':'secondary'}" data-focus="right">Solo derecha</button></div>`:'';
+    return `${hands}<div class="metro" id="metro"><span class="metro-dot" id="metroDot"></span><b id="metroBeat">${state.waitMode?'Espera':state.rhythmOff?'Sin ritmo':'1'}</b><label class="cents-label">BPM <b id="bpmRead">${state.bpm}</b></label><input id="bpmRange" type="range" min="40" max="160" step="1" value="${state.bpm}" aria-label="BPM"><label class="cents-label">Tempo <b id="tempoRead">${state.tempoScale}</b>%</label><input id="tempoScale" type="range" min="50" max="100" step="5" value="${state.tempoScale}" aria-label="Tempo"><label class="debug-label"><input id="metroClick" type="checkbox" ${state.metroClick?'checked':''}><span>Clic</span></label><label class="debug-label"><input id="waitModePlay" type="checkbox" ${state.waitMode?'checked':''}><span>Modo espera</span></label><label class="debug-label"><input id="rhythmOffPlay" type="checkbox" ${state.rhythmOff?'checked':''}><span>Practicar sin ritmo</span></label><label class="debug-label"><input id="backingPlay" type="checkbox" ${state.backing?'checked':''}><span>Acompañamiento</span></label><label class="debug-label"><input id="duetPlay" type="checkbox" ${state.duet?'checked':''}><span>Dúo</span></label></div>
     <div class="loop-bar"><button class="btn secondary" id="markLoopStart">INICIO DEL FRAGMENTO</button><button class="btn secondary" id="markLoopEnd">FIN DEL FRAGMENTO</button><span id="loopStatus">${activity.loopEnabled?`Repetición ${activity.loopClean||0} de ${state.loopGoal}`:'Sin fragmento'}</span><label class="debug-label"><input id="loopAutoPlay" type="checkbox" ${state.loopAutoTempo?'checked':''}><span>+5% al acertar</span></label></div>`;
   }
   function playPage(){
@@ -1028,13 +1029,13 @@
       }
       const info=document.querySelector('.lesson-header p');
       if(info&&activity.notes.length) info.textContent=`Nota ${activity.index+1} de ${activity.notes.length}`;
-      updateFingerGuide();updateScore();beginPracticeClock();startMetronome();scheduleRest();armPerform();startFalling();
+      updateFingerGuide();updateScore();beginPracticeClock();startMetronome();scheduleRest();armPerform();startFalling();playDuetForCurrent();playBackingForStep();
     }
     else endPracticeClock();
     armChestClock();
   }
-  function playTone(note){
-    muteMic(750);
+  function playTone(note, muteMs){
+    muteMic(muteMs==null?750:muteMs);
     try {
       const Context=window.AudioContext||window.webkitAudioContext;
       if(!Context)return;
@@ -1046,6 +1047,107 @@
       const t=audioContext.currentTime;gain.gain.exponentialRampToValueAtTime(.16,t+.018);gain.gain.exponentialRampToValueAtTime(.001,t+.43);
       osc.start(t);osc.stop(t+.45);
     }catch(e){console.warn('Audio no disponible',e)}
+  }
+  function ensureAudio(){
+    try{
+      const Context=window.AudioContext||window.webkitAudioContext;
+      if(!Context) return null;
+      audioContext ||= new Context();
+      if(audioContext.state==='suspended') audioContext.resume();
+      return audioContext;
+    }catch(e){return null;}
+  }
+  let noiseBuffer=null;
+  function synthNote(note, when, dur, type, level){
+    const osc=audioContext.createOscillator(), gain=audioContext.createGain();
+    osc.type=type; osc.frequency.value=NOTES[note]||130.81;
+    osc.connect(gain); gain.connect(audioContext.destination);
+    gain.gain.setValueAtTime(0.0001, when);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, level), when+0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, when+dur);
+    osc.start(when); osc.stop(when+dur+0.02);
+  }
+  function synthKick(when){
+    const osc=audioContext.createOscillator(), gain=audioContext.createGain();
+    osc.type='sine';
+    osc.frequency.setValueAtTime(150, when);
+    osc.frequency.exponentialRampToValueAtTime(48, when+0.12);
+    osc.connect(gain); gain.connect(audioContext.destination);
+    gain.gain.setValueAtTime(0.1, when);
+    gain.gain.exponentialRampToValueAtTime(0.0001, when+0.18);
+    osc.start(when); osc.stop(when+0.2);
+  }
+  function synthBurst(when, dur, freq, level){
+    const ctx=audioContext;
+    if(!noiseBuffer||noiseBuffer.sampleRate!==ctx.sampleRate){
+      noiseBuffer=ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      const data=noiseBuffer.getChannelData(0);
+      for(let i=0;i<data.length;i++) data[i]=Math.random()*2-1;
+    }
+    const src=ctx.createBufferSource();
+    src.buffer=noiseBuffer;
+    const filter=ctx.createBiquadFilter();
+    filter.type='highpass'; filter.frequency.value=freq;
+    const gain=ctx.createGain();
+    gain.gain.setValueAtTime(level, when);
+    gain.gain.exponentialRampToValueAtTime(0.0001, when+dur);
+    src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+    src.start(when); src.stop(when+dur+0.02);
+  }
+  function spawnBacking(beat){
+    if(!state.backing||!activity||Number(beat)<0) return;
+    const ctx=ensureAudio();
+    if(!ctx) return;
+    muteMic(140);
+    const song=getSong(activity.id)||{meter:activity.meter||4, genre:activity.type==='song'?'tradicional':'original'};
+    const t=ctx.currentTime+0.01;
+    Music.backingEvents(song, beat).forEach(ev=>{
+      if(ev.kind==='bass') ev.notes.forEach(name=>synthNote(name, t, 0.34, 'triangle', 0.06));
+      if(ev.kind==='chord') ev.notes.forEach(name=>synthNote(name, t, 0.26, 'sine', 0.03));
+      if(ev.kind==='kick') synthKick(t);
+      if(ev.kind==='snare') synthBurst(t, 0.12, 700, 0.045);
+      if(ev.kind==='hat') synthBurst(t, 0.04, 5000, 0.03);
+    });
+  }
+  let duetTimer=null;
+  function clearDuet(){clearTimeout(duetTimer);duetTimer=null;}
+  function playDuetForCurrent(){
+    if(!state.duet||!activity||activity.chooseHand||activity.placeHands) return;
+    if(inTime()&&activity.origin==null) return;
+    if(activity.duetIndex===activity.index) return;
+    const step=activity.notes[activity.index];
+    if(!step) return;
+    activity.duetIndex=activity.index;
+    if(step.rest) return;
+    const focus=activity.handFocus||'both';
+    const extra=Music.duetNotes(step, focus);
+    let bass=[];
+    if(!extra.length&&!state.backing&&focus!=='left'){
+      const meter=activity.meter||4;
+      const beat=activity.expectedBeat;
+      if(Math.abs(beat-Math.round(beat))<0.05&&Math.round(beat)%meter===0){
+        const found=Music.backingEvents(getSong(activity.id)||{meter, genre:'clásica'}, beat).find(ev=>ev.kind==='bass');
+        bass=found?found.notes.slice():[];
+      }
+    }
+    extra.concat(bass).forEach(name=>playTone(name, 160));
+    const mine=focus==='both'?Music.stepPitches(step):Music.focusedPitches(step, focus);
+    if(!(extra.length&&!mine.length)) return;
+    const wait=inTime()&&activity.origin!=null
+      ? Math.max(80, activity.origin+(timelineBeat()+Music.beats(step.dur))*beatMs()-performance.now())
+      : Math.max(260, Music.beats(step.dur)*beatMs());
+    clearDuet();
+    duetTimer=setTimeout(()=>{
+      if(!activity||activity.notes[activity.index]!==step||activity.waiting||activity.finished) return;
+      activity.expectedBeat+=Music.beats(step.dur);
+      activity.index++;
+      activity.collected=[];
+      advanceNote(false);
+    }, wait);
+  }
+  function playBackingForStep(){
+    if(!state.backing||!activity||inTime()) return;
+    spawnBacking(activity.expectedBeat);
   }
   function showFeedback(status,message,note){
     const stage=document.getElementById('lessonStage'),label=document.getElementById('lessonFeedback');
@@ -1173,6 +1275,7 @@
     if(!activity?.perform||state.rhythmOff||route!=='play') return;
     const step=activity.notes[activity.index];
     if(!step||step.rest||activity.waiting||activity.chooseHand||activity.placeHands) return;
+    if(state.duet&&(activity.handFocus||'both')!=='both'&&!Music.focusedPitches(step, activity.handFocus).length) return;
     const due=()=>{
       if(!activity?.perform||activity.notes[activity.index]!==step||activity.waiting) return;
       if(activity.origin==null){performTimer=setTimeout(due, 40);return;}
@@ -1233,6 +1336,7 @@
       }else{
         const loopBeats=activity.notes.slice(activity.loopStart,activity.loopEnd).reduce((sum,step)=>sum+Music.beats(step.dur),0);
         activity.index=activity.loopStart;
+        activity.duetIndex=-1;
         activity.expectedBeat-=loopBeats;
         activity.beatShift=(activity.beatShift||0)+loopBeats;
       }
@@ -1253,6 +1357,8 @@
     const bar=document.getElementById('activityBar');if(bar)bar.style.width=`${activity.index/activity.notes.length*100}%`;
     const info=document.querySelector('.lesson-header p');if(info)info.textContent=`Nota ${activity.index+1} de ${activity.notes.length}`;
     armPerform();
+    playDuetForCurrent();
+    playBackingForStep();
   }
   function rememberMiss(note){
     if(!note) return;
@@ -1288,7 +1394,7 @@
   }
   function skipOtherHand(){
     const focus=activity&&activity.handFocus||'both';
-    if(!activity||focus==='both') return;
+    if(!activity||focus==='both'||state.duet) return;
     let guard=0;
     while(activity.index<activity.notes.length&&guard++<400){
       const step=activity.notes[activity.index];
@@ -1325,7 +1431,7 @@
     if(source==='pantalla')playTone(note);
     if(step.rest){activity.attempts++;activity.mistakes++;showFeedback('wrong','Es un silencio. Espera el pulso.','');return;}
     const need=Music.focusedPitches(step, activity.handFocus||'both');
-    if(!need.length){activity.index++;activity.expectedBeat+=Music.beats(step.dur);advanceNote(false);return;}
+    if(!need.length){if(state.duet) return; activity.index++;activity.expectedBeat+=Music.beats(step.dur);advanceNote(false);return;}
     if(need.length>1&&source==='micrófono'){
       const root=need.slice().sort((a,b)=>NOTES[a]-NOTES[b])[0];
       if(note===root){activity.attempts++;acceptStep(note);}
@@ -1461,6 +1567,7 @@
             activity.counting=false;
             activity.expectedBeat=-pickup;
             armPerform();
+            playDuetForCurrent();
           }
         }else{
           activity.origin=performance.now();
@@ -1471,9 +1578,15 @@
           setTimeout(()=>paintBeat(1, false), 90);
           armPerform();
           maybeAdvanceRest();
+          if(state.backing) spawnBacking(0);
+          playDuetForCurrent();
         }
       }else{
         const elapsed=Math.round((performance.now()-activity.origin)/ms);
+        if(state.backing){
+          const songBeat=Math.round((performance.now()-activity.origin)/ms-(activity.beatShift||0));
+          if(songBeat>=0) spawnBacking(songBeat);
+        }
         const beat=((elapsed%meter)+meter)%meter+1;
         paintBeat(beat, true);
         playClick(beat===1);
@@ -1607,6 +1720,7 @@
   function dismissPrize(){const ov=document.getElementById('rewardOverlay');ov.classList.remove('show');ov.setAttribute('aria-hidden','true');ov.innerHTML=''}
   function stopInputs(){
     stopMetronome();
+    clearDuet();
     stopFalling();
     endPracticeClock();
     clearTimeout(feedbackTimer);feedbackTimer=null;clearTimeout(demoTimer);demoTimer=null;
@@ -1947,7 +2061,9 @@
   document.addEventListener('change',e=>{
     if(e.target.id==='micDebug'){state.micDebug=!!e.target.checked;save();return}
     if(e.target.id==='metroClick'){state.metroClick=!!e.target.checked;save();return}
-    if(e.target.id==='waitMode'||e.target.id==='waitModePlay'){state.waitMode=!!e.target.checked;save();if(route==='play'){startMetronome();scheduleRest();}if(e.target.id==='waitMode')navigate('profile');return}
+    if(e.target.id==='waitMode'||e.target.id==='waitModePlay'){state.waitMode=!!e.target.checked;save();if(route==='play'){startMetronome();scheduleRest();playDuetForCurrent();playBackingForStep();}if(e.target.id==='waitMode')navigate('profile');return}
+    if(e.target.id==='backingPlay'){state.backing=!!e.target.checked;save();if(activity)activity.duetIndex=-1;if(route==='play')navigate('play');return}
+    if(e.target.id==='duetPlay'){state.duet=!!e.target.checked;if(state.duet&&activity&&(activity.handFocus||'both')==='both'){activity.handFocus='right';if(activity.hand==='both')activity.hand='right';}if(activity)activity.duetIndex=-1;save();if(route==='play')navigate('play');return}
     if(e.target.id==='loopAuto'||e.target.id==='loopAutoPlay'){state.loopAutoTempo=!!e.target.checked;save();return}
     if(e.target.id==='rhythmOff'||e.target.id==='rhythmOffPlay'){state.rhythmOff=!!e.target.checked;save();if(route==='play'){startMetronome();scheduleRest();}if(e.target.id==='rhythmOff')navigate('profile');return}
     if(e.target.id==='streakFreeze'){state.streakFreeze=!!e.target.checked;save();return}
@@ -2007,7 +2123,7 @@
     window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(err=>console.warn('SW:',err)));
   }
   function needsMigration(){
-    try{const saved=JSON.parse(localStorage.getItem(STORE_KEY)||'null');return !!saved&&(saved.bpm==null||saved.waitMode==null||saved.tempoScale==null||saved.learnGoal==null||saved.reviewLog==null||saved.songViews==null||saved.userSongs==null||saved.favourites==null||saved.recentSongs==null||saved.reminders==null||saved.musicianship==null);}catch{return false}
+    try{const saved=JSON.parse(localStorage.getItem(STORE_KEY)||'null');return !!saved&&(saved.bpm==null||saved.waitMode==null||saved.tempoScale==null||saved.learnGoal==null||saved.reviewLog==null||saved.songViews==null||saved.userSongs==null||saved.favourites==null||saved.recentSongs==null||saved.reminders==null||saved.musicianship==null||saved.backing==null||saved.duet==null);}catch{return false}
   }
   if(storedSkinsNeedCleanup()||needsMigration())save();
   document.querySelector('.bottom-nav')?.addEventListener('keydown',event=>{
