@@ -251,18 +251,26 @@
   function stepsFromGroups(groups){
     const notes=[];
     let cursor=0;
+    const REST_THRESHOLD=0.25; // avoid turning tiny float gaps into half-beat rests
     groups.forEach(group=>{
-      if(notes.length && group.beat-cursor>=0.4) notes.push({rest:true, dur:quantizeDur(group.beat-cursor), right:[], left:[]});
+      if(!group || !group.items || !group.items.length) return;
+      const gap=group.beat-cursor;
+      if(gap>=REST_THRESHOLD) {
+        const restDur=quantizeDur(gap);
+        notes.push({rest:true, dur:restDur, right:[], left:[]});
+        cursor+=beats(restDur);
+      }
       const right=[], left=[];
-      let dur=0.5;
+      let dur=0;
       group.items.forEach(item=>{
         dur=Math.max(dur, item.dur);
         const bag=item.hand==='left'?left:right;
         if(!bag.includes(item.name)) bag.push(item.name);
       });
       if(!right.length && !left.length) return;
-      notes.push({right, left, dur:quantizeDur(dur), rest:false});
-      cursor=group.beat+dur;
+      const stepDur=quantizeDur(dur);
+      notes.push({right, left, dur:stepDur, rest:false});
+      cursor+=beats(stepDur);
     });
     return notes.slice(0, 128);
   }
@@ -366,7 +374,7 @@
     const title=titleMatch?titleMatch[1].replace(/&amp;/g,'&').trim():'';
     const beatsMatch=src.match(/<beats>(\d+)<\/beats>/i);
     const meter=beatsMatch?Math.min(6, Math.max(2, Number(beatsMatch[1])||4)):4;
-    const tokens=src.match(/<divisions>\s*\d+\s*<\/divisions>|<note\b[\s\S]*?<\/note>/gi)||[];
+    const tokens=src.match(/<divisions>\s*\d+\s*<\/divisions>|<part\b(?!-)[^>]*>|<\/part>|<backup\b[\s\S]*?<\/backup>|<forward\b[\s\S]*?<\/forward>|<note\b[\s\S]*?<\/note>/gi)||[];
     let divisions=1, beat=0, pending=null;
     const groups=[];
     const push=()=>{
@@ -377,10 +385,33 @@
     };
     tokens.forEach(token=>{
       const div=token.match(/<divisions>\s*(\d+)/i);
-      if(div && !/^<note/i.test(token)){divisions=Math.max(1, Number(div[1])||1); return;}
+      if(div && !/^<note/i.test(token)){
+        divisions=Math.max(1, Number(div[1])||1);
+        return;
+      }
+      if(/^<part\b(?!-)/i.test(token)){
+        push();
+        pending=null;
+        beat=0;
+        return;
+      }
+      const backupDur=token.match(/<backup\b[\s\S]*?<duration>\s*(\d+)\s*<\/duration>/i);
+      if(backupDur){
+        push();
+        beat-=Number(backupDur[1]||0)/divisions;
+        return;
+      }
+      const forwardDur=token.match(/<forward\b[\s\S]*?<duration>\s*(\d+)\s*<\/duration>/i);
+      if(forwardDur){
+        push();
+        beat+=Number(forwardDur[1]||0)/divisions;
+        return;
+      }
+      if(!/^<note\b/i.test(token)) return;
       const isChord=/<chord\s*\/?>/i.test(token);
       const isRest=/<rest[\s/>]/i.test(token);
-      const raw=Number((token.match(/<duration>\s*(\d+)/i)||[])[1]||divisions);
+      const isGrace=/<grace[\s/>]/i.test(token);
+      const raw=Number((token.match(/<duration>\s*(\d+)/i)||[])[1]|| (isGrace ? 0 : divisions));
       const length=raw/divisions;
       if(!isChord){
         push();
@@ -400,7 +431,17 @@
       pending.items.push({name, dur:length, hand:staff===2||(!staff && octave<4)?'left':'right'});
     });
     push();
-    const notes=stepsFromGroups(groups.filter(group=>group.items && group.items.length));
+
+    // Merge notes that land on the same beat (common for two-hand piano MusicXML and grace-note timing).
+    const itemGroups=groups.filter(group=>group.items && group.items.length);
+    const merged=[];
+    itemGroups.forEach(group=>{
+      const match=merged.find(m=>Math.abs(m.beat-group.beat)<1e-6);
+      if(match) match.items=match.items.concat(group.items);
+      else merged.push({beat:group.beat, items:group.items});
+    });
+
+    const notes=stepsFromGroups(merged);
     if(!notes.length) return {ok:false, error:'notas'};
     return {ok:true, title:title.slice(0,80), meter, notes};
   }
