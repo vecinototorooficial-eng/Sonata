@@ -317,3 +317,10 @@ body:has(.lesson-stage) .staff.grand,body:has(.lesson-stage) .music-staff-svg.gr
 .loop-bar .btn,.hand-focus .btn{font-size:11px;padding:8px 10px}
 .diag-list,.diag-tips{text-align:left;font-size:13px}
 .diag-tips{color:#5d7688}
+.fall-board{position:relative;height:190px;width:min(100%,520px);margin:4px auto;overflow:hidden;border-radius:16px;background:linear-gradient(#102433,#1b3e56);border:1px solid #2c5874}
+.fall-hit{position:absolute;left:8px;right:8px;top:148px;height:2px;background:#f2c14e;box-shadow:0 0 8px #f2c14e}
+.fall-lanes{position:absolute;inset:0}
+.fall-note{position:absolute;width:28px;margin-left:-14px;border-radius:8px;background:#7ec8ef;color:#083049;font-size:12px;font-weight:800;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px}
+.fall-note.is-current{background:#1686d9;color:#fff}
+body:has(.lesson-stage) .fall-board{grid-area:staff;height:168px;max-width:none;width:100%}
+@media(max-width:650px){body:has(.lesson-stage) .fall-board{height:150px}.fall-note{width:22px;margin-left:-11px;font-size:10px}}

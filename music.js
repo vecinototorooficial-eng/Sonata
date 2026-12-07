@@ -158,8 +158,39 @@
       skinBonusDays: Math.max(0, Math.floor(Number(source.skinBonusDays)||0)),
       learnGoal: ['pop','classical','reading','fun'].includes(source.learnGoal) ? source.learnGoal : '',
       placement: source.placement && typeof source.placement==='object' && ['beginner','reading','rhythm','confident'].includes(source.placement.level) ? {level:source.placement.level, at: dateOk(source.placement.at)?source.placement.at:''} : null,
-      reviewLog: sanitizeReview(source.reviewLog)
+      reviewLog: sanitizeReview(source.reviewLog),
+      songViews: sanitizeViews(source.songViews)
     };
+  }
+  function sanitizeViews(views){
+    const out={};
+    if(!views||typeof views!=='object') return out;
+    for(const [id, mode] of Object.entries(views)){
+      if(!/^[a-z0-9]+$/.test(id)) continue;
+      if(mode==='fall'||mode==='staff') out[id]=mode;
+    }
+    return out;
+  }
+  function upcomingWindow(notes, index, expectedBeat, loopStart, loopEnd, limitBeats){
+    const out=[];
+    if(!Array.isArray(notes)||!notes.length) return out;
+    let beat=Number(expectedBeat);
+    if(!Number.isFinite(beat)) beat=0;
+    let i=Math.max(0, index|0);
+    const looping=loopStart>=0&&loopEnd>loopStart;
+    const limit=beat+(Number(limitBeats)>0?Number(limitBeats):8);
+    let guard=0;
+    while(beat<limit&&guard++<100){
+      if(i<0||i>=notes.length) break;
+      const dur=beats(notes[i].dur);
+      if(!dur) break;
+      out.push({index:i, beat, dur, current:out.length===0});
+      beat+=dur;
+      i++;
+      if(looping&&i>=loopEnd) i=loopStart;
+      if(!looping&&i>=notes.length) break;
+    }
+    return out;
   }
   function sanitizeReview(log){
     const out={};
@@ -411,7 +442,7 @@
   const api = {
     NOTES:FREQ, LETTER, TREBLE_Y, BASS_Y, BEATS, LINES, LESSONS, SONGS, CHEST_RANGES,
     solfege, isBass, beats, effectiveBpm, bumpTempo, focusedPitches, normalizeEvent, normalizeScore, stepPitches, leadPitch, stepHand,
-    planSlices, suggestLevel, reviewDue, scheduleReview, addDays, GOAL_SONGS,
+    planSlices, suggestLevel, reviewDue, scheduleReview, addDays, GOAL_SONGS, upcomingWindow,
     judgeTiming, prevDate, chestTier, rollChestReward, claimDecision, sanitizeProgress,
     drawCurrent, glyph, validateCatalog
   };
