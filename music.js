@@ -952,12 +952,14 @@
     });
     return out;
   }
-  function takeOverlay(notes, events, focus){
-    const hand=focus==='left'||focus==='right'?focus:'both';
+  function takeOverlay(notes, events, focusOrOptions){
     const expected=[];
+    const focus=(focusOrOptions && typeof focusOrOptions==='object' && !Array.isArray(focusOrOptions))
+      ? (focusOrOptions.focus||'both')
+      : (focusOrOptions||'both');
     normalizeScore(notes).forEach(step=>{
       if(step.rest) return;
-      focusedPitches(step, hand).forEach(note=>expected.push(note));
+      focusedPitches(step, focus).forEach(note=>expected.push(note));
     });
     const played=(events||[]).map(ev=>ev&&ev.note).filter(Boolean);
     const rows=[];
