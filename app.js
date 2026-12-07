@@ -1138,7 +1138,7 @@
       : Math.max(260, Music.beats(step.dur)*beatMs());
     clearDuet();
     duetTimer=setTimeout(()=>{
-      if(!activity||activity.notes[activity.index]!==step||activity.waiting||activity.finished) return;
+      if(!state.duet||!activity||(activity.handFocus||'both')!==focus||activity.notes[activity.index]!==step||activity.waiting||activity.finished) return;
       activity.expectedBeat+=Music.beats(step.dur);
       activity.index++;
       activity.collected=[];
@@ -2069,7 +2069,7 @@
     if(e.target.id==='metroClick'){state.metroClick=!!e.target.checked;save();return}
     if(e.target.id==='waitMode'||e.target.id==='waitModePlay'){state.waitMode=!!e.target.checked;save();if(route==='play'){startMetronome();scheduleRest();playDuetForCurrent();playBackingForStep();}if(e.target.id==='waitMode')navigate('profile');return}
     if(e.target.id==='backingPlay'){state.backing=!!e.target.checked;save();if(activity)activity.duetIndex=-1;if(route==='play')navigate('play');return}
-    if(e.target.id==='duetPlay'){state.duet=!!e.target.checked;if(state.duet&&activity&&(activity.handFocus||'both')==='both'){activity.handFocus='right';if(activity.hand==='both')activity.hand='right';}if(activity)activity.duetIndex=-1;save();if(route==='play')navigate('play');return}
+    if(e.target.id==='duetPlay'){state.duet=!!e.target.checked;if(state.duet&&activity&&(activity.handFocus||'both')==='both'){activity.handFocus='right';if(activity.hand==='both')activity.hand='right';}if(activity){activity.duetIndex=-1;clearDuet();}save();if(route==='play')navigate('play');return}
     if(e.target.id==='loopAuto'||e.target.id==='loopAutoPlay'){state.loopAutoTempo=!!e.target.checked;save();return}
     if(e.target.id==='rhythmOff'||e.target.id==='rhythmOffPlay'){state.rhythmOff=!!e.target.checked;save();if(route==='play'){startMetronome();scheduleRest();}if(e.target.id==='rhythmOff')navigate('profile');return}
     if(e.target.id==='streakFreeze'){state.streakFreeze=!!e.target.checked;save();return}

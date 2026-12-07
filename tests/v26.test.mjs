@@ -36,6 +36,7 @@ assert.ok(folk.some(ev=>ev.kind==='kick'));
 assert.ok(!folk.some(ev=>ev.kind==='snare'));
 const mid = music.backingEvents({genre:'tradicional', meter:4}, 2);
 assert.ok(mid.some(ev=>ev.kind==='snare'));
+assert.deepEqual(music.backingEvents({genre:'tradicional', meter:4}, 0.5), []);
 const classical = music.backingEvents({genre:'clásica', meter:3}, 0);
 assert.ok(classical.some(ev=>ev.kind==='chord'));
 assert.ok(!classical.some(ev=>ev.kind==='kick'));
