@@ -558,6 +558,14 @@
   "PRIMER DÍA": "FIRST DAY",
   "¡Repaso completado!": "Review complete!",
   "¡Calentamiento listo!": "Warm-up complete!",
+  "¡Fallos repasados!": "Mistakes reviewed!",
+  "NOTAS QUE CAEN": "FALLING NOTES",
+  "Notas que caen": "Falling notes",
+  "PENTAGRAMA": "STAFF",
+  "ACTUACIÓN": "PERFORMANCE",
+  "PRÁCTICA": "PRACTICE",
+  "REPETIR FALLOS": "REPLAY MISTAKES",
+  "Se pasó la nota.": "That note went by.",
   "Escala de Do": "C scale",
   "Recorre Do, Re, Mi, Fa y Sol para soltar los dedos.": "Play C, D, E, F and G to loosen your fingers.",
   "Primero oyes cuatro pulsos. Luego toca el Do central en los cuatro siguientes.": "First you hear four beats. Then play middle C on the next four.",
@@ -670,7 +678,9 @@
     [new RegExp("^PLAN DE HOY · (\\d+) MIN$"),"TODAY'S PLAN · $1 MIN"],
     [new RegExp("^(\\d+) min$"),"$1 min"],
     [new RegExp("^Cuenta (\\d+)$"),"Count $1"],
-    [new RegExp("^Pulso (\\d+) de 4$"),"Beat $1 of 4"]
+    [new RegExp("^Pulso (\\d+) de 4$"),"Beat $1 of 4"],
+    [new RegExp("^(\\d+) notas se quedaron fuera\\.$"),"$1 notes were missed."],
+    [new RegExp("^Fallos de (.+)$"),(_,name)=>`Mistakes in ${dictionary[name]||name}`]
   ];
   const originalNodes=new WeakMap(), originalAttrs=new WeakMap();
   let language=localStorage.getItem(STORAGE)==='es'?'es':'en';
