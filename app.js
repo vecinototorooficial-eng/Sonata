@@ -789,9 +789,13 @@
     if(!inTime()||activity.origin==null||activity.beatAnchor==null) return activity.expectedBeat;
     return activity.expectedBeat+((performance.now()-activity.origin)/beatMs()-activity.beatAnchor);
   }
-  function stampBeatAnchor(){
+  function stampBeatAnchor(useExpected){
     if(!activity) return;
-    activity.beatAnchor=activity.origin!=null?(performance.now()-activity.origin)/beatMs():null;
+    if(activity.origin==null){activity.beatAnchor=null;return;}
+    const absBeat=(performance.now()-activity.origin)/beatMs();
+    // When advancing notes we want the "now" beat to stay continuous even if expectedBeat
+    // jumps to the next onset immediately after a hit.
+    activity.beatAnchor=useExpected?activity.expectedBeat:absBeat;
   }
   function placeFalling(){
     const now=fallNowBeat();
@@ -875,7 +879,7 @@
   }
   function replayMistakes(){
     if(!activity) return;
-    const notes=activity.type==='mistakes'?activity.notes.slice():(activity.missLog||[]).map(i=>activity.notes[i]).filter(Boolean);
+    const notes=(activity.missLog||[]).map(i=>activity.notes[i]).filter(Boolean);
     if(!notes.length) return;
     const id=activity.id, title=activity.title.replace(/^Fallos de /,''), meter=activity.meter||4, pickup=activity.pickup||0;
     stopInputs();
@@ -948,10 +952,14 @@
         const loopBeats=activity.notes.slice(activity.loopStart,activity.loopEnd).reduce((sum,step)=>sum+Music.beats(step.dur),0);
         activity.index=activity.loopStart;
         activity.expectedBeat-=loopBeats;
+        if(activity.origin!=null){
+          // Re-anchor so the performance deadline stays in the future after rewinding a loop.
+          activity.origin=performance.now()-activity.expectedBeat*beatMs();
+        }
       }
     }
     skipOtherHand();
-    stampBeatAnchor();
+    stampBeatAnchor(true);
     const next=activity.notes[activity.index];
     const target=document.getElementById('targetNote');
     if(target) target.textContent=stepLabel(next);
@@ -983,10 +991,14 @@
   function acceptStep(note){
     const timing=gradeTiming();
     const done=activity.notes[activity.index];
+    const wasStepMissed=activity.perform&&activity.stepMissed;
     if(activity.missLog) activity.missLog=activity.missLog.filter(i=>i!==activity.index);
     activity.stepMissed=false;
     activity.correct++;
-    if(timing){activity.timed++;if(timing==='on')activity.onTime++;}
+    if(timing){
+      if(!wasStepMissed) activity.timed++;
+      if(timing==='on') activity.onTime++;
+    }
     activity.expectedBeat+=Music.beats(done.dur);
     activity.index++;
     activity.collected=[];
@@ -1033,7 +1045,7 @@
     if(!(note in NOTES))return;
     const step=activity.notes[activity.index];
     if(!step)return;
-    if(!state.waitMode&&!state.rhythmOff&&activity.counting){showFeedback('wrong','Escucha la cuenta del metrónomo.','');return;}
+    if(activity.counting){showFeedback('wrong','Escucha la cuenta del metrónomo.','');return;}
     const pressed=Array.from(document.querySelectorAll('.white-key')).find(el=>el.dataset.note===note);
     pressed?.classList.add('pressed');if(pressed)setTimeout(()=>pressed.classList.remove('pressed'),160);
     if(source==='pantalla')playTone(note);
