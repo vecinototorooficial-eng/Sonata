@@ -188,8 +188,10 @@
     const tries=Number(input.rhythmTries)||0;
     const onTime=Number(input.rhythmOnTime)||0;
     const rhythm=tries?onTime/tries:0;
-    if(reading==='no'||scale>2) return 'beginner';
-    if(reading==='yes'&&scale===0&&rhythm>=0.6) return 'confident';
+    const readMisses=Number(input.readMisses)||0;
+    const readSkill=reading==='yes'&&readMisses>1?'bit':reading;
+    if(readSkill==='no'||scale>2) return 'beginner';
+    if(readSkill==='yes'&&scale===0&&rhythm>=0.6) return 'confident';
     if(tries&&rhythm<0.5) return 'rhythm';
     return 'reading';
   }

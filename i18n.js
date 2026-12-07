@@ -554,6 +554,9 @@
   "RECALIBRAR": "RECALIBRATE",
   "Medición reiniciada.": "Measurement restarted.",
   "Volver al perfil": "Back to profile",
+  "PRIMER DÍA": "FIRST DAY",
+  "¡Repaso completado!": "Review complete!",
+  "Primero oyes cuatro pulsos. Luego toca el Do central en los cuatro siguientes.": "First you hear four beats. Then play middle C on the next four.",
   "Encuentra tu punto de partida": "Find your starting point",
   "Tres pasos cortos: leer una nota, la escala de Do y cuatro pulsos. No borra lo que ya has hecho.": "Three short steps: read a note, the C scale, and four beats. It does not erase what you have already done.",
   "EMPEZAR LA PRUEBA": "START THE TEST",
@@ -655,7 +658,11 @@
     [new RegExp("^Secuencia musical; nota actual (.+)$"),(_,name)=>`Musical sequence; current note ${dictionary[name]||name}`],
     [new RegExp("^Repetición (\\d+) de (\\d+)$"),"Loop $1 of $2"],
     [new RegExp("^Fragmento limpio (\\d+) veces\\. Seguimos\\.$"),"Clean section $1 times. Moving on."],
-    [new RegExp("^Ruido de la sala: (.+)$"),"Room noise: $1"]
+    [new RegExp("^Ruido de la sala: (.+)$"),"Room noise: $1"],
+    [new RegExp("^PLAN DE HOY · (\\d+) MIN$"),"TODAY'S PLAN · $1 MIN"],
+    [new RegExp("^(\\d+) min$"),"$1 min"],
+    [new RegExp("^Cuenta (\\d+)$"),"Count $1"],
+    [new RegExp("^Pulso (\\d+) de 4$"),"Beat $1 of 4"]
   ];
   const originalNodes=new WeakMap(), originalAttrs=new WeakMap();
   let language=localStorage.getItem(STORAGE)==='es'?'es':'en';

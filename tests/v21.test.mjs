@@ -7,6 +7,7 @@ assert.deepEqual(music.planSlices(5), {warm:1, skill:1, song:2, review:1});
 assert.equal(music.planSlices(10).skill, 3);
 assert.equal(music.planSlices(15).song, 5);
 assert.equal(music.suggestLevel({reading:'no', scaleMistakes:0, rhythmTries:4, rhythmOnTime:4}), 'beginner');
+assert.equal(music.suggestLevel({reading:'yes', readMisses:3, scaleMistakes:0, rhythmTries:4, rhythmOnTime:4}), 'reading');
 assert.equal(music.suggestLevel({reading:'yes', scaleMistakes:0, rhythmTries:4, rhythmOnTime:3}), 'confident');
 assert.equal(music.suggestLevel({reading:'yes', scaleMistakes:1, rhythmTries:4, rhythmOnTime:0}), 'rhythm');
 
