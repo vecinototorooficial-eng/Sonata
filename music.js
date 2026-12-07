@@ -155,6 +155,8 @@
       dailyChestDate: dateOk(source.dailyChestDate) ? source.dailyChestDate : '',
       dailyChestStreak: Math.max(0, Math.floor(Number(source.dailyChestStreak)||0)),
       dailyChestGate: source.dailyChestGate!==false,
+      backing: source.backing===true,
+      duet: source.duet===true,
       skinBonusDays: Math.max(0, Math.floor(Number(source.skinBonusDays)||0)),
       learnGoal: ['pop','classical','reading','fun'].includes(source.learnGoal) ? source.learnGoal : '',
       placement: source.placement && typeof source.placement==='object' && ['beginner','reading','rhythm','confident'].includes(source.placement.level) ? {level:source.placement.level, at: dateOk(source.placement.at)?source.placement.at:''} : null,
@@ -633,6 +635,16 @@
   function n(name, dur){return {right:[name], dur};}
   function rest(dur){return {rest:true, dur};}
   function chord(name, pitches, dur){return {right:pitches, dur:dur||'q', chord:name};}
+  function seq(spec){
+    return spec.trim().split(/\s+/).filter(Boolean).map(token=>{
+      const bits=token.split(':');
+      const name=bits[0];
+      const dur=bits[1]||'q';
+      if(name==='R') return rest(dur);
+      if(name.charAt(0)==='+') return {left:[name.slice(1)], dur};
+      return n(name, dur);
+    });
+  }
 
   const LESSONS = [
     {id:'l1',unit:1,title:'Conoce el piano',subtitle:'Las teclas blancas',emoji:'🎹',notes:['Do','Re','Mi','Do'],xp:50,tip:'Comienza por la tecla Do; la tecla se ilumina cuando aciertas.'},
@@ -753,7 +765,60 @@
       {right:['Fa','La'], left:['Fa3'], dur:'h'},
       {right:['Re','Sol'], left:['Sol3'], dur:'h'},
       {right:['Do','Mi','Sol'], left:['Do3'], dur:'w', chord:'Do'}
-    ]}
+    ]},
+    {id:'pollitos',title:'Los pollitos dicen',emoji:'🐤',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Re Mi Fa Sol Sol La La La La Sol Sol Fa Fa Fa Fa Mi Mi Re Re Re Re Do Do')},
+    {id:'raspa',title:'La raspa',emoji:'💃',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Mi Mi Mi Re Do Mi Mi Mi Re Do Sol Sol Sol Fa Mi Do:h')},
+    {id:'colores',title:'De colores',emoji:'🌈',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Sol Mi Do Re Mi Sol La Sol Mi Do Re Mi Fa Mi Re Do')},
+    {id:'arroz',title:'Arroz con leche',emoji:'🍚',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Re Mi Fa Sol Fa Mi Re Mi Fa Sol La Sol Fa Mi Fa Sol:h Do:h')},
+    {id:'boton',title:'Debajo de un botón',emoji:'🐭',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Sol Sol Mi Sol Sol Sol Mi Fa Fa Re Fa Mi Mi Do:h')},
+    {id:'patio',title:'El patio de mi casa',emoji:'🏡',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Do Sol Sol La La Sol:h Fa Fa Mi Mi Re Re Do:h')},
+    {id:'rana',title:'Cucú, cantaba la rana',emoji:'🐸',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Sol Do Sol Mi Sol Do:h Re La Re La Fa La Re:h Do Sol Do:h')},
+    {id:'gato',title:'El señor don Gato',emoji:'🐱',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Mi Fa Sol Sol Fa Mi Fa Sol La Sol Fa Mi Re Do')},
+    {id:'caballo',title:'Caballito blanco',emoji:'🐴',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Sol Sol Mi Sol La La Sol:h Fa Fa Re Fa Mi Do:h')},
+    {id:'naranja',title:'Naranja dulce',emoji:'🍊',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Mi Re Do Re Mi Fa Mi Re Mi Re Do Re Mi Re Do:h')},
+    {id:'aserrin',title:'Aserrín aserrán',emoji:'🪵',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Sol Mi Do Sol Fa Re Sol Mi Do:h')},
+    {id:'pinpon',title:'Pin Pon',emoji:'🧸',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Re Mi Do Re Mi Fa Re Mi Fa Sol Mi Do:h')},
+    {id:'elefante',title:'Un elefante',emoji:'🐘',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Re Mi Fa Sol Fa Mi Re Mi Fa Sol La Sol Fa Do:h')},
+    {id:'cocherito',title:'Al cocherito',emoji:'🚃',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Sol Sol Sol Mi Fa Fa Re:h Mi Mi Do:h Sol:h')},
+    {id:'mambru',title:'Mambrú',emoji:'🥁',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Do Sol Sol La La Sol:h Fa Fa Mi Mi Re Re Do:h')},
+    {id:'rema',title:'Rema, rema',emoji:'🚣',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Do Do Re Mi Mi Re Mi Fa Sol Do5 Do5 Do5 Sol Sol Sol Mi Mi Mi Do Do Do Sol Fa Mi Re Do:h')},
+    {id:'bollos',title:'Bollos calientes',emoji:'🍞',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Mi Re Do:h Mi Re Do:h Do Do Do Do Re Re Re Re Mi Re Do:h')},
+    {id:'yanqui',title:'Yanqui Doodle',emoji:'🎩',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Do Re Mi Do Mi Re Re Do Si Do Do Do Re Mi Do Mi Re Si Do:h')},
+    {id:'bingo',title:'Bingo',emoji:'🐶',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Sol Sol Sol Re Mi Mi Re:h Do Do Si La Sol Sol Mi Do:h')},
+    {id:'montana',title:'La montaña',emoji:'⛰️',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Sol Sol Mi Sol La Sol Mi Do Re Mi Sol Mi Re Do:h')},
+    {id:'viejito',title:'Este viejo',emoji:'👞',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Sol Mi Sol Sol La Sol Mi Re Mi Sol Mi Re Do:h')},
+    {id:'granjero',title:'El granjero',emoji:'🌾',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Sol Sol Sol Mi La La La Sol Mi Mi Sol Re Do:h')},
+    {id:'hickory',title:'El reloj de Hickory',emoji:'🐁',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Sol Sol La Sol Fa Mi Re Mi Fa Sol Do:h')},
+    {id:'arana',title:'La araña',emoji:'🕷️',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Do Do Re Mi Mi Mi Re Do Re Mi Do Re Re Mi Do Do:h')},
+    {id:'ruedas',title:'Las ruedas del bus',emoji:'🚌',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Fa Fa Fa Fa Mi Fa Sol Do Do Sol:h')},
+    {id:'lavanda',title:'Lavanda azul',emoji:'💜',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Mi Sol Sol Mi Do:h Re Fa Mi Re Do:h')},
+    {id:'gracia',title:'Sublime gracia',emoji:'✝️',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Sol Do Mi Do Mi Re Do Mi Sol La Sol Mi Do:h')},
+    {id:'regocijo',title:'Regocijad',emoji:'🔔',desc:'Dominio público · Fácil · pieza clásica simplificada',premium:false,grade:'fácil',genre:'clásica',notes:seq('Do5 Si La Sol Fa Mi Re Do Sol La Sol Fa Mi Re Do:h')},
+    {id:'noche',title:'Noche de paz',emoji:'🌟',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',meter:3,notes:seq('Sol La Sol Mi Sol La Sol Mi Re5:h Si Do5 La Sol:h')},
+    {id:'kumbaya',title:'Kumbaya',emoji:'🔥',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Mi Sol La Sol Mi Fa Mi Re Do:h')},
+    {id:'miguel',title:'Rema, Miguel',emoji:'⛵',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Do Do Mi Sol Mi Do Re Mi Sol Mi Re Do:h')},
+    {id:'solecito',title:'Sol solecito',emoji:'☀️',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Sol Sol Mi Sol La Sol Mi Fa Mi Re Do:h')},
+    {id:'llueva',title:'Que llueva',emoji:'🌧️',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Mi Sol Sol La Sol Mi Fa Re Do:h Mi Sol Sol Sol Mi Do:h')},
+    {id:'cucaracha',title:'La cucaracha',emoji:'🦗',desc:'Dominio público · Medio · canción tradicional',premium:false,grade:'medio',genre:'tradicional',notes:seq('Sol3 Sol3 Sol3 Do Mi Sol3 Sol3 Sol3 Do Mi Do Do Si3 Si3 La3 La3 Sol3 Sol3 Sol3 Sol3 Si3 Re Sol3 Sol3 Sol3 Si3 Re Sol La Sol Fa Mi Re Mi Do:h')},
+    {id:'susana',title:'Oh Susana',emoji:'🪕',desc:'Dominio público · Medio · canción tradicional',premium:false,grade:'medio',genre:'tradicional',notes:seq('Do Re Mi Sol Sol La Sol Mi Do Re Mi Mi Re Do Re Do Re Mi Sol Sol La Sol Mi Do Re Mi Mi Re Re Do:h')},
+    {id:'clementina',title:'Clementina',emoji:'⛏️',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',meter:3,notes:seq('Do Do Do Sol La Sol Fa Fa Mi Re Re Do Sol Sol Sol La Sol Fa Mi Re Do:h')},
+    {id:'camptown',title:'Carreras de Camptown',emoji:'🏇',desc:'Dominio público · Medio · canción tradicional',premium:false,grade:'medio',genre:'tradicional',notes:seq('Sol Sol Mi Sol La La Sol Mi Do Re Mi Do Sol Sol Mi Sol La La Sol Do:h')},
+    {id:'comadreja',title:'Pop va la comadreja',emoji:'🥁',desc:'Dominio público · Medio · canción tradicional',premium:false,grade:'medio',genre:'tradicional',notes:seq('Do Do Do Re Mi Mi Re Do Sol Sol La Sol Mi:h Do:h')},
+    {id:'columpio',title:'Baja el columpio',emoji:'🕊️',desc:'Dominio público · Medio · canción tradicional',premium:false,grade:'medio',genre:'tradicional',notes:seq('Sol Sol Si Do5 Re5 Mi5 Re5 Do5 La Sol:h')},
+    {id:'scarborough',title:'Feria de Scarborough',emoji:'🌿',desc:'Dominio público · Medio · canción tradicional',premium:false,grade:'medio',genre:'tradicional',meter:3,notes:seq('Re Re La La Sol Mi Fa Sol La Mi Re Do Re:h')},
+    {id:'mangas',title:'Mangas verdes',emoji:'🧥',desc:'Dominio público · Medio · canción tradicional',premium:false,grade:'medio',genre:'tradicional',meter:3,notes:seq('La Do Re Mi Fa Mi Re Do Re Mi:h La Do Re Mi Fa Mi Re Mi Do La:h')},
+    {id:'cielito',title:'Cielito lindo',emoji:'💖',desc:'Dominio público · Medio · canción tradicional',premium:false,grade:'medio',genre:'tradicional',meter:3,notes:seq('Do Mi Sol Do5 Do5 Do5 La Sol Mi Fa Sol La Sol Mi Re Do:h')},
+    {id:'mananitas',title:'Las mañanitas',emoji:'🌅',desc:'Dominio público · Medio · canción tradicional',premium:false,grade:'medio',genre:'tradicional',notes:seq('Do Mi Sol Sol Fa Mi Re Do Mi Sol Mi Re Do:h')},
+    {id:'jarabe',title:'Jarabe tapatío',emoji:'🎩',desc:'Dominio público · Medio · canción tradicional',premium:false,grade:'medio',genre:'tradicional',notes:seq('Mi Fa Sol La Sol Fa Mi Re Mi Fa Sol Fa Mi Re Do:h')},
+    {id:'bamba',title:'La bamba',emoji:'🎸',desc:'Dominio público · Medio · canción tradicional',premium:false,grade:'medio',genre:'tradicional',notes:seq('Do Mi Sol Sol La Sol Mi Fa Sol La Sol Mi Re Do:h')},
+    {id:'navidades',title:'Ya llegan las navidades',emoji:'🎄',desc:'Dominio público · Medio · canción tradicional',premium:false,grade:'medio',genre:'tradicional',notes:seq('Sol Fa Mi Re Do Re Mi Do Re Mi Fa Re Mi Fa Sol:h')},
+    {id:'serenata',title:'Pequeña serenata',emoji:'🎻',desc:'Dominio público · Medio · pieza clásica simplificada',premium:false,grade:'medio',genre:'clásica',notes:seq('Do:q Sol:e Do:e Sol:q Do:e Sol:e Do:q Mi:e Re:e Do:e Si:e Do:q Sol:h')},
+    {id:'facile',title:'Sonata en Do',emoji:'🎼',desc:'Dominio público · Avanzado · pieza clásica simplificada',premium:false,grade:'avanzado',genre:'clásica',notes:seq('Do:e Mi:e Sol:e Do5:e Mi5:e Sol5:e Mi5:e Do5:e Do:e Re:e La:e Re5:e Fa5:e Re5:e La:e Fa:e Do:e Mi:e Sol:e Do5:h')},
+    {id:'quinta',title:'Quinta sinfonía',emoji:'✊',desc:'Dominio público · Medio · pieza clásica simplificada',premium:false,grade:'medio',genre:'clásica',notes:seq('Re:e Re:e Re:e Si:h Do:e Do:e Do:e La:h Si:e Si:e Si:e Sol:h Re:w')},
+    {id:'preludio',title:'Preludio en Do',emoji:'🎹',desc:'Dominio público · Avanzado · pieza clásica simplificada',premium:false,grade:'avanzado',genre:'clásica',fixedHand:'both',notes:seq('+Do3:e Mi:e Sol:e Do5:e +Do3:e Re:e La:e Fa:e +Si3:e Re:e Sol:e Fa:e +Do3:e Mi:e Sol:e Do5:e +Do3:e Mi:e La:e Do5:h')},
+    {id:'musette',title:'Musette',emoji:'🪗',desc:'Dominio público · Medio · pieza clásica simplificada',premium:false,grade:'medio',genre:'clásica',fixedHand:'both',notes:seq('+Do3:h Do:q Mi:q Sol:q Do5:q +Do3:h Si:q Do:q Re:q Mi:q +Sol3:h Re:q Do:q Si:q La:q +Do3:w Sol:h')},
+    {id:'gymnopedie',title:'Gymnopédie n.º 1',emoji:'🌙',desc:'Dominio público · Avanzado · pieza clásica simplificada',premium:false,grade:'avanzado',genre:'clásica',meter:3,fixedHand:'both',notes:seq('+Fa3:h Mi5:q Sol5:q Fa5:q Mi5:q +Do3:q Si:q La:q +Fa3:q Si:q Do5:q Sol:h')},
+    {id:'cuna',title:'Canción de cuna',emoji:'💤',desc:'Dominio público · Medio · pieza clásica simplificada',premium:false,grade:'medio',genre:'clásica',meter:3,notes:seq('Mi:q Sol:q Sol:q Mi:q Sol:q Sol:q Mi:q Sol:q Do5:q Si:q La:q Sol:q Fa:q La:q La:q Sol:q Mi:q Do:h')}
   ];
 
   function ledger(y, x1, x2, top, bottom){
@@ -811,6 +876,35 @@
     return `<svg class="music-staff-svg" viewBox="0 0 360 130" role="img" aria-label="Partitura en clave de sol">${staffLines(24,336,0)}<text x="34" y="88" font-size="60" font-family="Georgia,serif" fill="#50758c">𝄞</text>${glyph(event,186,0,'#1686d9')}</svg>`;
   }
 
+  const BACKING_ROOTS=['Do3','Fa3','Sol3','Do3'];
+  const BACKING_CHORDS=[['Do','Mi','Sol'],['Fa','La','Do5'],['Sol','Si','Re5'],['Do','Mi','Sol']];
+  function backingEvents(song, beat){
+    const meter=Math.min(6, Math.max(2, Math.round(Number(song&&song.meter)||4)));
+    const whole=Number.isFinite(Number(beat))?Number(beat):0;
+    const beatInt=Math.floor(whole);
+    const isWholeBeat=Math.abs(whole-beatInt)<1e-9;
+    const pos=((beatInt % meter)+meter)%meter;
+    const bar=Math.abs(Math.floor(beatInt/meter))%4;
+    const classical=songGenre(song)==='clásica'||songGenre(song)==='original';
+    const events=[];
+    if(isWholeBeat){
+      if(pos===0) events.push({kind:'bass', notes:[BACKING_ROOTS[bar]]});
+      if(pos===0||pos===Math.floor(meter/2)) events.push({kind:'chord', notes:BACKING_CHORDS[bar].slice()});
+      if(!classical){
+        if(pos===0) events.push({kind:'kick'});
+        if(pos===Math.floor(meter/2)) events.push({kind:'snare'});
+        if(pos!==0) events.push({kind:'hat'});
+      }
+    }
+    return events;
+  }
+  function duetNotes(step, focus){
+    if(!step||step.rest) return [];
+    if(focus==='left') return (step.right||[]).slice();
+    if(focus==='right') return (step.left||[]).slice();
+    return [];
+  }
+
   function validateCatalog(){
     const errors = [];
     const ids = new Set();
@@ -831,7 +925,7 @@
     NOTES:FREQ, LETTER, TREBLE_Y, BASS_Y, BEATS, LINES, LESSONS, SONGS, CHEST_RANGES,
     solfege, isBass, beats, effectiveBpm, bumpTempo, focusedPitches, normalizeEvent, normalizeScore, stepPitches, leadPitch, stepHand,
     planSlices, suggestLevel, reviewDue, scheduleReview, addDays, GOAL_SONGS, upcomingWindow,
-    songGenre, songHand, filterSongs, parseMidi, parseMusicXml, practiceMinutes,
+    songGenre, songHand, filterSongs, parseMidi, parseMusicXml, practiceMinutes, backingEvents, duetNotes,
     earHighLow, earInterval, earChord, echoPattern, sightPhrase,
     judgeTiming, prevDate, chestTier, rollChestReward, claimDecision, sanitizeProgress,
     drawCurrent, glyph, validateCatalog
