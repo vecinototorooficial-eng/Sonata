@@ -863,17 +863,64 @@
       ${scoreTimeline()}
       <p class="lesson-help">${activity.type==='warmup'?'Recorre Do, Re, Mi, Fa y Sol para soltar los dedos.':activity.type==='review'?'Estas notas fallaron antes. Tócalas otra vez para espaciar el repaso.':activity.type==='lesson'?clean(getLesson(activity.id).tip):(getSong(activity.id)&&getSong(activity.id).keyboard==='birthday'?'Cumpleaños feliz: toca las letras G, A, B, C, D, E y F en orden.':'Sigue las notas de la canción, una por una.')}</p>
     </section>
-    <div class="lesson-controls"><button class="btn secondary" id="hearTarget">🔊 ESCUCHAR NOTA</button><button class="btn secondary" id="demoSequence">▶ ESCUCHAR FRAGMENTO</button>${activity.type==='song'?`<button class="btn ghost" id="togglePerform" aria-pressed="${activity.perform?'true':'false'}">${activity.perform?'PRÁCTICA':'ACTUACIÓN'}</button>`:''}<button class="btn ghost" id="toggleFall" aria-pressed="${noteView()==='fall'?'true':'false'}">${noteView()==='fall'?'PENTAGRAMA':'NOTAS QUE CAEN'}</button><button class="btn ghost" id="toggleLoop" aria-pressed="${activity.loopEnabled}">⟳ ${activity.loopEnabled?'QUITAR BUCLE':'REPETIR 4 NOTAS'}</button>${micStream?'<button class="btn ghost" id="enableMic" disabled>🎤 ESCUCHANDO</button>':'<button class="btn ghost" data-mic-ask id="enableMic">🎤 ACTIVAR MICRÓFONO</button>'}<button class="btn ghost" data-nav="diagnose">DIAGNÓSTICO</button><button class="btn ghost" data-nav="calibrate">PROBAR DO</button><button class="btn ghost" id="enableMidi">🎹 MIDI</button></div>
+    <div class="lesson-controls"><button class="btn secondary" id="hearTarget">🔊 ESCUCHAR NOTA</button><button class="btn secondary" id="demoSequence">▶ ESCUCHAR FRAGMENTO</button>${activity.type==='song'?`<button class="btn ghost" id="togglePerform" aria-pressed="${activity.perform?'true':'false'}">${activity.perform?'PRÁCTICA':'ACTUACIÓN'}</button><button class="btn ghost" id="toggleRecord" aria-pressed="${activity.recording?'true':'false'}">${activity.recording?'DETENER TOMA':'GRABAR TOMA'}</button>`:''}<button class="btn ghost" id="toggleFall" aria-pressed="${noteView()==='fall'?'true':'false'}">${noteView()==='fall'?'PENTAGRAMA':'NOTAS QUE CAEN'}</button><button class="btn ghost" id="toggleLoop" aria-pressed="${activity.loopEnabled}">⟳ ${activity.loopEnabled?'QUITAR BUCLE':'REPETIR 4 NOTAS'}</button>${micStream?'<button class="btn ghost" id="enableMic" disabled>🎤 ESCUCHANDO</button>':'<button class="btn ghost" data-mic-ask id="enableMic">🎤 ACTIVAR MICRÓFONO</button>'}<button class="btn ghost" data-nav="diagnose">DIAGNÓSTICO</button><button class="btn ghost" data-nav="calibrate">PROBAR DO</button><button class="btn ghost" id="enableMidi">🎹 MIDI</button></div>
     <div class="source-status" id="sourceStatus">Teclado del ordenador: C D E F G A B. Si la nota esperada es aguda, esa letra la toca. Mayús+letra fuerza la octava 5 y 8 es Do agudo. La pantalla, el micrófono y MIDI también valen.</div>
     ${activity.chooseHand?handChooser():''}${activity.placeHands?placeHandsStep():''}`;
   }
   function progressBarActivity(percent){return `<div class="lesson-progress" aria-label="Progreso del ejercicio"><span id="activityBar" style="width:${percent}%"></span></div>`}
+  let takeTimers=[];
+  function clearTakePlayback(){takeTimers.forEach(id=>clearTimeout(id));takeTimers=[];}
+  function rememberTake(note, ok){
+    if(!activity||activity.type!=='song'||!activity.recording) return;
+    const notes=Array.isArray(note)?note:[note];
+    const validNotes=notes.filter(n=>n in NOTES);
+    if(!validNotes.length) return;
+    if(!activity.recordStarted) activity.recordStarted=performance.now();
+    activity.recordEvents=activity.recordEvents||[];
+    if(activity.recordEvents.length>=180) return;
+    const t=Math.round(performance.now()-activity.recordStarted);
+    validNotes.forEach(n=>{
+      if(activity.recordEvents.length>=180) return;
+      activity.recordEvents.push({note:n, t, ok:!!ok});
+    });
+  }
+  function saveTake(){
+    if(!activity||activity.type!=='song') return null;
+    const events=(activity.recordEvents||[]).slice();
+    activity.recording=false;
+    activity.recordEvents=[];
+    activity.recordStarted=0;
+    if(!events.length) return null;
+    if(!state.takes||typeof state.takes!=='object') state.takes={};
+    const take={id:'t'+Date.now().toString(36), at:new Date().toISOString(), bpm:state.bpm, hand:activity.handFocus||'both', events};
+    state.takes[activity.id]=(state.takes[activity.id]||[]).concat(take).slice(-5);
+    save();
+    return take;
+  }
+  function playSavedTake(id){
+    if(!activity) return;
+    const take=((state.takes&&state.takes[activity.id])||[]).find(item=>item.id===id);
+    if(!take) return;
+    clearTakePlayback();
+    take.events.forEach(ev=>{takeTimers.push(setTimeout(()=>playTone(ev.note, 120), ev.t));});
+  }
+  function takesPanel(songId){
+    const list=(state.takes&&state.takes[songId])||[];
+    if(!list.length) return '<section class="plan-card"><h2>Tomas guardadas</h2><p>No hay tomas todavía.</p></section>';
+    const cards=[...list].reverse().map(take=>{
+      const overlay=Music.takeOverlay(activity.notes, take.events, take.hand||'both');
+      const ref=overlay.rows.map(row=>`<span class="take-dot">${row.ref?clean(noteName(row.ref)):'—'}</span>`).join('');
+      const got=overlay.rows.map(row=>`<span class="take-dot ${row.match?'is-on':row.played?'is-off':''}">${row.played?clean(noteName(row.played)):'—'}</span>`).join('');
+      return `<article class="take-card"><p><button class="btn secondary" data-play-take="${take.id}">ESCUCHAR TOMA</button> <span>${overlay.matched} de ${overlay.expected}</span></p><p>La partitura</p><div class="take-row" aria-label="Comparación con la partitura">${ref}</div><p>Tu toma</p><div class="take-row">${got}</div></article>`;
+    }).join('');
+    return `<section class="plan-card"><h2>Tomas guardadas</h2><p>Verde coincide con la partitura. Rojo es otra nota.</p>${cards}</section>`;
+  }
   function resultPage(){if(!activity)return home();const count=activity.correct,accuracy=Math.round(activity.correct/Math.max(1,activity.attempts)*100);const stars=accuracy>=95?3:accuracy>=75?2:1;const isLesson=activity.type==='lesson',data=isLesson?getLesson(activity.id):getSong(activity.id);
     const rhythm=activity.timed?Math.round(activity.onTime/activity.timed*100):null;
     const misses=Array.isArray(activity.missLog)?activity.missLog.length:0;
     const nextNav=activity.type==='review'||activity.type==='warmup'?'home':isLesson?'path':'songs';
     const doneTitle=activity.type==='review'?'¡Repaso completado!':activity.type==='warmup'?'¡Calentamiento listo!':activity.type==='mistakes'?'¡Fallos repasados!':isLesson?'¡Lección completada!':'¡Canción completada!';
-    return `<div class="result"><div class="result-burst">🎉</div><h1>${doneTitle}</h1>${misses?`<p>${misses} notas se quedaron fuera.</p>`:'<p>¡Has llegado hasta la última nota!</p>'}<div class="stars" aria-label="${stars} ${stars===1?'estrella':'estrellas'}">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><div class="result-stats"><div><strong>${accuracy}%</strong><small>Precisión</small></div><div><strong>${rhythm==null?'Sin ritmo':rhythm+'%'}</strong><small>Ritmo</small></div><div><strong>${count}</strong><small>Notas correctas</small></div><div><strong>+${activity.awardedXP||0}</strong><small>XP nuevos</small></div></div><p>${activity.awardedCoins?`<span class="coin-price">${coinIcon(16)}<span>+${activity.awardedCoins} monedas por practicar hoy.</span></span> `:''}<span>${activity.newChest?'🎁 ¡Has desbloqueado un cofre! Ve a Recompensas para abrirlo.':'Mejora tus estrellas repitiendo la actividad.'}</span></p><div class="actions">${misses?`<button class="btn secondary" id="replayMistakes">REPETIR FALLOS</button>`:''}<button class="btn secondary" id="retryActivity">REPETIR</button><button class="btn secondary" id="shareResult">COMPARTIR RESULTADO</button><button class="btn" data-nav="${nextNav}">CONTINUAR →</button>${activity.newChest?'<button class="btn gold" data-nav="rewards">VER COFRES</button>':''}</div></div>`}
+    return `<div class="result"><div class="result-burst">🎉</div><h1>${doneTitle}</h1>${misses?`<p>${misses} notas se quedaron fuera.</p>`:'<p>¡Has llegado hasta la última nota!</p>'}<div class="stars" aria-label="${stars} ${stars===1?'estrella':'estrellas'}">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><div class="result-stats"><div><strong>${accuracy}%</strong><small>Precisión</small></div><div><strong>${rhythm==null?'Sin ritmo':rhythm+'%'}</strong><small>Ritmo</small></div><div><strong>${count}</strong><small>Notas correctas</small></div><div><strong>+${activity.awardedXP||0}</strong><small>XP nuevos</small></div></div><p>${activity.awardedCoins?`<span class="coin-price">${coinIcon(16)}<span>+${activity.awardedCoins} monedas por practicar hoy.</span></span> `:''}<span>${activity.newChest?'🎁 ¡Has desbloqueado un cofre! Ve a Recompensas para abrirlo.':'Mejora tus estrellas repitiendo la actividad.'}</span></p><div class="actions">${misses?`<button class="btn secondary" id="replayMistakes">REPETIR FALLOS</button>`:''}<button class="btn secondary" id="retryActivity">REPETIR</button><button class="btn secondary" id="shareResult">COMPARTIR RESULTADO</button><button class="btn" data-nav="${nextNav}">CONTINUAR →</button>${activity.newChest?'<button class="btn gold" data-nav="rewards">VER COFRES</button>':''}</div>${activity.type==='song'?takesPanel(activity.id):''}</div>`}
   const DIAG_NOTES=['Do','Mi','Sol'];
   let diagStep=0, diagRows=[], diagNoise=[], diagPeak=0;
   function diagnosePage(){
@@ -1103,6 +1150,7 @@
     if(banner) banner.hidden=navigator.onLine!==false;
   }
   function navigate(next){
+    clearTakePlayback();
     if(next!=='placement') stopPlacePulse();
     if(next!=='play'&&next!=='result'&&next!=='calibrate'&&next!=='diagnose'&&next!=='musicianship')stopInputs();
     route=next;
@@ -1478,8 +1526,15 @@
     return Music.judgeTiming(delta);
   }
   function acceptStep(note){
-    const timing=gradeTiming();
     const done=activity.notes[activity.index];
+    const focus=activity.handFocus||'both';
+    if(activity.collected&&activity.collected.length>1&&done){
+      const expected=Music.focusedPitches(done, focus);
+      const chordNotes=expected.filter(n=>activity.collected.includes(n));
+      if(chordNotes.length>1) rememberTake(chordNotes, true);
+      else rememberTake(note, true);
+    }else rememberTake(note, true);
+    const timing=gradeTiming();
     if(activity.missLog) activity.missLog=activity.missLog.filter(i=>i!==activity.index);
     activity.stepMissed=false;
     activity.correct++;
@@ -1514,6 +1569,7 @@
     return step?Music.focusedPitches(step, activity.handFocus||'both'):[];
   }
   function wrongNote(note,expected){
+    rememberTake(note, false);
     if(activity.perform&&activity.stepMissed){
       showFeedback('wrong',`✕ Has tocado ${LETTER[note]} (${Music.solfege(note)}). Busca ${LETTER[expected]} (${Music.solfege(expected)}).`,note);
       return;
@@ -1801,6 +1857,7 @@
     state.sessionHistory.push({date:today,accuracy,rhythm:rhythm==null?null:rhythm,id:activity.id});
     state.sessionHistory=state.sessionHistory.slice(-30);
     endPracticeClock();
+    if(activity.recording||(activity.recordEvents&&activity.recordEvents.length)) saveTake();
     save();stopInputs();navigate('result');
   }
   function buyOrEquipSkin(id){
@@ -2079,9 +2136,18 @@
       return;
     }
     const note=e.target.closest('[data-note]');if(note){if(route==='musicianship') musicianshipNote(note.dataset.note); else handleNote(note.dataset.note);return}
-    if(e.target.closest('#leaveLesson')){navigate(activity?.type==='song'||activity?.type==='mistakes'?'songs':activity?.type==='warmup'||activity?.type==='review'?'home':'path');return}
+    if(e.target.closest('#leaveLesson')){if(activity?.recording)saveTake();navigate(activity?.type==='song'||activity?.type==='mistakes'?'songs':activity?.type==='warmup'||activity?.type==='review'?'home':'path');return}
     if(e.target.closest('#toggleFall')){toggleFallView();return}
     if(e.target.closest('#togglePerform')){togglePerform();return}
+    if(e.target.closest('#toggleRecord')){
+      if(!activity||activity.type!=='song')return;
+      if(activity.recording){const saved=saveTake();toast(saved?'La toma se guardó en este dispositivo.':'No hay tomas todavía.');}
+      else{activity.recording=true;activity.recordEvents=[];activity.recordStarted=performance.now();}
+      const recordButton=document.getElementById('toggleRecord');
+      if(recordButton){recordButton.textContent=activity.recording?'DETENER TOMA':'GRABAR TOMA';recordButton.setAttribute('aria-pressed',activity.recording?'true':'false');}
+      return;
+    }
+    const replay=e.target.closest('[data-play-take]');if(replay){playSavedTake(replay.dataset.playTake);return}
     if(e.target.closest('#replayMistakes')){replayMistakes();return}
     if(e.target.closest('#claimDailyChest')){claimDailyChest();return}
     const span=e.target.closest('[data-stats-span]');if(span){statsSpan=Number(span.dataset.statsSpan)||7;navigate('profile');return}
@@ -2239,7 +2305,7 @@
     window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(err=>console.warn('SW:',err)));
   }
   function needsMigration(){
-    try{const saved=JSON.parse(localStorage.getItem(STORE_KEY)||'null');return !!saved&&(saved.bpm==null||saved.waitMode==null||saved.tempoScale==null||saved.learnGoal==null||saved.reviewLog==null||saved.songViews==null||saved.userSongs==null||saved.favourites==null||saved.recentSongs==null||saved.reminders==null||saved.musicianship==null||saved.backing==null||saved.duet==null||saved.roster==null||saved.noteNames==null);}catch{return false}
+    try{const saved=JSON.parse(localStorage.getItem(STORE_KEY)||'null');return !!saved&&(saved.bpm==null||saved.waitMode==null||saved.tempoScale==null||saved.learnGoal==null||saved.reviewLog==null||saved.songViews==null||saved.userSongs==null||saved.favourites==null||saved.recentSongs==null||saved.reminders==null||saved.musicianship==null||saved.backing==null||saved.duet==null||saved.roster==null||saved.noteNames==null||saved.takes==null);}catch{return false}
   }
   if(storedSkinsNeedCleanup()||needsMigration())save();
   document.querySelector('.bottom-nav')?.addEventListener('keydown',event=>{

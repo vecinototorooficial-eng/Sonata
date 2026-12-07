@@ -53,7 +53,17 @@
       "Biblioteca de canciones de Sonata": "Biblioteca de canções da Sonata",
       "Práctica": "Prática",
       "La aplicación": "A aplicação",
-      "Páginas de información": "Páginas de informação"
+      "Páginas de información": "Páginas de informação",
+      "GRABAR TOMA": "GRAVAR TOMADA",
+      "DETENER TOMA": "PARAR TOMADA",
+      "ESCUCHAR TOMA": "OUVIR TOMADA",
+      "Tomas guardadas": "Tomadas guardadas",
+      "No hay tomas todavía.": "Ainda não há tomadas.",
+      "La toma se guardó en este dispositivo.": "A tomada ficou guardada neste dispositivo.",
+      "La partitura": "A partitura",
+      "Tu toma": "A sua tomada",
+      "Verde coincide con la partitura. Rojo es otra nota.": "Verde coincide com a partitura. Vermelho é outra nota.",
+      "Comparación con la partitura": "Comparação com a partitura"
     },
     fr: {
       "Acerca de Sonata": "À propos de Sonata",
@@ -106,7 +116,17 @@
       "Biblioteca de canciones de Sonata": "Bibliothèque de morceaux de Sonata",
       "Práctica": "Pratique",
       "La aplicación": "L’application",
-      "Páginas de información": "Pages d’information"
+      "Páginas de información": "Pages d’information",
+      "GRABAR TOMA": "ENREGISTRER",
+      "DETENER TOMA": "ARRÊTER",
+      "ESCUCHAR TOMA": "ÉCOUTER",
+      "Tomas guardadas": "Prises enregistrées",
+      "No hay tomas todavía.": "Aucune prise pour le moment.",
+      "La toma se guardó en este dispositivo.": "La prise a été enregistrée sur cet appareil.",
+      "La partitura": "La partition",
+      "Tu toma": "Votre prise",
+      "Verde coincide con la partitura. Rojo es otra nota.": "Le vert correspond à la partition. Le rouge est une autre note.",
+      "Comparación con la partitura": "Comparaison avec la partition"
     },
     it: {
       "Acerca de Sonata": "Informazioni su Sonata",
@@ -159,7 +179,17 @@
       "Biblioteca de canciones de Sonata": "Libreria dei brani di Sonata",
       "Práctica": "Esercizio",
       "La aplicación": "L’app",
-      "Páginas de información": "Pagine di informazione"
+      "Páginas de información": "Pagine di informazione",
+      "GRABAR TOMA": "REGISTRA",
+      "DETENER TOMA": "FERMA",
+      "ESCUCHAR TOMA": "ASCOLTA",
+      "Tomas guardadas": "Riprese salvate",
+      "No hay tomas todavía.": "Non ci sono ancora riprese.",
+      "La toma se guardó en este dispositivo.": "La ripresa è stata salvata su questo dispositivo.",
+      "La partitura": "Lo spartito",
+      "Tu toma": "La tua ripresa",
+      "Verde coincide con la partitura. Rojo es otra nota.": "Il verde corrisponde allo spartito. Il rosso è un’altra nota.",
+      "Comparación con la partitura": "Confronto con lo spartito"
     },
     de: {
       "Acerca de Sonata": "Über Sonata",
@@ -212,7 +242,17 @@
       "Biblioteca de canciones de Sonata": "Liedersammlung von Sonata",
       "Práctica": "Übung",
       "La aplicación": "Die App",
-      "Páginas de información": "Infoseiten"
+      "Páginas de información": "Infoseiten",
+      "GRABAR TOMA": "AUFNEHMEN",
+      "DETENER TOMA": "STOPP",
+      "ESCUCHAR TOMA": "ANHÖREN",
+      "Tomas guardadas": "Gespeicherte Aufnahmen",
+      "No hay tomas todavía.": "Noch keine Aufnahmen.",
+      "La toma se guardó en este dispositivo.": "Die Aufnahme wurde auf diesem Gerät gespeichert.",
+      "La partitura": "Die Noten",
+      "Tu toma": "Deine Aufnahme",
+      "Verde coincide con la partitura. Rojo es otra nota.": "Grün entspricht den Noten. Rot ist eine andere Note.",
+      "Comparación con la partitura": "Vergleich mit den Noten"
     }
   };
   const packs = window.SONATA_PACKS || {};

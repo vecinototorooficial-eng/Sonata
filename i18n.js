@@ -873,7 +873,17 @@
   "Páginas de información": "Information pages",
   "Pantalla de inicio de Sonata": "Sonata home screen",
   "Práctica de una canción en Sonata": "Practicing a song in Sonata",
-  "Biblioteca de canciones de Sonata": "Sonata song library"
+  "Biblioteca de canciones de Sonata": "Sonata song library",
+  "GRABAR TOMA": "RECORD TAKE",
+  "DETENER TOMA": "STOP TAKE",
+  "ESCUCHAR TOMA": "PLAY TAKE",
+  "Tomas guardadas": "Saved takes",
+  "No hay tomas todavía.": "No takes yet.",
+  "La toma se guardó en este dispositivo.": "The take was saved on this device.",
+  "La partitura": "The score",
+  "Tu toma": "Your take",
+  "Verde coincide con la partitura. Rojo es otra nota.": "Green matches the score. Red is a different note.",
+  "Comparación con la partitura": "Comparison with the score"
 };
   const regexes = [
     [new RegExp("^¡Hola de nuevo! 👋$"),"Welcome back! 👋"],
