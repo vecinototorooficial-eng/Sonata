@@ -304,7 +304,7 @@
   }
   function startScaleWarmup(){
     stopInputs();
-    activity={type:'warmup',id:'scale',title:'Escala de Do',notes:Music.normalizeScore(['Do','Re','Mi','Fa','Sol']),index:0,correct:0,mistakes:0,attempts:0,source:'pantalla',finished:false,hand:'right',handFocus:'both',chooseHand:false,placeHands:false,waiting:false,loopStart:-1,loopEnd:-1,loopEnabled:false,loopClean:0,passMistakes:0,meter:4,pickup:0,fixedHand:'right',collected:[],expectedBeat:0,onTime:0,timed:0,origin:null,counting:false,perform:false,missLog:[],stepMissed:false,beatAnchor:null};
+    activity={type:'warmup',id:'scale',title:'Escala de Do',notes:Music.normalizeScore(['Do','Re','Mi','Fa','Sol']),index:0,correct:0,mistakes:0,attempts:0,source:'pantalla',finished:false,hand:'right',handFocus:'both',chooseHand:false,placeHands:false,waiting:false,loopStart:-1,loopEnd:-1,loopEnabled:false,loopClean:0,passMistakes:0,meter:4,pickup:0,fixedHand:'right',collected:[],expectedBeat:0,onTime:0,timed:0,origin:null,counting:false,perform:false,missLog:[],stepMissed:false,beatShift:0};
     navigate('play');
   }
   function startReview(){
@@ -313,7 +313,7 @@
     const pool=(due.length?due:missed).filter(note=>NOTES[note]).slice(0,4);
     const notes=(pool.length?pool:['Do','Re','Mi','Sol']).flatMap(note=>[note,note]);
     stopInputs();
-    activity={type:'review',id:'review',title:'Repaso espaciado',notes:Music.normalizeScore(notes),index:0,correct:0,mistakes:0,attempts:0,source:'pantalla',finished:false,hand:'right',handFocus:'both',chooseHand:false,placeHands:false,waiting:false,loopStart:-1,loopEnd:-1,loopEnabled:false,loopClean:0,passMistakes:0,meter:4,pickup:0,fixedHand:'',collected:[],expectedBeat:0,onTime:0,timed:0,origin:null,counting:false,perform:false,missLog:[],stepMissed:false,beatAnchor:null};
+    activity={type:'review',id:'review',title:'Repaso espaciado',notes:Music.normalizeScore(notes),index:0,correct:0,mistakes:0,attempts:0,source:'pantalla',finished:false,hand:'right',handFocus:'both',chooseHand:false,placeHands:false,waiting:false,loopStart:-1,loopEnd:-1,loopEnabled:false,loopClean:0,passMistakes:0,meter:4,pickup:0,fixedHand:'',collected:[],expectedBeat:0,onTime:0,timed:0,origin:null,counting:false,perform:false,missLog:[],stepMissed:false,beatShift:0};
     navigate('play');
   }
   function home(){
@@ -453,7 +453,7 @@
     }else if(songLocked(data)){navigate('premium');return}
     stopInputs();
     const fixed=data.fixedHand||'';
-    activity={type,id,title:data.title,notes:Music.normalizeScore(data.notes),index:0,correct:0,mistakes:0,attempts:0,source:'pantalla',finished:false,hand:fixed==='both'?'both':(fixed||'right'),handFocus:'both',chooseHand:!fixed,placeHands:!!fixed,waiting:false,loopStart:-1,loopEnd:-1,loopEnabled:false,loopClean:0,passMistakes:0,meter:data.meter||4,pickup:data.pickup||0,fixedHand:fixed,collected:[],expectedBeat:-(data.pickup||0),onTime:0,timed:0,origin:null,counting:false,perform:false,missLog:[],stepMissed:false,beatAnchor:null};
+    activity={type,id,title:data.title,notes:Music.normalizeScore(data.notes),index:0,correct:0,mistakes:0,attempts:0,source:'pantalla',finished:false,hand:fixed==='both'?'both':(fixed||'right'),handFocus:'both',chooseHand:!fixed,placeHands:!!fixed,waiting:false,loopStart:-1,loopEnd:-1,loopEnabled:false,loopClean:0,passMistakes:0,meter:data.meter||4,pickup:data.pickup||0,fixedHand:fixed,collected:[],expectedBeat:-(data.pickup||0),onTime:0,timed:0,origin:null,counting:false,perform:false,missLog:[],stepMissed:false,beatShift:0};
     navigate('play');
   }
   // Guía ilustrativa para principiantes; no sustituye la digitación de una partitura revisada.
@@ -784,18 +784,11 @@
     if(noteView()==='fall') return `<div class="fall-board" id="fallBoard" aria-label="Notas que caen"><div class="fall-hit"></div><div class="fall-lanes" id="fallNotes"></div></div>`;
     return `<div class="staff ${pieceIsGrand()?'grand':''}" id="staffDrawing">${staffDrawing(current)}</div>`;
   }
+  function timelineBeat(){return activity.expectedBeat+(activity.beatShift||0);}
   function fallNowBeat(){
     if(!activity) return 0;
-    if(!inTime()||activity.origin==null||activity.beatAnchor==null) return activity.expectedBeat;
-    return activity.expectedBeat+((performance.now()-activity.origin)/beatMs()-activity.beatAnchor);
-  }
-  function stampBeatAnchor(useExpected){
-    if(!activity) return;
-    if(activity.origin==null){activity.beatAnchor=null;return;}
-    const absBeat=(performance.now()-activity.origin)/beatMs();
-    // When advancing notes we want the "now" beat to stay continuous even if expectedBeat
-    // jumps to the next onset immediately after a hit.
-    activity.beatAnchor=useExpected?activity.expectedBeat:absBeat;
+    if(!inTime()||activity.origin==null) return activity.expectedBeat;
+    return (performance.now()-activity.origin)/beatMs()-(activity.beatShift||0);
   }
   function placeFalling(){
     const now=fallNowBeat();
@@ -869,7 +862,7 @@
     activity.finished=false;
     activity.expectedBeat=-(activity.pickup||0);
     activity.origin=null;
-    activity.beatAnchor=null;
+    activity.beatShift=0;
   }
   function togglePerform(){
     if(!activity||activity.type!=='song') return;
@@ -877,14 +870,20 @@
     resetRun();
     navigate('play');
   }
+  function beginMistakeRun(notes){
+    if(!activity||!notes.length) return;
+    const id=activity.id, title=activity.title.replace(/^Fallos de /,''), meter=activity.meter||4;
+    stopInputs();
+    activity={type:'mistakes',id,title:`Fallos de ${title}`,notes,index:0,correct:0,mistakes:0,attempts:0,source:'pantalla',finished:false,hand:'right',handFocus:'both',chooseHand:false,placeHands:false,waiting:false,loopStart:-1,loopEnd:-1,loopEnabled:false,loopClean:0,passMistakes:0,meter,pickup:0,fixedHand:'',collected:[],expectedBeat:0,onTime:0,timed:0,origin:null,counting:false,perform:false,missLog:[],stepMissed:false,beatShift:0};
+    navigate('play');
+  }
   function replayMistakes(){
     if(!activity) return;
-    const notes=(activity.missLog||[]).map(i=>activity.notes[i]).filter(Boolean);
-    if(!notes.length) return;
-    const id=activity.id, title=activity.title.replace(/^Fallos de /,''), meter=activity.meter||4, pickup=activity.pickup||0;
-    stopInputs();
-    activity={type:'mistakes',id,title:`Fallos de ${title}`,notes,index:0,correct:0,mistakes:0,attempts:0,source:'pantalla',finished:false,hand:'right',handFocus:'both',chooseHand:false,placeHands:false,waiting:false,loopStart:-1,loopEnd:-1,loopEnabled:false,loopClean:0,passMistakes:0,meter,pickup:0,fixedHand:'',collected:[],expectedBeat:0,onTime:0,timed:0,origin:null,counting:false,perform:false,missLog:[],stepMissed:false,beatAnchor:null};
-    navigate('play');
+    beginMistakeRun((activity.missLog||[]).map(i=>activity.notes[i]).filter(Boolean));
+  }
+  function retryMistakes(){
+    if(!activity) return;
+    beginMistakeRun(activity.notes.slice());
   }
   function armPerform(){
     clearTimeout(performTimer);
@@ -894,7 +893,7 @@
     const due=()=>{
       if(!activity?.perform||activity.notes[activity.index]!==step||activity.waiting) return;
       if(activity.origin==null){performTimer=setTimeout(due, 40);return;}
-      const end=activity.origin+(activity.expectedBeat+Music.beats(step.dur))*beatMs();
+      const end=activity.origin+(timelineBeat()+Music.beats(step.dur))*beatMs();
       performTimer=setTimeout(()=>resolvePerform(step), Math.max(30, end-performance.now()));
     };
     due();
@@ -905,13 +904,13 @@
       activity.stepMissed=true;
       activity.attempts++;
       activity.mistakes++;
-      activity.timed++;
       if(activity.loopEnabled) activity.passMistakes=(activity.passMistakes||0)+1;
       activity.missLog.push(activity.index);
       const pitches=Music.focusedPitches(step, activity.handFocus||'both');
       (pitches.length?pitches:[Music.leadPitch(step)]).filter(Boolean).forEach(rememberMiss);
       showFeedback('wrong','Se pasó la nota.','');
     }
+    activity.timed++;
     activity.expectedBeat+=Music.beats(step.dur);
     activity.index++;
     activity.collected=[];
@@ -952,14 +951,10 @@
         const loopBeats=activity.notes.slice(activity.loopStart,activity.loopEnd).reduce((sum,step)=>sum+Music.beats(step.dur),0);
         activity.index=activity.loopStart;
         activity.expectedBeat-=loopBeats;
-        if(activity.origin!=null){
-          // Re-anchor so the performance deadline stays in the future after rewinding a loop.
-          activity.origin=performance.now()-activity.expectedBeat*beatMs();
-        }
+        activity.beatShift=(activity.beatShift||0)+loopBeats;
       }
     }
     skipOtherHand();
-    stampBeatAnchor(true);
     const next=activity.notes[activity.index];
     const target=document.getElementById('targetNote');
     if(target) target.textContent=stepLabel(next);
@@ -985,20 +980,16 @@
   function beatMs(){return 60000/Music.effectiveBpm(state.bpm, state.tempoScale);}
   function gradeTiming(){
     if((state.waitMode&&!activity.perform)||state.rhythmOff||!activity.origin) return '';
-    const delta=(performance.now()-activity.origin)/beatMs()-activity.expectedBeat;
+    const delta=(performance.now()-activity.origin)/beatMs()-timelineBeat();
     return Music.judgeTiming(delta);
   }
   function acceptStep(note){
     const timing=gradeTiming();
     const done=activity.notes[activity.index];
-    const wasStepMissed=activity.perform&&activity.stepMissed;
     if(activity.missLog) activity.missLog=activity.missLog.filter(i=>i!==activity.index);
     activity.stepMissed=false;
     activity.correct++;
-    if(timing){
-      if(!wasStepMissed) activity.timed++;
-      if(timing==='on') activity.onTime++;
-    }
+    if(timing){activity.timed++;if(timing==='on')activity.onTime++;}
     activity.expectedBeat+=Music.beats(done.dur);
     activity.index++;
     activity.collected=[];
@@ -1036,7 +1027,7 @@
     activity.attempts++;
     activity.mistakes++;
     if(activity.loopEnabled) activity.passMistakes=(activity.passMistakes||0)+1;
-    if(activity.perform){activity.stepMissed=true;activity.missLog.push(activity.index);activity.timed++;}
+    if(activity.perform){activity.stepMissed=true;activity.missLog.push(activity.index);}
     rememberMiss(expected);
     showFeedback('wrong',`✕ Has tocado ${LETTER[note]} (${Music.solfege(note)}). Busca ${LETTER[expected]} (${Music.solfege(expected)}).`,note);
   }
@@ -1045,7 +1036,7 @@
     if(!(note in NOTES))return;
     const step=activity.notes[activity.index];
     if(!step)return;
-    if(activity.counting){showFeedback('wrong','Escucha la cuenta del metrónomo.','');return;}
+    if(!state.rhythmOff&&activity.counting){showFeedback('wrong','Escucha la cuenta del metrónomo.','');return;}
     const pressed=Array.from(document.querySelectorAll('.white-key')).find(el=>el.dataset.note===note);
     pressed?.classList.add('pressed');if(pressed)setTimeout(()=>pressed.classList.remove('pressed'),160);
     if(source==='pantalla')playTone(note);
@@ -1116,7 +1107,7 @@
     const step=activity.notes[activity.index];
     if(!step||!step.rest) return;
     const ms=beatMs();
-    const end=activity.origin+(activity.expectedBeat+Music.beats(step.dur))*ms;
+    const end=activity.origin+(timelineBeat()+Music.beats(step.dur))*ms;
     if(performance.now()+30<end) return;
     activity.expectedBeat+=Music.beats(step.dur);
     activity.index++;
@@ -1156,7 +1147,7 @@
       return;
     }
     const ms=beatMs();
-    const end=activity.origin+(activity.expectedBeat+Music.beats(step.dur))*ms;
+    const end=activity.origin+(timelineBeat()+Music.beats(step.dur))*ms;
     restTimer=setTimeout(maybeAdvanceRest, Math.max(40, end-performance.now()));
   }
   function startMetronome(){
@@ -1168,6 +1159,7 @@
     }
     activity.origin=null;
     activity.counting=true;
+    activity.beatShift=0;
     activity.expectedBeat=-(activity.pickup||0);
     let counted=0;
     const tick=()=>{
@@ -1185,7 +1177,6 @@
             activity.origin=performance.now()+(meter-counted+1)*ms;
             activity.counting=false;
             activity.expectedBeat=-pickup;
-            stampBeatAnchor();
             armPerform();
           }
         }else{
@@ -1195,7 +1186,6 @@
           paintBeat(1, true);
           playClick(true);
           setTimeout(()=>paintBeat(1, false), 90);
-          stampBeatAnchor();
           armPerform();
           maybeAdvanceRest();
         }
@@ -1614,7 +1604,7 @@
       return;
     }
     if(e.target.closest('#dismissPrize')){dismissPrize();return}
-    if(e.target.closest('#retryActivity')&&activity){if(activity.type==='review')startReview();else if(activity.type==='warmup')startScaleWarmup();else if(activity.type==='mistakes')replayMistakes();else startActivity(activity.type,activity.id);return}
+    if(e.target.closest('#retryActivity')&&activity){if(activity.type==='review')startReview();else if(activity.type==='warmup')startScaleWarmup();else if(activity.type==='mistakes')retryMistakes();else startActivity(activity.type,activity.id);return}
     if(e.target.closest('#fakeCheckout')){toast('Todavía no se realizan pagos en el MVP.');return}
     if(e.target.closest('#resetProgress')){const ask='¿Quieres borrar todo el progreso guardado en este dispositivo?';if(confirm(window.SonataI18n?window.SonataI18n.translate(ask):ask)){const keep={micChoice:state.micChoice,centsTolerance:state.centsTolerance,micDebug:state.micDebug,bpm:state.bpm,metroClick:state.metroClick,rhythmOff:state.rhythmOff,dailyGoal:state.dailyGoal,streakFreeze:state.streakFreeze,dailyChestGate:state.dailyChestGate,waitMode:state.waitMode,tempoScale:state.tempoScale,loopGoal:state.loopGoal,loopAutoTempo:state.loopAutoTempo};state=defaultState();Object.assign(state,keep);save();navigate('home');toast('Progreso de prueba borrado.')}return}
   });
