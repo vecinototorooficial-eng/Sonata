@@ -12,5 +12,10 @@ self.addEventListener('fetch',e=>{
   e.respondWith(fetch(req).then(response=>{
     if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(req,copy));}
     return response;
-  }).catch(()=>caches.match(req).then(cached=>cached||caches.match('./index.html'))));
+  }).catch(()=>caches.match(req).then(cached=>{
+    if(cached) return cached;
+    const url=new URL(req.url);
+    if(/\/landing\/$/.test(url.pathname)) return caches.match('./landing/index.html');
+    return caches.match('./index.html');
+  })));
 });

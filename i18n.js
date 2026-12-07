@@ -1066,8 +1066,8 @@
     if(observer)observer.disconnect();
     applyNode(document.getElementById('app'));
     document.documentElement.lang=language;
-    const pageTitle=document.documentElement.dataset.sonataTitle;
-    document.title=pageTitle?`Sonata — ${translate(pageTitle)}`:(TITLES[language]||TITLES.en);
+    const desiredTitle=TITLES[language]||TITLES.en;
+    if(!/(\/privacy\.html|\/terms\.html)$/.test(location.pathname)) document.title=desiredTitle;
     const select=document.getElementById('languageSelect');
     if(select&&select.value!==language) select.value=language;
     if(observer)observer.observe(document.getElementById('app'),{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTRS});
