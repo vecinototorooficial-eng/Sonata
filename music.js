@@ -159,8 +159,308 @@
       learnGoal: ['pop','classical','reading','fun'].includes(source.learnGoal) ? source.learnGoal : '',
       placement: source.placement && typeof source.placement==='object' && ['beginner','reading','rhythm','confident'].includes(source.placement.level) ? {level:source.placement.level, at: dateOk(source.placement.at)?source.placement.at:''} : null,
       reviewLog: sanitizeReview(source.reviewLog),
-      songViews: sanitizeViews(source.songViews)
+      songViews: sanitizeViews(source.songViews),
+      userSongs: sanitizeUserSongs(source.userSongs),
+      favourites: sanitizeIdList(source.favourites, 40),
+      recentSongs: sanitizeIdList(source.recentSongs, 8)
     };
+  }
+  function sanitizeIdList(list, limit){
+    if(!Array.isArray(list)) return [];
+    const out=[];
+    list.forEach(id=>{
+      if(typeof id==='string' && /^[a-z0-9]+$/.test(id) && !out.includes(id)) out.push(id);
+    });
+    return out.slice(0, limit);
+  }
+  function sanitizeUserSongs(list){
+    if(!Array.isArray(list)) return [];
+    const grades=['fácil','medio','avanzado'];
+    const out=[];
+    list.slice(0, 40).forEach(song=>{
+      if(!song || typeof song!=='object' || !/^u[a-z0-9]+$/.test(String(song.id||''))) return;
+      const notes=normalizeScore(song.notes).filter(step=>{
+        if(step.rest) return true;
+        const pitches=stepPitches(step);
+        return pitches.length>0 && pitches.every(name=>FREQ[name]);
+      }).slice(0, 128);
+      if(!notes.length) return;
+      const title=String(song.title||'Mi canción').replace(/[<>]/g,'').trim().slice(0, 80)||'Mi canción';
+      out.push({id:song.id, title, notes, meter:Math.min(6, Math.max(2, Math.round(Number(song.meter)||4))), grade:grades.includes(song.grade)?song.grade:'fácil', genre:'propia', emoji:'📄'});
+    });
+    return out;
+  }
+  const SONG_GENRE={
+    s1:'original', s2:'original', s3:'original', s4:'original',
+    birthday:'tradicional', twinkle:'tradicional', frere:'tradicional', mary:'tradicional', london:'tradicional', macdonald:'tradicional', saints:'tradicional', jingle:'tradicional',
+    ode:'clásica', aura:'clásica', minuet:'clásica', canon:'clásica'
+  };
+  function songGenre(song){
+    if(!song) return 'tradicional';
+    if(song.genre==='propia'||song.genre==='original'||song.genre==='tradicional'||song.genre==='clásica') return song.genre;
+    return SONG_GENRE[song.id]||'tradicional';
+  }
+  function songHand(song){
+    if(!song) return 'right';
+    if(song.fixedHand==='left'||song.fixedHand==='right'||song.fixedHand==='both') return song.fixedHand;
+    let left=false, right=false;
+    normalizeScore(song.notes).forEach(step=>{
+      if(step.left.length) left=true;
+      if(step.right.length) right=true;
+    });
+    if(left&&right) return 'both';
+    if(left) return 'left';
+    return 'right';
+  }
+  function filterSongs(songs, opts){
+    const options=opts||{};
+    const query=String(options.query||'').trim().toLowerCase();
+    const favs=Array.isArray(options.favourites)?options.favourites:[];
+    return (songs||[]).filter(song=>{
+      if(!song) return false;
+      if(query){
+        const hay=(String(song.title||'')+' '+String(song.desc||'')).toLowerCase();
+        if(!hay.includes(query)) return false;
+      }
+      if(options.grade && (song.grade||'fácil')!==options.grade) return false;
+      if(options.genre && songGenre(song)!==options.genre) return false;
+      if(options.hand && songHand(song)!==options.hand) return false;
+      if(options.favOnly && !favs.includes(song.id)) return false;
+      return true;
+    });
+  }
+  const WHITE=[0,2,4,5,7,9,11];
+  const SOLFEGE=['Do','Re','Mi','Fa','Sol','La','Si'];
+  function nameFromMidi(note){
+    const pc=note%12, oct=Math.floor(note/12)-1, idx=WHITE.indexOf(pc);
+    if(idx<0) return '';
+    if(oct===3) return SOLFEGE[idx]+'3';
+    if(oct===4) return SOLFEGE[idx];
+    if(oct===5) return SOLFEGE[idx]+'5';
+    return '';
+  }
+  function quantizeDur(value){
+    const options=[['e',0.5],['q',1],['h',2],['t',3],['w',4]];
+    let best='q', dist=99;
+    options.forEach(pair=>{
+      const gap=Math.abs(pair[1]-value);
+      if(gap<dist){dist=gap; best=pair[0];}
+    });
+    return best;
+  }
+  function fitDown(value){
+    const options=[['w',4],['t',3],['h',2],['q',1],['e',0.5]];
+    const hit=options.find(pair=>pair[1]<=value+0.05);
+    return hit?hit[0]:'';
+  }
+  function stepsFromGroups(groups){
+    const playable=(groups||[]).filter(group=>group&&group.items&&group.items.length).slice().sort((a,b)=>a.beat-b.beat);
+    const notes=[];
+    let written=0;
+    playable.forEach((group,index)=>{
+      const onset=group.beat;
+      const gap=onset-written;
+      if(gap>=0.25){
+        // Fill the whole silence with one-or-more rests so later onsets don't drift.
+        let remaining=gap;
+        while(remaining>=0.25 && notes.length<120){
+          const restDur=fitDown(remaining);
+          if(!restDur) break;
+          notes.push({rest:true, dur:restDur, right:[], left:[]});
+          written+=beats(restDur);
+          const next=onset-written;
+          if(next>=remaining-0.001) break;
+          remaining=next;
+        }
+      }
+      const right=[], left=[];
+      let raw=0.25;
+      group.items.forEach(item=>{
+        raw=Math.max(raw, item.dur||0.25);
+        const bag=item.hand==='left'?left:right;
+        if(!bag.includes(item.name)) bag.push(item.name);
+      });
+      if(!right.length&&!left.length) return;
+      const next=playable[index+1];
+      const untilNext=next?Math.max(0.25, next.beat-onset):raw;
+      const stepDur=fitDown(Math.min(raw, untilNext))||'e';
+      notes.push({right, left, dur:stepDur, rest:false});
+      written=onset+beats(stepDur);
+    });
+    return notes.slice(0, 128);
+  }
+  function readVLQ(bytes, index){
+    let value=0, i=index, guard=0;
+    while(i<bytes.length && guard++<4){
+      const byte=bytes[i++];
+      value=(value<<7)|(byte&0x7f);
+      if((byte&0x80)===0) break;
+    }
+    return {value, i};
+  }
+  function parseMidi(input){
+    const bytes=input instanceof Uint8Array ? input : new Uint8Array(input||[]);
+    if(bytes.length<22) return {ok:false, error:'corto'};
+    if(String.fromCharCode(bytes[0],bytes[1],bytes[2],bytes[3])!=='MThd') return {ok:false, error:'formato'};
+    const format=(bytes[8]<<8)|bytes[9];
+    const tracks=(bytes[10]<<8)|bytes[11];
+    const division=(bytes[12]<<8)|bytes[13];
+    if(format>1 || division<=0 || division>=0x8000) return {ok:false, error:'formato'};
+    let i=14;
+    const events=[];
+    let title='', meter=4;
+    for(let track=0; track<tracks && i+8<=bytes.length; track++){
+      if(String.fromCharCode(bytes[i],bytes[i+1],bytes[i+2],bytes[i+3])!=='MTrk') break;
+      const length=(bytes[i+4]<<24)|(bytes[i+5]<<16)|(bytes[i+6]<<8)|bytes[i+7];
+      i+=8;
+      const end=Math.min(bytes.length, i+length);
+      let tick=0, status=0;
+      const open=new Map();
+      while(i<end){
+        const delta=readVLQ(bytes, i);
+        i=delta.i;
+        tick+=delta.value;
+        if(i>=end) break;
+        let byte=bytes[i];
+        if(byte<0x80){
+          if(!status) break;
+          byte=status;
+        }else{
+          status=byte;
+          i++;
+        }
+        const kind=byte&0xf0;
+        if(kind===0x90 || kind===0x80){
+          const note=bytes[i++], vel=bytes[i++];
+          const key=(byte&0x0f)+':'+note;
+          if(kind===0x90 && vel>0) open.set(key, tick);
+          else if(open.has(key)){
+            events.push({start:open.get(key), dur:Math.max(1, tick-open.get(key)), note});
+            open.delete(key);
+          }
+        }else if(kind===0xc0 || kind===0xd0) i+=1;
+        else if(kind===0xa0 || kind===0xb0 || kind===0xe0) i+=2;
+        else if(byte===0xff){
+          const type=bytes[i++];
+          const size=readVLQ(bytes, i);
+          i=size.i;
+          const data=bytes.slice(i, i+size.value);
+          i+=size.value;
+          status=0;
+          if(type===0x03 && !title) title=String.fromCharCode.apply(null, data).replace(/\u0000/g,'').trim();
+          if(type===0x58 && data.length) meter=Math.min(6, Math.max(2, data[0]||4));
+          if(type===0x2f) break;
+        }else if((byte&0xf0)===0xf0){
+          status=0;
+          const size=readVLQ(bytes, i);
+          i=size.i+size.value;
+        }else break;
+      }
+      i=end;
+    }
+    events.sort((a,b)=>a.start-b.start||a.note-b.note);
+    const groups=[];
+    events.forEach(event=>{
+      const name=nameFromMidi(event.note);
+      if(!name || !FREQ[name]) return;
+      const beat=event.start/division;
+      const item={name, dur:Math.max(0.25, event.dur/division), hand:event.note<60?'left':'right'};
+      const last=groups[groups.length-1];
+      if(last && Math.abs(last.beat-beat)<0.12) last.items.push(item);
+      else groups.push({beat, items:[item]});
+    });
+    const notes=stepsFromGroups(groups);
+    if(!notes.length) return {ok:false, error:'notas'};
+    return {ok:true, title:title.slice(0,80), meter, notes};
+  }
+  function xmlName(step, octave){
+    const map={C:'Do', D:'Re', E:'Mi', F:'Fa', G:'Sol', A:'La', B:'Si'};
+    const base=map[step];
+    if(!base) return '';
+    if(octave===3) return base+'3';
+    if(octave===4) return base;
+    if(octave===5) return base+'5';
+    return '';
+  }
+  function parseMusicXml(text){
+    const src=String(text||'');
+    if(!/<note[\s>]/i.test(src)) return {ok:false, error:'formato'};
+    const titleMatch=src.match(/<work-title>([^<]*)<\/work-title>/i)||src.match(/<movement-title>([^<]*)<\/movement-title>/i);
+    const title=titleMatch?titleMatch[1].replace(/&amp;/g,'&').trim():'';
+    const beatsMatch=src.match(/<beats>(\d+)<\/beats>/i);
+    const meter=beatsMatch?Math.min(6, Math.max(2, Number(beatsMatch[1])||4)):4;
+    const tokens=src.match(/<divisions>\s*\d+\s*<\/divisions>|<part\b(?!-)[^>]*>|<\/part>|<backup\b[\s\S]*?<\/backup>|<forward\b[\s\S]*?<\/forward>|<note\b[\s\S]*?<\/note>/gi)||[];
+    let divisions=1, beat=0, pending=null, partIndex=0;
+    const groups=[];
+    const push=()=>{
+      if(!pending) return;
+      if(pending.rest) groups.push({beat:pending.beat, items:[], rest:pending.dur});
+      else if(pending.items.length) groups.push(pending);
+      pending=null;
+    };
+    tokens.forEach(token=>{
+      const div=token.match(/<divisions>\s*(\d+)/i);
+      if(div && !/^<note/i.test(token)){
+        divisions=Math.max(1, Number(div[1])||1);
+        return;
+      }
+      if(/^<part\b(?!-)/i.test(token)){
+        push();
+        pending=null;
+        partIndex+=1;
+        beat=0;
+        return;
+      }
+      const backupDur=token.match(/<backup\b[\s\S]*?<duration>\s*(\d+)\s*<\/duration>/i);
+      if(backupDur){
+        push();
+        beat=Math.max(0, beat-Number(backupDur[1]||0)/divisions);
+        return;
+      }
+      const forwardDur=token.match(/<forward\b[\s\S]*?<duration>\s*(\d+)\s*<\/duration>/i);
+      if(forwardDur){
+        push();
+        beat+=Number(forwardDur[1]||0)/divisions;
+        return;
+      }
+      if(!/^<note\b/i.test(token)) return;
+      if(/<grace[\s/>]/i.test(token) || !/<duration>\s*\d+/i.test(token)) return;
+      const isChord=/<chord\s*\/?>/i.test(token);
+      const isRest=/<rest[\s/>]/i.test(token);
+      const raw=Number((token.match(/<duration>\s*(\d+)/i)||[])[1]);
+      const length=raw/divisions;
+      if(!isChord){
+        push();
+        pending={beat, items:[], rest:isRest, dur:length};
+        beat+=length;
+      }
+      if(!pending || isRest) return;
+      const alter=Number((token.match(/<alter>\s*(-?\d+)/i)||[])[1]||0);
+      const step=(token.match(/<step>\s*([A-G])/i)||[])[1];
+      const octave=Number((token.match(/<octave>\s*(\d+)/i)||[])[1]||4);
+      const staff=Number((token.match(/<staff>\s*(\d+)/i)||[])[1]||0);
+      if(!step || alter) return;
+      const name=xmlName(step, octave);
+      if(!name || !FREQ[name]) return;
+      pending.rest=false;
+      pending.dur=Math.max(pending.dur||0, length);
+      pending.items.push({name, dur:length, hand:staff===2||(!staff && (partIndex>=2||octave<4))?'left':'right'});
+    });
+    push();
+
+    // Merge notes that land on the same beat (common for two-hand piano MusicXML and grace-note timing).
+    const itemGroups=groups.filter(group=>group.items && group.items.length);
+    const merged=[];
+    itemGroups.forEach(group=>{
+      const match=merged.find(m=>Math.abs(m.beat-group.beat)<1e-6);
+      if(match) match.items=match.items.concat(group.items);
+      else merged.push({beat:group.beat, items:group.items.slice()});
+    });
+    merged.sort((a,b)=>a.beat-b.beat);
+
+    const notes=stepsFromGroups(merged);
+    if(!notes.length) return {ok:false, error:'notas'};
+    return {ok:true, title:title.slice(0,80), meter, notes};
   }
   function sanitizeViews(views){
     const out={};
@@ -443,6 +743,7 @@
     NOTES:FREQ, LETTER, TREBLE_Y, BASS_Y, BEATS, LINES, LESSONS, SONGS, CHEST_RANGES,
     solfege, isBass, beats, effectiveBpm, bumpTempo, focusedPitches, normalizeEvent, normalizeScore, stepPitches, leadPitch, stepHand,
     planSlices, suggestLevel, reviewDue, scheduleReview, addDays, GOAL_SONGS, upcomingWindow,
+    songGenre, songHand, filterSongs, parseMidi, parseMusicXml,
     judgeTiming, prevDate, chestTier, rollChestReward, claimDecision, sanitizeProgress,
     drawCurrent, glyph, validateCatalog
   };

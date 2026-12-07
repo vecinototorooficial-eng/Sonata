@@ -72,6 +72,7 @@
     }catch{return false}
   }
   let route='home',activity=null,audioContext=null,micStream=null,micContext=null,micSource=null,micNode=null,micRaf=null,micTracker=null,ignoreMicUntil=0;
+  let libraryQuery='', libraryGrade='', libraryGenre='', libraryHand='', libraryFav=false;
   let metroTimer=null, metroTick=null, restTimer=null, performTimer=null, fallRaf=0, practiceStamp=0, chestClock=null;
   let midiInput=null,midiAccess=null,toastTimeout,feedbackTimer=null,demoTimer=null;
   const main=document.getElementById('mainContent');
@@ -354,7 +355,72 @@
     ${blocks}
     <div class="notice">🎯 Las notas se verifican con el teclado en pantalla, las letras del ordenador, un piano MIDI o el micrófono. El ritmo se puede apagar. Las canciones del curso intermedio forman parte de Sonata Completo.</div>`;
   }
-  function songs(){return `${heading('Canciones','Melodías tradicionales y piezas de dominio público, más las originales de Sonata.',`${SONGS.length} CANCIONES`)}<div class="song-grid">${SONGS.map(s=>`<article class="song-card"><div class="song-art">${s.emoji}</div><div class="song-details"><h3><span>${clean(s.title)}</span>${songLocked(s)?'<span aria-hidden="true"> 🔒</span>':''}</h3><p><span>${s.desc}</span>${state.songScores[s.id]?`<span> · ${'★'.repeat(state.songScores[s.id])}</span>`:''}</p><button class="btn ${songLocked(s)?'secondary':''}" data-song="${s.id}">${songLocked(s)?'SONATA COMPLETO · 10 €':'TOCAR →'}</button></div></article>`).join('')}</div>`}
+  const GRADE_LABEL={fácil:'Fácil', medio:'Medio', avanzado:'Avanzado'};
+  const GENRE_LABEL={original:'Original', tradicional:'Tradicional', clásica:'Clásica', propia:'Propia'};
+  const HAND_LABEL={right:'Derecha', left:'Izquierda', both:'Ambas'};
+  function allSongs(){return state.userSongs.map(song=>({...song, personal:true, desc:'Tu archivo'})).concat(SONGS);}
+  function visibleSongs(){
+    const list=Music.filterSongs(allSongs(), {grade:libraryGrade, genre:libraryGenre, hand:libraryHand, favourites:state.favourites, favOnly:libraryFav});
+    const query=libraryQuery.trim().toLowerCase();
+    if(!query) return list;
+    return list.filter(song=>{
+      const title=String(song.title||'');
+      const desc=String(song.desc||'');
+      const translated=window.SonataI18n?window.SonataI18n.translate(title)+' '+window.SonataI18n.translate(desc):'';
+      return (title+' '+desc+' '+translated).toLowerCase().includes(query);
+    });
+  }
+  function songCard(song){
+    const fav=state.favourites.includes(song.id);
+    const hand=HAND_LABEL[Music.songHand(song)]||'Derecha';
+    const meta=`${GRADE_LABEL[song.grade]||'Fácil'} · ${GENRE_LABEL[Music.songGenre(song)]||'Tradicional'} · ${hand}`;
+    const stars=state.songScores[song.id]?` · ${'★'.repeat(state.songScores[song.id])}`:'';
+    return `<article class="song-card"><div class="song-art">${song.emoji||'🎵'}</div><div class="song-details"><h3><span>${clean(song.title)}</span>${songLocked(song)?'<span aria-hidden="true"> 🔒</span>':''}</h3><p><span>${song.personal?'Tu archivo':song.desc}</span><span>${stars}</span></p><p class="song-meta">${meta}</p><div class="song-actions"><button class="btn ${songLocked(song)?'secondary':''}" data-song="${song.id}">${songLocked(song)?'SONATA COMPLETO · 10 €':'TOCAR →'}</button><button class="btn ghost" data-fav="${song.id}" aria-pressed="${fav?'true':'false'}">${fav?'EN FAVORITAS':'FAVORITA'}</button>${song.personal?`<button class="btn ghost" data-delete-song="${song.id}">QUITAR</button>`:''}</div></div></article>`;
+  }
+  function libraryCards(){
+    const list=visibleSongs();
+    if(!list.length) return '<p class="empty-library">Ninguna canción coincide con la búsqueda.</p>';
+    return list.map(songCard).join('');
+  }
+  function recentBlock(){
+    const items=state.recentSongs.map(getSong).filter(Boolean);
+    if(!items.length) return '';
+    return `<section class="recent-row"><div class="eyebrow">RECIENTES</div><div class="recent-list">${items.map(song=>`<button class="btn secondary" data-song="${song.id}">${clean(song.title)}</button>`).join('')}</div></section>`;
+  }
+  function songs(){
+    const option=(value,label,current)=>`<option value="${value}" ${current===value?'selected':''}>${label}</option>`;
+    return `${heading('Canciones','Melodías tradicionales y piezas de dominio público, más las originales de Sonata.',`<span id="songCount">${visibleSongs().length} CANCIONES</span>`)}
+    <section class="library-bar"><label class="btn">IMPORTAR<input id="importSong" type="file" accept=".mid,.midi,.xml,.musicxml" hidden></label><p>Importa solo música que puedas usar. Sonata no añade obras protegidas.</p>
+    <input id="songSearch" type="search" value="${clean(libraryQuery)}" placeholder="Buscar canción" aria-label="Buscar canción">
+    <div class="library-filters"><select id="songGrade" aria-label="Nivel">${option('','Todos los niveles',libraryGrade)}${option('fácil','Fácil',libraryGrade)}${option('medio','Medio',libraryGrade)}${option('avanzado','Avanzado',libraryGrade)}</select><select id="songGenre" aria-label="Género">${option('','Todos los géneros',libraryGenre)}${option('original','Original',libraryGenre)}${option('tradicional','Tradicional',libraryGenre)}${option('clásica','Clásica',libraryGenre)}${option('propia','Propia',libraryGenre)}</select><select id="songHand" aria-label="Mano">${option('','Todas las manos',libraryHand)}${option('right','Derecha',libraryHand)}${option('left','Izquierda',libraryHand)}${option('both','Ambas',libraryHand)}</select><label class="debug-label"><input id="songFav" type="checkbox" ${libraryFav?'checked':''}><span>Solo favoritas</span></label></div></section>
+    ${recentBlock()}<div class="song-grid" id="songGrid">${libraryCards()}</div>`;
+  }
+  function importError(code){
+    if(code==='notas') return 'Ese archivo no tiene notas que este piano pueda tocar.';
+    if(code==='corto') return 'El archivo está vacío o incompleto.';
+    return 'No se pudo leer el archivo. Usa MIDI o MusicXML.';
+  }
+  function importSongFile(file){
+    const lower=String(file.name||'').toLowerCase();
+    const reader=new FileReader();
+    const finish=result=>{
+      if(!result||!result.ok){toast(importError(result&&result.error)); return;}
+      const fallback=String(file.name||'Mi canción').replace(/\.[^.]+$/,'').slice(0,80)||'Mi canción';
+      const song={id:'u'+Date.now().toString(36), title:(result.title||fallback).slice(0,80), notes:result.notes, meter:result.meter||4, grade:'fácil', genre:'propia', emoji:'📄'};
+      state.userSongs=state.userSongs.concat(song).slice(-40);
+      save();
+      navigate('songs');
+      toast('Canción añadida a tu lista.');
+    };
+    reader.onerror=()=>toast(importError('formato'));
+    if(lower.endsWith('.xml')||lower.endsWith('.musicxml')){
+      reader.onload=()=>finish(Music.parseMusicXml(String(reader.result||'')));
+      reader.readAsText(file);
+    }else{
+      reader.onload=()=>finish(Music.parseMidi(new Uint8Array(reader.result)));
+      reader.readAsArrayBuffer(file);
+    }
+  }
   const CHEST_COLORS={common:['#a4b2bd','#7b8997','#536778'],rare:['#7ed1ff','#3998d9','#1b649e'],epic:['#d0a1ff','#9960d6','#603698'],legendary:['#ffdf78','#e4a42e','#ae6f17'],mythic:['#ffafdc','#e75da4','#963e9a']};
   function chestSvg(c,suffix=''){
     const [light,mid,dark]=CHEST_COLORS[c.id],uid='grad-'+c.id+suffix;
@@ -442,7 +508,7 @@
       <p class="footer-note">MVP de evaluación. Sin cuentas verificadas, pagos operativos ni sincronización entre dispositivos.</p>`}
   function paywall(){return `${heading('Sonata Completo','El siguiente paso de tu camino musical.')}<div class="paywall"><div class="lock">🔐</div><div class="eyebrow">NIVEL INTERMEDIO Y CANCIONES</div><h1>Desbloquea todo Sonata</h1><div class="price">10 €</div><p>Precio previsto de un único pago. Incluye las lecciones intermedias y todas las canciones de esta versión.</p><button class="btn" id="fakeCheckout">COMPRA NO DISPONIBLE EN EL MVP</button><p class="small-print">No se realiza ningún cobro. Antes de vender habrá que integrar pagos reales y verificar permisos en un servidor.</p></div>`}
   function getLesson(id){return LESSONS.find(l=>l.id===id)}
-  function getSong(id){return SONGS.find(s=>s.id===id)}
+  function getSong(id){return state.userSongs.find(song=>song.id===id)||SONGS.find(s=>s.id===id)}
   function startActivity(type,id){
     const data=type==='lesson'?getLesson(id):getSong(id);
     if(!data)return;
@@ -451,6 +517,7 @@
       if(isLocked(data)){navigate('premium');return}
       if(!isAvailable(index)){toast('Completa primero las lecciones anteriores.');return}
     }else if(songLocked(data)){navigate('premium');return}
+    if(type==='song'){state.recentSongs=[id, ...state.recentSongs.filter(item=>item!==id)].slice(0,8); save();}
     stopInputs();
     const fixed=data.fixedHand||'';
     activity={type,id,title:data.title,notes:Music.normalizeScore(data.notes),index:0,correct:0,mistakes:0,attempts:0,source:'pantalla',finished:false,hand:fixed==='both'?'both':(fixed||'right'),handFocus:'both',chooseHand:!fixed,placeHands:!!fixed,waiting:false,loopStart:-1,loopEnd:-1,loopEnabled:false,loopClean:0,passMistakes:0,meter:data.meter||4,pickup:data.pickup||0,fixedHand:fixed,collected:[],expectedBeat:-(data.pickup||0),onTime:0,timed:0,origin:null,counting:false,perform:false,missLog:[],stepMissed:false,beatShift:0};
@@ -1547,6 +1614,8 @@
       return;
     }
     const lesson=e.target.closest('[data-lesson]');if(lesson){startActivity('lesson',lesson.dataset.lesson);return}
+    const fav=e.target.closest('[data-fav]');if(fav){const id=fav.dataset.fav;state.favourites=state.favourites.includes(id)?state.favourites.filter(item=>item!==id):state.favourites.concat(id);save();navigate('songs');return}
+    const removeSong=e.target.closest('[data-delete-song]');if(removeSong){const ask='¿Quitar esta canción de tu lista?';if(confirm(window.SonataI18n?window.SonataI18n.translate(ask):ask)){const id=removeSong.dataset.deleteSong;state.userSongs=state.userSongs.filter(song=>song.id!==id);state.favourites=state.favourites.filter(item=>item!==id);state.recentSongs=state.recentSongs.filter(item=>item!==id);save();navigate('songs');toast('Canción quitada.');}return}
     const song=e.target.closest('[data-song]');if(song){startActivity('song',song.dataset.song);return}
     const mission=e.target.closest('[data-claim-mission]');if(mission){claimMission(mission.dataset.claimMission);return}
     const chest=e.target.closest('[data-chest]');if(chest){openChest(chest.dataset.chest);return}
@@ -1632,6 +1701,13 @@
       save();
       if(route==='play') startMetronome();
     }
+    if(e.target.id==='songSearch'){
+      libraryQuery=e.target.value;
+      const grid=document.getElementById('songGrid');
+      const count=document.getElementById('songCount');
+      if(grid) grid.innerHTML=libraryCards();
+      if(count) count.textContent=`${visibleSongs().length} CANCIONES`;
+    }
   });
   document.addEventListener('change',e=>{
     if(e.target.id==='micDebug'){state.micDebug=!!e.target.checked;save();return}
@@ -1641,6 +1717,11 @@
     if(e.target.id==='rhythmOff'||e.target.id==='rhythmOffPlay'){state.rhythmOff=!!e.target.checked;save();if(route==='play'){startMetronome();scheduleRest();}if(e.target.id==='rhythmOff')navigate('profile');return}
     if(e.target.id==='streakFreeze'){state.streakFreeze=!!e.target.checked;save();return}
     if(e.target.id==='chestGate'){state.dailyChestGate=!!e.target.checked;save();navigate('profile');return}
+    if(e.target.id==='songGrade'){libraryGrade=e.target.value;navigate('songs');return}
+    if(e.target.id==='songGenre'){libraryGenre=e.target.value;navigate('songs');return}
+    if(e.target.id==='songHand'){libraryHand=e.target.value;navigate('songs');return}
+    if(e.target.id==='songFav'){libraryFav=!!e.target.checked;navigate('songs');return}
+    if(e.target.id==='importSong'&&e.target.files&&e.target.files[0]){const file=e.target.files[0];e.target.value='';importSongFile(file);}
   });
   document.addEventListener('submit',e=>{
     if(e.target.id==='emailForm'){e.preventDefault();state.email=normalize(document.getElementById('emailInput').value);save();navigate('profile');toast('Correo de prueba guardado en este dispositivo.');return}
@@ -1671,7 +1752,7 @@
     window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(err=>console.warn('SW:',err)));
   }
   function needsMigration(){
-    try{const saved=JSON.parse(localStorage.getItem(STORE_KEY)||'null');return !!saved&&(saved.bpm==null||saved.waitMode==null||saved.tempoScale==null||saved.learnGoal==null||saved.reviewLog==null||saved.songViews==null);}catch{return false}
+    try{const saved=JSON.parse(localStorage.getItem(STORE_KEY)||'null');return !!saved&&(saved.bpm==null||saved.waitMode==null||saved.tempoScale==null||saved.learnGoal==null||saved.reviewLog==null||saved.songViews==null||saved.userSongs==null||saved.favourites==null||saved.recentSongs==null);}catch{return false}
   }
   if(storedSkinsNeedCleanup()||needsMigration())save();
   syncHeader();navigate('home');document.documentElement.classList.add('sonata-interactiva');
