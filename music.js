@@ -954,9 +954,10 @@
   }
   function takeOverlay(notes, events, focusOrOptions){
     const expected=[];
-    const focus=(focusOrOptions && typeof focusOrOptions==='object' && !Array.isArray(focusOrOptions))
-      ? (focusOrOptions.focus||'both')
-      : (focusOrOptions||'both');
+    const raw=(focusOrOptions && typeof focusOrOptions==='object' && !Array.isArray(focusOrOptions))
+      ? focusOrOptions.focus
+      : focusOrOptions;
+    const focus=raw==='left'||raw==='right'?raw:'both';
     normalizeScore(notes).forEach(step=>{
       if(step.rest) return;
       focusedPitches(step, focus).forEach(note=>expected.push(note));

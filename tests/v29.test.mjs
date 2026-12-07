@@ -1,4 +1,5 @@
 import {createRequire} from 'module';
+import {readFileSync} from 'fs';
 import assert from 'assert';
 const require = createRequire(import.meta.url);
 const music = require('../music.js');
@@ -15,6 +16,13 @@ const hands=[{right:['Do'],left:['Do3'],dur:'q',rest:false},{left:['Re3'],dur:'q
 const rightHand=music.takeOverlay(hands, [{note:'Do'},{note:'Mi'}], 'right');
 assert.equal(rightHand.expected, 2);
 assert.equal(rightHand.matched, 2);
+const viaObject=music.takeOverlay(hands, [{note:'Do'},{note:'Mi'}], {focus:'right'});
+assert.equal(viaObject.matched, 2);
+const handed=music.sanitizeProgress({takes:{twinkle:[{id:'tleft', hand:'left', events:[{note:'Do', t:1, ok:true}]}]}});
+assert.equal(handed.takes.twinkle[0].hand, 'left');
+const appSource=readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+assert.match(appSource, /Music\.takeOverlay\(activity\.notes, take\.events, take\.hand/);
+assert.doesNotMatch(appSource, /#toggleRecord[\s\S]{0,900}playPage\(\)/);
 const clean=music.sanitizeProgress({xp:48, favourites:['ode'], songScores:{twinkle:2}, takes:{twinkle:[{id:'t1', bpm:90, events:[{note:'Do', t:10, ok:true},{note:'Nope', t:1}]}]}});
 assert.equal(clean.takes.twinkle[0].events.length, 1);
 assert.equal(clean.takes.twinkle[0].bpm, 90);
