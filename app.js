@@ -2,12 +2,21 @@
 (() => {
   'use strict';
   const STORE_KEY = 'sonata_mvp_v1';
+  const NOTE_BY_LANG={es:'solfege', pt:'solfege', fr:'solfege', it:'solfege', en:'letter', de:'letter'};
   const Music = window.SonataMusic;
   const NOTES = Music.NOTES;
   const LETTER = Music.LETTER;
   const LESSONS = Music.LESSONS;
   const SONGS = Music.SONGS;
-  const prettyName = note => note ? `${LETTER[note]||''} · ${Music.solfege(note)}` : '';
+  function noteName(id){
+    if(!id) return '';
+    const letter=state&&state.noteNames==='letter';
+    const base=letter?(LETTER[id]||''):String(id).replace(/[35]$/,'');
+    if(String(id).endsWith('5')) return base+' agudo';
+    if(String(id).endsWith('3')) return base+' grave';
+    return base;
+  }
+  const prettyName = note => noteName(note);
   function pieceIsGrand(){return !!(activity&&activity.notes.some(step=>step.left.length&&step.right.length));}
   function staffDrawing(step){
     const event = step && step.right ? step : Music.normalizeEvent(step||'Do');
@@ -64,12 +73,35 @@
     if(Array.isArray(list))list.forEach(add);
     return ids;
   }
+  function blankProfiles(progress){
+    const snap=learnerSnapshot(progress);
+    return {...progress, activeProfile:'p1', roster:[{id:'p1', name:'Perfil 1', avatar:'🎹'}], library:{p1:snap}};
+  }
+  function learnerSnapshot(source){
+    const out={};
+    Object.entries(source||{}).forEach(([key,value])=>{
+      if(key!=='activeProfile'&&key!=='roster'&&key!=='library') out[key]=value;
+    });
+    return out;
+  }
+  function hydrateLearner(saved){
+    const source=saved&&typeof saved==='object'?saved:{};
+    return {...defaultState(),...source,completed:source.completed||{},chests:source.chests||{},songScores:source.songScores||{},invites:Array.isArray(source.invites)?source.invites:[],practiceDays:Array.isArray(source.practiceDays)?source.practiceDays:[],missionStats:source.missionStats&&typeof source.missionStats==='object'?{daily:source.missionStats.daily||{},weekly:source.missionStats.weekly||{}}:{daily:{},weekly:{}},claimedMissions:source.claimedMissions&&typeof source.claimedMissions==='object'?source.claimedMissions:{},ownedSkins:normalizeOwnedSkins(source.ownedSkins),equippedSkin:SKINS.some(s=>s.id===source.equippedSkin)?source.equippedSkin:'classic',micChoice:['granted','denied','skipped','unknown'].includes(source.micChoice)?source.micChoice:'unknown',centsTolerance:Math.min(80,Math.max(20,Number(source.centsTolerance)||45)),micDebug:source.micDebug===true,...Music.sanitizeProgress(source)};
+  }
   function loadState(){
     try {
       const saved=JSON.parse(localStorage.getItem(STORE_KEY)||'null');
-      if(!saved||typeof saved!=='object')return defaultState();
-      return {...defaultState(),...saved,completed:saved.completed||{},chests:saved.chests||{},songScores:saved.songScores||{},invites:Array.isArray(saved.invites)?saved.invites:[],practiceDays:Array.isArray(saved.practiceDays)?saved.practiceDays:[],missionStats:saved.missionStats&&typeof saved.missionStats==='object'?{daily:saved.missionStats.daily||{},weekly:saved.missionStats.weekly||{}}:{daily:{},weekly:{}},claimedMissions:saved.claimedMissions&&typeof saved.claimedMissions==='object'?saved.claimedMissions:{},ownedSkins:normalizeOwnedSkins(saved.ownedSkins),equippedSkin:SKINS.some(s=>s.id===saved.equippedSkin)?saved.equippedSkin:'classic',micChoice:['granted','denied','skipped','unknown'].includes(saved.micChoice)?saved.micChoice:'unknown',centsTolerance:Math.min(80,Math.max(20,Number(saved.centsTolerance)||45)),micDebug:saved.micDebug===true,...Music.sanitizeProgress(saved)};
-    } catch {return defaultState()}
+      if(!saved||typeof saved!=='object') return blankProfiles(defaultState());
+      const profiles=Music.attachProfiles(saved);
+      const active=profiles.library[profiles.activeProfile]||{};
+      const merged={...hydrateLearner(active), activeProfile:profiles.activeProfile, roster:profiles.roster, library:profiles.library};
+      if(saved.noteNames==null && active.noteNames==null){
+        let lang='en';
+        try{lang=localStorage.getItem('sonata_ui_language')||'en';}catch(e){}
+        merged.noteNames=NOTE_BY_LANG[lang]||'solfege';
+      }
+      return merged;
+    } catch {return blankProfiles(defaultState())}
   }
   let state=loadState();
   function storedSkinsNeedCleanup(){
@@ -174,7 +206,13 @@
     const id='sc'+(++coinSerial);
     return `<svg class="gold-coin" width="${px}" height="${px}" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><radialGradient id="${id}f" cx="36%" cy="30%" r="72%"><stop offset="0" stop-color="#FFE27A"/><stop offset=".58" stop-color="#F5B800"/><stop offset="1" stop-color="#B8860B"/></radialGradient><linearGradient id="${id}e" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF3C4"/><stop offset=".45" stop-color="#F5B800"/><stop offset="1" stop-color="#8C6210"/></linearGradient><g id="${id}n"><ellipse cx="12.6" cy="20.5" rx="4.5" ry="3.05" transform="rotate(-28 12.6 20.5)"/><rect x="15.55" y="8.7" width="2.7" height="12.2" rx=".5"/><path d="M18.15 8.75c3.1-.35 5.55 1.15 5.7 3.15.12 1.35-.85 2.35-2.15 2.15-1.85-.28-3.15-1.7-3.45-3.15-.08-.4-.1-.85-.1-1.25V8.9c0-.05 0-.1 0-.15z"/></g></defs><ellipse cx="16" cy="18.4" rx="12.2" ry="3.1" fill="#6A4A08" opacity=".35"/><circle cx="16" cy="16" r="14" fill="url(#${id}e)"/><circle cx="16" cy="16" r="11.6" fill="url(#${id}f)" stroke="#8A620C" stroke-width=".9"/><circle cx="16" cy="16" r="9.5" fill="none" stroke="#FFE7A6" stroke-width=".75" opacity=".9"/><circle cx="16" cy="16" r="8.7" fill="none" stroke="#A06C10" stroke-width=".45"/><ellipse cx="11.2" cy="11" rx="4.6" ry="2.6" fill="#fff" opacity=".42"/><use href="#${id}n" xlink:href="#${id}n" fill="#FFF4C8" x="-0.6" y="-0.7"/><use href="#${id}n" xlink:href="#${id}n" fill="#8B6508"/></svg>`;
   }
-  function save(){try{localStorage.setItem(STORE_KEY,JSON.stringify(state))}catch(e){console.warn('No se pudo guardar progreso',e)}syncHeader()}
+  function syncLibrary(){
+    if(!state||!state.activeProfile) return;
+    state.library=state.library||{};
+    state.roster=Array.isArray(state.roster)?state.roster:[{id:state.activeProfile, name:'Perfil 1', avatar:'🎹'}];
+    state.library[state.activeProfile]=learnerSnapshot(state);
+  }
+  function save(){syncLibrary();try{localStorage.setItem(STORE_KEY,JSON.stringify(state))}catch(e){console.warn('No se pudo guardar progreso',e)}syncHeader();if(window.SonataI18n&&SonataI18n.setNoteNames)SonataI18n.setNoteNames(state.noteNames||'solfege');}
   function syncHeader(){
     document.getElementById('topXP').textContent=state.xp;
     const coinValue=document.getElementById('topCoinsValue');
@@ -185,7 +223,8 @@
     const coinSlot=document.getElementById('topCoinSlot');
     if(coinSlot&&!coinSlot.querySelector('svg')) coinSlot.innerHTML=coinIcon(18);
     const earned=ACHIEVEMENTS.find(a=>a.id===state.equippedBadge && a.earned());
-    document.querySelector('.top-avatar').innerHTML=`<span>${clean((state.email[0]||'P').toUpperCase())}</span>${earned?`<span class="avatar-badge" aria-hidden="true">${earned.icon}</span>`:''}`;
+    const person=(state.roster||[]).find(item=>item.id===state.activeProfile);
+    document.querySelector('.top-avatar').innerHTML=`<span>${clean(person?person.avatar:(state.email[0]||'P').toUpperCase())}</span>${earned?`<span class="avatar-badge" aria-hidden="true">${earned.icon}</span>`:''}`;
     document.documentElement.dataset.skin=state.equippedSkin||'classic';
   }
   function coinPill(){return `${coinIcon(16)}<span>${state.coins} MONEDAS</span>`}
@@ -503,7 +542,52 @@
     if(!rows.length) return '<p>Notas que más fallas: ninguna todavía.</p>';
     return `<div class="chart-block"><b>Notas que más fallas</b><ul class="missed-list">${rows.map(([name,count])=>`<li><span>${prettyName(name)}</span><b>${count}</b></li>`).join('')}</ul></div>`;
   }
-  function profile(){return `${heading('Tu perfil','Tu progreso y los ajustes de Sonata.')}<div class="profile-card"><h2>👤 Tu cuenta (modo prueba)</h2><p>Escribe un correo para simular una cuenta. No se envía ningún mensaje ni se verifica la propiedad de la dirección: todavía no hay inicio de sesión real. El correo no desbloquea lecciones ni canciones.</p><form id="emailForm" class="field-row"><input type="email" id="emailInput" required autocomplete="email" placeholder="tu@email.com" value="${clean(state.email)}" aria-label="Correo de cuenta"><button class="btn" type="submit">GUARDAR</button></form><span class="badge">Plan principiante · Gratis</span></div>
+  let draftAvatar='🎹';
+  function adoptProfile(id, options){
+    if(!state.library||!state.library[id]) return;
+    if(!options||!options.skipSync) syncLibrary();
+    const roster=state.roster, library=state.library;
+    const next=hydrateLearner(library[id]||{});
+    next.activeProfile=id;
+    next.roster=roster;
+    next.library=library;
+    state=next;
+    save();
+  }
+  function familyStats(snap){
+    const lessons=LESSONS.filter(lesson=>snap.completed&&snap.completed[lesson.id]).length;
+    const minutes=Music.practiceMinutes(snap.practiceLog||{}, '2000-01-01', '9999-12-31');
+    const weak=Object.entries(snap.missedNotes||{}).filter(([,count])=>count>0).sort((a,b)=>b[1]-a[1]).slice(0,3);
+    return {lessons, minutes, weak, xp:Number(snap.xp)||0, streak:Number(snap.streak)||0, songs:Object.keys(snap.songScores||{}).length};
+  }
+  function reportText(){
+    syncLibrary();
+    return (state.roster||[]).map(person=>{
+      const stats=familyStats(state.library[person.id]||{});
+      const weak=stats.weak.length?stats.weak.map(([name,count])=>`${noteName(name)} (${count})`).join(', '):'Ninguna por ahora.';
+      return `${person.avatar} ${person.name}\n${stats.xp} XP · ${stats.lessons} lecciones completas · ${stats.songs} canciones terminadas\n${stats.minutes} minutos de práctica · Racha ${stats.streak}\nNotas que más fallas: ${weak}`;
+    }).join('\n\n');
+  }
+  function profileSwitcher(){
+    const people=(state.roster||[]).map(person=>{
+      const on=person.id===state.activeProfile;
+      return `<button class="profile-chip ${on?'selected':''}" data-profile="${person.id}" aria-pressed="${on?'true':'false'}"><span aria-hidden="true">${person.avatar}</span><span data-i18n-skip>${clean(person.name)}</span></button>`;
+    }).join('');
+    const avatars=Music.PROFILE_AVATARS.map(icon=>`<button type="button" class="avatar-choice ${draftAvatar===icon?'selected':''}" data-new-avatar="${icon}" aria-label="${icon}" aria-pressed="${draftAvatar===icon?'true':'false'}">${icon}</button>`).join('');
+    return `<div class="profile-card"><h2><span aria-hidden="true">👨‍👩‍👧‍👦</span> Perfiles</h2><p>Cada persona guarda su propio progreso en este dispositivo.</p><div class="profile-row">${people}</div><form id="profileForm" class="profile-form"><label class="cents-label" for="profileName">Nombre del perfil</label><input id="profileName" maxlength="24" required placeholder="Nombre" aria-label="Nombre del perfil"><div class="avatar-row" role="group" aria-label="Elige un avatar">${avatars}</div><button class="btn" type="submit">AÑADIR PERFIL</button></form><p><button class="btn secondary" data-nav="family">INFORME FAMILIAR</button></p></div><div class="profile-card"><h2><span aria-hidden="true">🎼</span> Nombres de las notas</h2><label class="cents-label" for="noteNames">Cómo se nombran las teclas</label><select id="noteNames"><option value="solfege" ${state.noteNames!=='letter'?'selected':''}>Do, Re, Mi</option><option value="letter" ${state.noteNames==='letter'?'selected':''}>C, D, E</option></select></div>`;
+  }
+  function familyPage(){
+    syncLibrary();
+    const cards=(state.roster||[]).map(person=>{
+      const stats=familyStats(state.library[person.id]||{});
+      const weak=stats.weak.length?stats.weak.map(([name,count])=>`${clean(noteName(name))} (${count})`).join(', '):'';
+      const weakText=weak?`<span data-i18n-skip>${weak}</span>`:'<span>Ninguna por ahora.</span>';
+      const remove=state.roster.length>1?`<button class="btn ghost no-print" data-delete-profile="${person.id}">QUITAR</button>`:'';
+      return `<article class="family-report"><h2><span aria-hidden="true">${person.avatar}</span> <span data-i18n-skip>${clean(person.name)}</span></h2><p><strong>${stats.xp}</strong> XP · <strong>${stats.lessons}</strong> <span>lecciones completas</span> · <strong>${stats.songs}</strong> <span>canciones terminadas</span></p><p><strong>${stats.minutes}</strong> <span>Minutos de práctica</span> · <span>Racha</span> <strong>${stats.streak}</strong></p><p><span>Notas que más fallas</span>: ${weakText}</p>${remove}</article>`;
+    }).join('');
+    return `${heading('Informe familiar','Progreso de cada perfil en este dispositivo.')}<div class="no-print report-actions"><button class="btn" id="printReport">IMPRIMIR INFORME</button><button class="btn secondary" id="shareReport">COMPARTIR INFORME</button></div>${cards}<p class="footer-note">Progreso guardado solo en este dispositivo.</p>`;
+  }
+  function profile(){return `${heading('Tu perfil','Tu progreso y los ajustes de Sonata.')}${profileSwitcher()}<div class="profile-card"><h2>👤 Tu cuenta (modo prueba)</h2><p>Escribe un correo para simular una cuenta. No se envía ningún mensaje ni se verifica la propiedad de la dirección: todavía no hay inicio de sesión real. El correo no desbloquea lecciones ni canciones.</p><form id="emailForm" class="field-row"><input type="email" id="emailInput" required autocomplete="email" placeholder="tu@email.com" value="${clean(state.email)}" aria-label="Correo de cuenta"><button class="btn" type="submit">GUARDAR</button></form><span class="badge">Plan principiante · Gratis</span></div>
       <div class="profile-card" id="statsCard"><h2>📊 Tus estadísticas</h2><p><strong>${completedCount()}</strong> <span>lecciones completas</span> · <strong>${state.xp}</strong> XP · <strong>${state.coins}</strong> ${coinIcon(14)} <span>monedas</span> · <strong>${Object.keys(state.songScores).length}</strong> <span>canciones terminadas</span></p>
         ${minutesChart(statsSpan)}
         <div class="stats-switch"><button class="btn ${statsSpan===7?'':'secondary'}" data-stats-span="7">Últimos 7 días</button><button class="btn ${statsSpan===30?'':'secondary'}" data-stats-span="30">Últimos 30 días</button></div>
@@ -663,7 +747,10 @@
     if(strip) strip.outerHTML=handStrip();
   }
   function keyboardRow(sequence, hand, blacksAt){
-    const white=sequence.map(note=>`<button class="white-key" data-note="${note}" aria-label="Tocar ${prettyName(note)}"><span class="key-letter">${LETTER[note]}</span><span class="key-name">${Music.solfege(note)}</span></button>`).join('');
+    const white=sequence.map(note=>{
+      const secondary=state.noteNames==='letter'?Music.solfege(note):(LETTER[note]||'');
+      return `<button class="white-key" data-note="${note}" aria-label="Tocar ${noteName(note)}"><span class="key-letter" data-i18n-skip>${secondary}</span><span class="key-name">${noteName(note)}</span></button>`;
+    }).join('');
     const blacks=(blacksAt||[1,2,4,5,6]).map(after=>`<span class="black-key" style="left:${after*(100/sequence.length)}%" aria-hidden="true"></span>`).join('');
     return `<div class="practice-keyboard" data-hand="${hand}" aria-label="Teclado de piano con letras C D E F G A B C"><div class="white-keys">${white}</div>${blacks}</div>`;
   }
@@ -1003,7 +1090,7 @@
     if(next!=='placement') stopPlacePulse();
     if(next!=='play'&&next!=='result'&&next!=='calibrate'&&next!=='diagnose'&&next!=='musicianship')stopInputs();
     route=next;
-    const pages={home,path,songs,rewards,shop,missions,profile,premium:paywall,play:playPage,result:resultPage,calibrate:calibratePage,diagnose:diagnosePage,placement:placementPage,musicianship:musicianshipPage};
+    const pages={home,path,songs,rewards,shop,missions,profile,family:familyPage,premium:paywall,play:playPage,result:resultPage,calibrate:calibratePage,diagnose:diagnosePage,placement:placementPage,musicianship:musicianshipPage};
     listenStateSource='';listenNoteSource='';
     if(next==='play'&&activity) skipOtherHand();
     main.innerHTML=(pages[next]||home)();
@@ -2034,7 +2121,12 @@
     if(e.target.closest('#retryActivity')&&activity){if(activity.type==='review')startReview();else if(activity.type==='warmup')startScaleWarmup();else if(activity.type==='mistakes')retryMistakes();else startActivity(activity.type,activity.id);return}
     if(e.target.closest('#shareResult')){shareResult();return}
     if(e.target.closest('#fakeCheckout')){toast('Todavía no se realizan pagos en el MVP.');return}
-    if(e.target.closest('#resetProgress')){const ask='¿Quieres borrar todo el progreso guardado en este dispositivo?';if(confirm(window.SonataI18n?window.SonataI18n.translate(ask):ask)){const keep={micChoice:state.micChoice,centsTolerance:state.centsTolerance,micDebug:state.micDebug,bpm:state.bpm,metroClick:state.metroClick,rhythmOff:state.rhythmOff,dailyGoal:state.dailyGoal,streakFreeze:state.streakFreeze,dailyChestGate:state.dailyChestGate,waitMode:state.waitMode,tempoScale:state.tempoScale,loopGoal:state.loopGoal,loopAutoTempo:state.loopAutoTempo};state=defaultState();Object.assign(state,keep);save();navigate('home');toast('Progreso de prueba borrado.')}return}
+    if(e.target.closest('#resetProgress')){const ask='¿Quieres borrar el progreso de este perfil en este dispositivo?';if(confirm(window.SonataI18n?window.SonataI18n.translate(ask):ask)){const id=state.activeProfile;const fresh=hydrateLearner({});fresh.activeProfile=id;fresh.roster=state.roster;fresh.library=state.library;fresh.micChoice=state.micChoice;state=fresh;save();navigate('home');toast('Progreso de prueba borrado.')}return}
+    const profileButton=e.target.closest('[data-profile]');if(profileButton&&profileButton.dataset.profile!==state.activeProfile){adoptProfile(profileButton.dataset.profile);navigate('profile');return}
+    const avatarButton=e.target.closest('[data-new-avatar]');if(avatarButton){draftAvatar=avatarButton.dataset.newAvatar;document.querySelectorAll('[data-new-avatar]').forEach(btn=>{const on=btn.dataset.newAvatar===draftAvatar;btn.classList.toggle('selected', on);btn.setAttribute('aria-pressed', on?'true':'false');});return}
+    const removeProfile=e.target.closest('[data-delete-profile]');if(removeProfile){const ask='¿Quitar este perfil de este dispositivo?';if(confirm(window.SonataI18n?window.SonataI18n.translate(ask):ask)){const id=removeProfile.dataset.profile;if((state.roster||[]).length<2)return;const removingActive=state.activeProfile===id;if(!removingActive)syncLibrary();state.roster=state.roster.filter(person=>person.id!==id);delete state.library[id];if(removingActive)adoptProfile(state.roster[0].id,{skipSync:true});else save();navigate('family');toast('Perfil quitado.');}return}
+    if(e.target.id==='printReport'){window.print();return}
+    if(e.target.id==='shareReport'){const text=reportText();const title='Informe de Sonata';if(navigator.share){navigator.share({title, text}).catch(()=>{});return}const blob=new Blob([text],{type:'text/plain'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='sonata-informe.txt';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return}
   });
   document.addEventListener('input',e=>{
     if(e.target.id==='centsTolerance'){
@@ -2065,6 +2157,7 @@
     }
   });
   document.addEventListener('change',e=>{
+    if(e.target.id==='noteNames'){state.noteNames=e.target.value==='letter'?'letter':'solfege';state.noteNamesChosen=true;save();if(route==='play')navigate('play');else navigate('profile');return}
     if(e.target.id==='micDebug'){state.micDebug=!!e.target.checked;save();return}
     if(e.target.id==='metroClick'){state.metroClick=!!e.target.checked;save();return}
     if(e.target.id==='waitMode'||e.target.id==='waitModePlay'){state.waitMode=!!e.target.checked;save();if(route==='play'){startMetronome();scheduleRest();playDuetForCurrent();playBackingForStep();}if(e.target.id==='waitMode')navigate('profile');return}
@@ -2094,6 +2187,7 @@
   });
   document.addEventListener('submit',e=>{
     if(e.target.id==='emailForm'){e.preventDefault();state.email=normalize(document.getElementById('emailInput').value);save();navigate('profile');toast('Correo de prueba guardado en este dispositivo.');return}
+    if(e.target.id==='profileForm'){e.preventDefault();const name=String(document.getElementById('profileName').value||'').replace(/[<>]/g,'').trim().slice(0,24);if(!name)return;syncLibrary();const id='p'+Math.random().toString(36).slice(2,8);const fresh=hydrateLearner({});fresh.noteNames=NOTE_BY_LANG[(window.SonataI18n&&SonataI18n.getLanguage())||'en']||'solfege';state.roster.push({id, name, avatar:Music.PROFILE_AVATARS.includes(draftAvatar)?draftAvatar:'🎹'});state.library[id]=learnerSnapshot(fresh);draftAvatar='🎹';adoptProfile(id);navigate('profile');return}
   });
   const LOWER_OCTAVE={c:'Do',d:'Re',e:'Mi',f:'Fa',g:'Sol',a:'La',b:'Si'};
   const UPPER_OCTAVE={c:'Do5',d:'Re5',e:'Mi5',f:'Fa5',g:'Sol5'};
@@ -2129,7 +2223,7 @@
     window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(err=>console.warn('SW:',err)));
   }
   function needsMigration(){
-    try{const saved=JSON.parse(localStorage.getItem(STORE_KEY)||'null');return !!saved&&(saved.bpm==null||saved.waitMode==null||saved.tempoScale==null||saved.learnGoal==null||saved.reviewLog==null||saved.songViews==null||saved.userSongs==null||saved.favourites==null||saved.recentSongs==null||saved.reminders==null||saved.musicianship==null||saved.backing==null||saved.duet==null);}catch{return false}
+    try{const saved=JSON.parse(localStorage.getItem(STORE_KEY)||'null');return !!saved&&(saved.bpm==null||saved.waitMode==null||saved.tempoScale==null||saved.learnGoal==null||saved.reviewLog==null||saved.songViews==null||saved.userSongs==null||saved.favourites==null||saved.recentSongs==null||saved.reminders==null||saved.musicianship==null||saved.backing==null||saved.duet==null||saved.roster==null||saved.noteNames==null);}catch{return false}
   }
   if(storedSkinsNeedCleanup()||needsMigration())save();
   document.querySelector('.bottom-nav')?.addEventListener('keydown',event=>{
@@ -2144,6 +2238,17 @@
   window.addEventListener('offline', syncOffline);
   syncOffline();
   maybeRemind();
+  if(window.SonataI18n){
+    SonataI18n.setNoteNames(state.noteNames||'solfege');
+    SonataI18n.onLanguage(code=>{
+      if(state.noteNamesChosen) return;
+      const next=NOTE_BY_LANG[code]||'solfege';
+      if(state.noteNames===next) return;
+      state.noteNames=next;
+      save();
+      if(route==='play'||route==='profile'||route==='family') navigate(route);
+    });
+  }
   syncHeader();navigate('home');document.documentElement.classList.add('sonata-interactiva');
   if(state.micChoice==='unknown') showOnboarding();
 })();
