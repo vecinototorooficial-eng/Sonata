@@ -147,6 +147,14 @@ const dottedRest=`<score-partwise><part><measure><attributes><divisions>2</divis
 const restNotes=music.parseMusicXml(dottedRest);
 assert.deepEqual(restNotes.notes.map(step=>step.rest?`r${step.dur}`:step.right[0]), ['Do','rq','re','Re']);
 
+const longRest=`<score-partwise><part><measure><attributes><divisions>1</divisions></attributes>
+<note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration></note>
+<forward><duration>10</duration></forward>
+<note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration></note>
+</measure></part></score-partwise>`;
+const longNotes=music.parseMusicXml(longRest);
+assert.deepEqual(longNotes.notes.map(step=>step.rest?`r${step.dur}`:step.right[0]), ['Do','rw','rw','rh','Re']);
+
 const both={notes:[{right:['Do'], left:['Do3'], dur:'q'}]};
 assert.equal(music.songHand(both), 'both');
 assert.equal(music.songHand({fixedHand:'left', notes:['Do']}), 'left');
