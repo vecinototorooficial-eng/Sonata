@@ -170,8 +170,20 @@
       noteNames: source.noteNames==='letter' ? 'letter' : 'solfege',
       noteNamesChosen: source.noteNamesChosen===true,
       musicianship: sanitizeMusicianship(source.musicianship),
-      takes: sanitizeTakes(source.takes)
+      takes: sanitizeTakes(source.takes),
+      gym: sanitizeGym(source.gym)
     };
+  }
+  function sanitizeGym(value){
+    const out={};
+    const allowed=new Set(TECHNIQUE.map(item=>item.id));
+    if(!value||typeof value!=='object') return out;
+    Object.entries(value).forEach(([id,row])=>{
+      if(!allowed.has(id)||!row||typeof row!=='object') return;
+      const stars=Math.min(3, Math.max(0, Math.round(Number(row.stars)||0)));
+      if(stars) out[id]={stars};
+    });
+    return out;
   }
   const THEORY_IDS=['values','meter','accidentals','keys','scales'];
   const EAR_IDS=['highlow','interval','chord','rhythm','sight'];
@@ -987,8 +999,24 @@
     return errors;
   }
 
+  function techniqueLine(names, hand){
+    const step=name=>({[hand]:[name], dur:'q'});
+    return names.map(step).concat(names.slice(0,-1).reverse().map(step));
+  }
+  const TECHNIQUE = [
+    {id:'c-scale', kind:'scale', hand:'right', title:'Escala de Do', subtitle:'Una octava con la derecha, sube y baja', emoji:'🎹', xp:40, notes:techniqueLine(['Do','Re','Mi','Fa','Sol','La','Si','Do5'],'right')},
+    {id:'c-scale-lh', kind:'scale', hand:'left', title:'Escala de Do con la izquierda', subtitle:'De Do grave a Do central', emoji:'🤚', xp:40, notes:techniqueLine(['Do3','Re3','Mi3','Fa3','Sol3','La3','Si3','Do'],'left')},
+    {id:'am-five', kind:'scale', hand:'right', title:'La menor, cinco dedos', subtitle:'La, Si, Do, Re y Mi agudos', emoji:'🌙', xp:30, notes:techniqueLine(['La','Si','Do5','Re5','Mi5'],'right')},
+    {id:'c-arp', kind:'arpeggio', hand:'right', title:'Arpegio de Do', subtitle:'Do, Mi, Sol y Do agudo', emoji:'🎹', xp:35, notes:techniqueLine(['Do','Mi','Sol','Do5'],'right')},
+    {id:'g-arp', kind:'arpeggio', hand:'right', title:'Arpegio de Sol', subtitle:'Sol, Si, Re y Sol agudo', emoji:'🎹', xp:35, notes:techniqueLine(['Sol','Si','Re5','Sol5'],'right')},
+    {id:'f-arp', kind:'arpeggio', hand:'right', title:'Arpegio de Fa', subtitle:'Fa, La, Do y Fa agudo', emoji:'🎹', xp:35, notes:techniqueLine(['Fa','La','Do5','Fa5'],'right')},
+    {id:'am-arp', kind:'arpeggio', hand:'right', title:'Arpegio de La menor', subtitle:'La, Do y Mi agudos', emoji:'🌙', xp:35, notes:techniqueLine(['La','Do5','Mi5'],'right')},
+    {id:'g-five', kind:'drill', hand:'right', title:'Cinco dedos en Sol', subtitle:'Las cinco primeras notas de Sol mayor', emoji:'✋', xp:30, notes:techniqueLine(['Sol','La','Si','Do5','Re5'],'right')},
+    {id:'c-turn', kind:'drill', hand:'right', title:'Giro de Do', subtitle:'Cinco dedos, ida y vuelta', emoji:'🔄', xp:25, notes:techniqueLine(['Do','Re','Mi','Fa','Sol'],'right')}
+  ];
+
   const api = {
-    NOTES:FREQ, LETTER, TREBLE_Y, BASS_Y, BEATS, LINES, LESSONS, SONGS, CHEST_RANGES,
+    NOTES:FREQ, LETTER, TREBLE_Y, BASS_Y, BEATS, LINES, LESSONS, SONGS, TECHNIQUE, CHEST_RANGES,
     solfege, isBass, beats, effectiveBpm, bumpTempo, focusedPitches, normalizeEvent, normalizeScore, stepPitches, leadPitch, stepHand,
     planSlices, suggestLevel, reviewDue, scheduleReview, addDays, GOAL_SONGS, upcomingWindow,
     songGenre, songHand, filterSongs, parseMidi, parseMusicXml, practiceMinutes, backingEvents, duetNotes,
