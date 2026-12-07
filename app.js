@@ -73,9 +73,15 @@
     if(Array.isArray(list))list.forEach(add);
     return ids;
   }
+  function defaultNoteNames(){
+    let lang='en';
+    try{lang=localStorage.getItem('sonata_ui_language')||'en';}catch(e){}
+    return NOTE_BY_LANG[lang]||'solfege';
+  }
   function blankProfiles(progress){
     const snap=learnerSnapshot(progress);
-    return {...progress, activeProfile:'p1', roster:[{id:'p1', name:'Perfil 1', avatar:'🎹'}], library:{p1:snap}};
+    if(!snap.noteNamesChosen) snap.noteNames=defaultNoteNames();
+    return {...progress, noteNames:snap.noteNames, noteNamesChosen:!!snap.noteNamesChosen, activeProfile:'p1', roster:[{id:'p1', name:'Perfil 1', avatar:'🎹'}], library:{p1:snap}};
   }
   function learnerSnapshot(source){
     const out={};
@@ -564,8 +570,8 @@
     syncLibrary();
     return (state.roster||[]).map(person=>{
       const stats=familyStats(state.library[person.id]||{});
-      const weak=stats.weak.length?stats.weak.map(([name,count])=>`${noteName(name)} (${count})`).join(', '):'Ninguna por ahora.';
-      return `${person.avatar} ${person.name}\n${stats.xp} XP · ${stats.lessons} lecciones completas · ${stats.songs} canciones terminadas\n${stats.minutes} minutos de práctica · Racha ${stats.streak}\nNotas que más fallas: ${weak}`;
+      const weak=stats.weak.length?stats.weak.map(([name,count])=>`${textOf(noteName(name))} (${count})`).join(', '):textOf('Ninguna por ahora.');
+      return `${person.avatar} ${person.name}\n${stats.xp} XP · ${stats.lessons} ${textOf('lecciones completas')} · ${stats.songs} ${textOf('canciones terminadas')}\n${stats.minutes} ${textOf('Minutos de práctica')} · ${textOf('Racha')} ${stats.streak}\n${textOf('Notas que más fallas')}: ${weak}`;
     }).join('\n\n');
   }
   function profileSwitcher(){
@@ -580,8 +586,7 @@
     syncLibrary();
     const cards=(state.roster||[]).map(person=>{
       const stats=familyStats(state.library[person.id]||{});
-      const weak=stats.weak.length?stats.weak.map(([name,count])=>`${clean(noteName(name))} (${count})`).join(', '):'';
-      const weakText=weak?`<span data-i18n-skip>${weak}</span>`:'<span>Ninguna por ahora.</span>';
+      const weakText=stats.weak.length?stats.weak.map(([name,count])=>`<span>${clean(noteName(name))}</span> (${count})`).join(', '):'<span>Ninguna por ahora.</span>';
       const remove=state.roster.length>1?`<button class="btn ghost no-print" data-delete-profile="${person.id}">QUITAR</button>`:'';
       return `<article class="family-report"><h2><span aria-hidden="true">${person.avatar}</span> <span data-i18n-skip>${clean(person.name)}</span></h2><p><strong>${stats.xp}</strong> XP · <strong>${stats.lessons}</strong> <span>lecciones completas</span> · <strong>${stats.songs}</strong> <span>canciones terminadas</span></p><p><strong>${stats.minutes}</strong> <span>Minutos de práctica</span> · <span>Racha</span> <strong>${stats.streak}</strong></p><p><span>Notas que más fallas</span>: ${weakText}</p>${remove}</article>`;
     }).join('');
@@ -2121,10 +2126,10 @@
     if(e.target.closest('#retryActivity')&&activity){if(activity.type==='review')startReview();else if(activity.type==='warmup')startScaleWarmup();else if(activity.type==='mistakes')retryMistakes();else startActivity(activity.type,activity.id);return}
     if(e.target.closest('#shareResult')){shareResult();return}
     if(e.target.closest('#fakeCheckout')){toast('Todavía no se realizan pagos en el MVP.');return}
-    if(e.target.closest('#resetProgress')){const ask='¿Quieres borrar el progreso de este perfil en este dispositivo?';if(confirm(window.SonataI18n?window.SonataI18n.translate(ask):ask)){const id=state.activeProfile;const fresh=hydrateLearner({});fresh.activeProfile=id;fresh.roster=state.roster;fresh.library=state.library;fresh.micChoice=state.micChoice;state=fresh;save();navigate('home');toast('Progreso de prueba borrado.')}return}
+    if(e.target.closest('#resetProgress')){const ask='¿Quieres borrar el progreso de este perfil en este dispositivo?';if(confirm(window.SonataI18n?window.SonataI18n.translate(ask):ask)){const id=state.activeProfile;const fresh=hydrateLearner({});Object.assign(fresh,{micChoice:state.micChoice,centsTolerance:state.centsTolerance,micDebug:state.micDebug,bpm:state.bpm,metroClick:state.metroClick,rhythmOff:state.rhythmOff,dailyGoal:state.dailyGoal,streakFreeze:state.streakFreeze,dailyChestGate:state.dailyChestGate,waitMode:state.waitMode,tempoScale:state.tempoScale,loopGoal:state.loopGoal,loopAutoTempo:state.loopAutoTempo,noteNames:state.noteNames,noteNamesChosen:state.noteNamesChosen,backing:state.backing,duet:state.duet,reminders:state.reminders});fresh.activeProfile=id;fresh.roster=state.roster;fresh.library=state.library;state=fresh;save();navigate('home');toast('Progreso de prueba borrado.')}return}
     const profileButton=e.target.closest('[data-profile]');if(profileButton&&profileButton.dataset.profile!==state.activeProfile){adoptProfile(profileButton.dataset.profile);navigate('profile');return}
     const avatarButton=e.target.closest('[data-new-avatar]');if(avatarButton){draftAvatar=avatarButton.dataset.newAvatar;document.querySelectorAll('[data-new-avatar]').forEach(btn=>{const on=btn.dataset.newAvatar===draftAvatar;btn.classList.toggle('selected', on);btn.setAttribute('aria-pressed', on?'true':'false');});return}
-    const removeProfile=e.target.closest('[data-delete-profile]');if(removeProfile){const ask='¿Quitar este perfil de este dispositivo?';if(confirm(window.SonataI18n?window.SonataI18n.translate(ask):ask)){const id=removeProfile.dataset.profile;if((state.roster||[]).length<2)return;const removingActive=state.activeProfile===id;if(!removingActive)syncLibrary();state.roster=state.roster.filter(person=>person.id!==id);delete state.library[id];if(removingActive)adoptProfile(state.roster[0].id,{skipSync:true});else save();navigate('family');toast('Perfil quitado.');}return}
+    const removeProfile=e.target.closest('[data-delete-profile]');if(removeProfile){const ask='¿Quitar este perfil de este dispositivo?';if(confirm(window.SonataI18n?window.SonataI18n.translate(ask):ask)){const id=removeProfile.dataset.deleteProfile;if(!id||(state.roster||[]).length<2)return;const removingActive=state.activeProfile===id;if(!removingActive)syncLibrary();state.roster=state.roster.filter(person=>person.id!==id);delete state.library[id];if(removingActive)adoptProfile(state.roster[0].id,{skipSync:true});else save();navigate('family');toast('Perfil quitado.');}return}
     if(e.target.id==='printReport'){window.print();return}
     if(e.target.id==='shareReport'){const text=reportText();const title='Informe de Sonata';if(navigator.share){navigator.share({title, text}).catch(()=>{});return}const blob=new Blob([text],{type:'text/plain'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='sonata-informe.txt';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return}
   });
@@ -2241,10 +2246,16 @@
   if(window.SonataI18n){
     SonataI18n.setNoteNames(state.noteNames||'solfege');
     SonataI18n.onLanguage(code=>{
-      if(state.noteNamesChosen) return;
       const next=NOTE_BY_LANG[code]||'solfege';
-      if(state.noteNames===next) return;
-      state.noteNames=next;
+      syncLibrary();
+      let changed=false;
+      Object.values(state.library||{}).forEach(snap=>{
+        if(!snap||snap.noteNamesChosen||snap.noteNames===next) return;
+        snap.noteNames=next;
+        changed=true;
+      });
+      if(!state.noteNamesChosen&&state.noteNames!==next){state.noteNames=next;changed=true;}
+      if(!changed) return;
       save();
       if(route==='play'||route==='profile'||route==='family') navigate(route);
     });
