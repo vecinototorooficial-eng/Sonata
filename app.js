@@ -788,7 +788,9 @@
   function fallNowBeat(){
     if(!activity) return 0;
     if(!inTime()||activity.origin==null) return activity.expectedBeat;
-    return (performance.now()-activity.origin)/beatMs()-(activity.beatShift||0);
+    const clock=(performance.now()-activity.origin)/beatMs()-(activity.beatShift||0);
+    if(activity.perform) return clock;
+    return Math.min(clock, activity.expectedBeat);
   }
   function placeFalling(){
     const now=fallNowBeat();
