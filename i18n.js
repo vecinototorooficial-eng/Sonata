@@ -905,7 +905,46 @@
   "La partitura": "The score",
   "Tu toma": "Your take",
   "Verde coincide con la partitura. Rojo es otra nota.": "Green matches the score. Red is a different note.",
-  "Comparación con la partitura": "Comparison with the score"
+  "Comparación con la partitura": "Comparison with the score",
+  "Técnica": "Technique",
+  "TÉCNICA": "TECHNIQUE",
+  "Escalas y arpegios": "Scales and arpeggios",
+  "Do, Sol, Fa y La menor, con el metrónomo. Si una pasada sale bien, la siguiente va un poco más rápido.": "C, G, F and A minor, with the metronome. When a pass goes well, the next one is a little faster.",
+  "ABRIR EL GIMNASIO": "OPEN THE GYM",
+  "Gimnasio técnico": "Technique gym",
+  "Escalas, arpegios y ejercicios cortos en Do, Sol, Fa y La menor. El metrónomo y el modo espera siguen activos. Si la pasada sale bien, la siguiente va un poco más rápido.": "Scales, arpeggios and short drills in C, G, F and A minor. The metronome and wait mode stay on. When a pass goes well, the next one is a little faster.",
+  "Sol mayor y Fa mayor completas usan teclas negras. Este piano practica la parte que cabe en las teclas blancas: cinco dedos en Sol, y el arpegio de Fa. El movimiento contrario llega más adelante.": "Full G major and F major use black keys. This piano practices the part that fits on the white keys: five fingers in G, and the F arpeggio. Contrary motion comes later.",
+  "Escalas": "Scales",
+  "Arpegios": "Arpeggios",
+  "Ejercicios cortos": "Short drills",
+  "Escala de Do con la izquierda": "C scale with the left hand",
+  "De Do grave a Do central": "From low C to middle C",
+  "Una octava con la derecha, sube y baja": "One octave with the right hand, up and down",
+  "La menor, cinco dedos": "A minor, five fingers",
+  "La, Si, Do, Re y Mi agudos": "A, B, high C, high D and high E",
+  "Arpegio de Do": "C arpeggio",
+  "Do, Mi, Sol y Do agudo": "C, E, G and high C",
+  "Arpegio de Sol": "G arpeggio",
+  "Sol, Si, Re y Sol agudo": "G, B, high D and high G",
+  "Arpegio de Fa": "F arpeggio",
+  "Fa, La, Do y Fa agudo": "F, A, high C and high F",
+  "Arpegio de La menor": "A minor arpeggio",
+  "La, Do y Mi agudos": "A, high C and high E",
+  "Cinco dedos en Sol": "Five fingers in G",
+  "Las cinco primeras notas de Sol mayor": "The first five notes of G major",
+  "Giro de Do": "C turn",
+  "Cinco dedos, ida y vuelta": "Five fingers, up and back",
+  "¡Técnica lista!": "Technique done!",
+  "Sigue el metrónomo. Si aciertas, la siguiente vuelta va un poco más rápido.": "Follow the metronome. If you play it cleanly, the next pass is a little faster.",
+  "La derecha empieza con el pulgar en Do. El pulgar cruza y vuelve a caer en Fa.": "The right hand starts with the thumb on C. The thumb crosses and lands on F.",
+  "La izquierda empieza con el meñique en Do grave. El pulgar cruza en Fa grave.": "The left hand starts with the little finger on low C. The thumb crosses onto low F.",
+  "El pulgar derecho va en La. Los dedos 1 a 5 cubren La, Si, Do, Re y Mi.": "The right thumb goes on A. Fingers 1 to 5 cover A, B, C, D and E.",
+  "En el arpegio de Do, el pulgar va en Do y el meñique en Do agudo.": "In the C arpeggio, the thumb plays C and the little finger plays high C.",
+  "En el arpegio de Sol, el pulgar va en Sol y el meñique en Sol agudo.": "In the G arpeggio, the thumb plays G and the little finger plays high G.",
+  "En el arpegio de Fa, el pulgar va en Fa y el meñique en Fa agudo.": "In the F arpeggio, the thumb plays F and the little finger plays high F.",
+  "En el arpegio de La menor, el pulgar va en La, el medio en Do y el meñique en Mi.": "In the A minor arpeggio, the thumb plays A, the middle finger plays C and the little finger plays E.",
+  "El pulgar derecho va en Sol. Los dedos 1 a 5 cubren Sol, La, Si, Do y Re.": "The right thumb goes on G. Fingers 1 to 5 cover G, A, B, C and D.",
+  "El pulgar derecho va en Do central. Los dedos 1 a 5 cubren Do, Re, Mi, Fa y Sol.": "The right thumb goes on middle C. Fingers 1 to 5 cover C, D, E, F and G."
 };
   const regexes = [
     [new RegExp("^¡Hola de nuevo! 👋$"),"Welcome back! 👋"],
@@ -1018,7 +1057,8 @@
     [/^(\d+) estrellas$/, {en:'$1 stars', pt:'$1 estrelas', fr:'$1 étoiles', it:'$1 stelle', de:'$1 Sterne'}],
     [/^Dedo (\d+)$/, {en:'Finger $1', pt:'Dedo $1', fr:'Doigt $1', it:'Dito $1', de:'Finger $1'}],
     [/^PLAN DE HOY · (\d+) MIN$/, {en:"TODAY'S PLAN · $1 MIN", pt:'PLANO DE HOJE · $1 MIN', fr:'PLAN DU JOUR · $1 MIN', it:'PIANO DI OGGI · $1 MIN', de:'HEUTIGER PLAN · $1 MIN'}],
-    [/^(\d+) min · (.+)$/, {en:'$1 min · $2', pt:'$1 min · $2', fr:'$1 min · $2', it:'$1 min · $2', de:'$1 Min. · $2'}]
+    [/^(\d+) min · (.+)$/, {en:'$1 min · $2', pt:'$1 min · $2', fr:'$1 min · $2', it:'$1 min · $2', de:'$1 Min. · $2'}],
+    [/^Un poco más rápido: (\d+)% del tempo\.$/, {en:'A little faster: $1% tempo.', pt:'Um pouco mais rápido: $1% do tempo.', fr:'Un peu plus vite : $1 % du tempo.', it:'Un po’ più veloce: $1% del tempo.', de:'Etwas schneller: $1 % Tempo.'}]
   ];
   let language=LANGS.includes(localStorage.getItem(STORAGE))?localStorage.getItem(STORAGE):'en';
   let noteNames='solfege';
