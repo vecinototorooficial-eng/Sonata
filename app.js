@@ -1592,15 +1592,39 @@
     handsRun.timers=[];
     handsRun.live=false;
   }
+  function handsDurFromBeats(beats){
+    if(beats===0.5) return 'e';
+    if(beats===1) return 'q';
+    if(beats===2) return 'h';
+    if(beats===3) return 't';
+    if(beats===4) return 'w';
+    return 'q';
+  }
+  function handsLane(events, hand, meter){
+    const ordered=events.map((ev,index)=>({ev,index})).filter(item=>item.ev.hand===hand).sort((a,b)=>a.ev.beat-b.ev.beat);
+    let cursor=0;
+    const cells=[];
+    for(const {ev,index} of ordered){
+      const gap=ev.beat-cursor;
+      if(gap>1e-6) cells.push(`<div class="rhythm-cell is-rest" style="flex:${gap}" aria-hidden="true"></div>`);
+      cells.push(`<div class="rhythm-cell is-tap" data-hands-cell="${index}" style="flex:${ev.beats};display:flex;align-items:center;justify-content:center;">${ev.name}</div>`);
+      cursor=ev.beat+ev.beats;
+    }
+    const tail=meter-cursor;
+    if(tail>1e-6) cells.push(`<div class="rhythm-cell is-rest" style="flex:${tail}" aria-hidden="true"></div>`);
+    return cells.join('');
+  }
   function handsPage(){
     clearHands();
     const pattern=Music.handsPattern(state.handsLevel||1);
     handsRun={pattern, events:pattern.events.map(ev=>({...ev})), live:false, origin:0, beatMs:60000/Music.effectiveBpm(state.bpm, state.tempoScale), timers:[], raf:0, done:false, wrong:{right:0,left:0}};
-    const lane=hand=>handsRun.events.map((ev,index)=>ev.hand===hand?`<div class="rhythm-cell is-tap" data-hands-cell="${index}" style="flex:${ev.beats}"><span>${noteName(ev.name)}</span></div>`:'').join('');
+    const lane=hand=>handsLane(handsRun.events, hand, pattern.meter);
     return `${heading('Dos manos','Cada mano sigue su ritmo. La precisión se cuenta por separado.')}
       <section class="rhythm-card"><p><span>Nivel</span> <span>${pattern.level} de 8</span> · <span>${pattern.label}</span></p><p>Latencia guardada: ${state.latencyMs||0} ms.</p>
       <p><span>Mano derecha</span></p><div class="rhythm-track" id="handsRight">${lane('right')}</div>
+      <div class="staff" id="handsStaffRight"></div>
       <p><span>Mano izquierda</span></p><div class="rhythm-track" id="handsLeft">${lane('left')}</div>
+      <div class="staff" id="handsStaffLeft"></div>
       <b id="handsWord">Preparado</b>
       <p id="handsScore">Derecha: 0 de 0. Izquierda: 0 de 0.</p>
       <p id="handsResult"></p>
@@ -1613,6 +1637,7 @@
     if(!handsRun) return;
     document.querySelectorAll('[data-hands-cell]').forEach(cell=>{
       const ev=handsRun.events[Number(cell.dataset.handsCell)];
+      cell.classList.remove('is-on','is-early','is-late','is-miss');
       if(!ev||!ev.mark) return;
       cell.classList.add('is-'+ev.mark);
     });
@@ -1628,6 +1653,21 @@
     };
     const score=document.getElementById('handsScore');
     if(score) score.textContent=`Derecha: ${line('right')}. Izquierda: ${line('left')}.`;
+    const staffRight=document.getElementById('handsStaffRight');
+    const staffLeft=document.getElementById('handsStaffLeft');
+    const nextRight=handsRun.events.find(ev=>ev.hand==='right'&&!ev.mark);
+    const nextLeft=handsRun.events.find(ev=>ev.hand==='left'&&!ev.mark);
+    if(staffRight){
+      staffRight.innerHTML=nextRight?Music.drawCurrent({right:[nextRight.name], left:[], dur:handsDurFromBeats(nextRight.beats), rest:false, chord:''}):'';
+    }
+    if(staffLeft){
+      staffLeft.innerHTML=nextLeft?Music.drawCurrent({right:[], left:[nextLeft.name], dur:handsDurFromBeats(nextLeft.beats), rest:false, chord:''}):'';
+    }
+    const expected=new Set([nextRight,nextLeft].map(ev=>ev&&ev.name).filter(Boolean));
+    document.querySelectorAll('.practice-keyboard .white-key').forEach(key=>{
+      key.classList.remove('guide-target');
+      if(expected.has(key.dataset.note)) key.classList.add('guide-target');
+    });
   }
   function handsFrame(){
     if(!handsRun||!handsRun.live||handsRun.done) return;
@@ -1645,17 +1685,24 @@
   function startHands(){
     if(route!=='hands'||!handsRun) return;
     clearHands();
-    const beatMs=60000/Music.effectiveBpm(state.bpm, state.tempoScale);
-    const count=handsRun.pattern.meter;
+    const pattern=Music.handsPattern(state.handsLevel||1);
+    handsRun={pattern, events:pattern.events.map(ev=>({...ev})), live:false, origin:0, beatMs:60000/Music.effectiveBpm(state.bpm, state.tempoScale), timers:[], raf:0, done:false, wrong:{right:0,left:0}};
+    const beatMs=handsRun.beatMs;
+    const count=pattern.meter;
     const now=performance.now();
-    handsRun.events.forEach(ev=>{delete ev.mark;});
-    handsRun.beatMs=beatMs;
+    const rightNode=document.getElementById('handsRight');
+    const leftNode=document.getElementById('handsLeft');
+    if(rightNode) rightNode.innerHTML=handsLane(handsRun.events,'right',pattern.meter);
+    if(leftNode) leftNode.innerHTML=handsLane(handsRun.events,'left',pattern.meter);
+    const result=document.getElementById('handsResult');
+    if(result) result.textContent='';
+    const word=document.getElementById('handsWord');
+    if(word) word.textContent='Preparado';
     handsRun.origin=now+count*beatMs;
     handsRun.done=false;
     handsRun.live=true;
     handsRun.wrong={right:0,left:0};
     handsRun.timers=[];
-    const word=document.getElementById('handsWord');
     for(let i=0;i<count;i++){
       handsRun.timers.push(setTimeout(()=>{
         playBackingTone('Do3');
@@ -1677,21 +1724,37 @@
     const latency=fromInstrument?Math.min(250, Math.max(0, state.latencyMs||0)):0;
     const clock=(when-latency-handsRun.origin)/handsRun.beatMs;
     if(!Number.isFinite(clock)||clock<0) return;
-    const next=handsRun.events.find(ev=>ev.hand===which&&!ev.mark);
-    if(!next) return;
-    const delta=clock-next.beat;
-    if(delta>Music.rhythmLateLimit(next.beats)) return;
     const word=document.getElementById('handsWord');
-    if(name!==next.name){
-      handsRun.wrong[which]=(handsRun.wrong[which]||0)+1;
-      if(word) word.textContent=which==='left'?'Esa no es la nota de la izquierda.':'Esa no es la nota de la derecha.';
+    let next=handsRun.events.find(ev=>ev.hand===which&&!ev.mark);
+    if(!next) return;
+    while(next){
+      const delta=clock-next.beat;
+      // Too early: don't consume a future note.
+      if(delta<-0.45){
+        if(word) word.textContent='Pronto';
+        return;
+      }
+      if(delta>Music.rhythmLateLimit(next.beats)){
+        // Overdue note: close it as miss so the hit can advance.
+        next.mark='miss';
+        paintHands();
+        if(handsRun.events.every(ev=>ev.mark)) finishHands();
+        next=handsRun.events.find(ev=>ev.hand===which&&!ev.mark);
+        if(!next) return;
+        continue;
+      }
+      if(name!==next.name){
+        handsRun.wrong[which]=(handsRun.wrong[which]||0)+1;
+        if(word) word.textContent=which==='left'?'Esa no es la nota de la izquierda.':'Esa no es la nota de la derecha.';
+        return;
+      }
+      if(!fromInstrument) playTone(name, 180);
+      next.mark=Music.judgeTiming(delta);
+      if(word) word.textContent=next.mark==='on'?'A tiempo':next.mark==='early'?'Pronto':'Tarde';
+      paintHands();
+      if(handsRun.events.every(ev=>ev.mark)) finishHands();
       return;
     }
-    if(!fromInstrument) playTone(name, 180);
-    next.mark=Music.judgeTiming(delta);
-    if(word) word.textContent=next.mark==='on'?'A tiempo':next.mark==='early'?'Pronto':'Tarde';
-    paintHands();
-    if(handsRun.events.every(ev=>ev.mark)) finishHands();
   }
   function finishHands(){
     if(!handsRun||handsRun.done) return;
