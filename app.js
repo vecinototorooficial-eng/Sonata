@@ -151,7 +151,7 @@
       return !!saved && JSON.stringify(saved.ownedSkins)!==JSON.stringify(state.ownedSkins);
     }catch{return false}
   }
-  let route='home',activity=null,audioContext=null,micStream=null,micContext=null,micSource=null,micNode=null,micRaf=null,micTracker=null,ignoreMicUntil=0,micOpening=null,micPending=null,micOpeningEpoch=0,micEpoch=0;
+  let route='home',activity=null,rhythmRun=null,audioContext=null,micStream=null,micContext=null,micSource=null,micNode=null,micRaf=null,micTracker=null,ignoreMicUntil=0,micOpening=null,micPending=null,micOpeningEpoch=0,micEpoch=0;
   const Mic=window.SonataMic;
   const micSession=Mic.createSession();
   function applyMicChoice(){
@@ -530,6 +530,7 @@
       <section class="plan-card"><div class="eyebrow">TÉCNICA</div><h2>Escalas y arpegios</h2><p>Do, Sol, Fa y La menor, con el metrónomo. Si una pasada sale bien, la siguiente va un poco más rápido.</p><button class="btn" data-nav="gym">ABRIR EL GIMNASIO</button></section>
       <section class="plan-card"><div class="eyebrow">MÚSICOS</div><h2>Oído, teoría y lectura</h2><p>Juegos cortos de oído, lecciones de teoría y frases al azar. Suman XP y no borran tu progreso.</p><button class="btn" data-nav="musicianship">PRACTICAR EL OÍDO</button></section>
       ${sightCard()}
+      ${rhythmCard()}
       ${section('Continuar aprendiendo','Ver curso','path')}
       <section class="hero"><div class="hero-art"><div class="sheet"><span>♫</span></div></div><div class="hero-copy"><div class="eyebrow">UNIDAD ${l.unit} · ${l.unit===1?'FUNDAMENTOS':'NIVEL INTERMEDIO'}</div><h2>${clean(l.title)}</h2><p><span>${clean(l.subtitle)}</span>. <span>Practica nota a nota y consigue estrellas.</span></p><button class="btn" data-lesson="${l.id}">${isLocked(l)?'VER SONATA COMPLETO':finish===LESSONS.length?'REPETIR LECCIÓN':'CONTINUAR →'}</button></div></section>
       <section class="stats"><div class="stat"><div class="s-icon">✦</div><div><b>${state.xp} XP</b><small>Experiencia</small></div></div><div class="stat"><div class="s-icon">🔥</div><div><b>${state.streak} ${state.streak===1?'día':'días'}</b><small>Racha de práctica</small></div></div><div class="stat"><div class="s-icon">🎵</div><div><b>${finish} de ${LESSONS.length}</b><small>Lecciones</small></div></div></section>
@@ -895,6 +896,152 @@
     activity={type:'sight',id:'sight',title:'Lectura a primera vista',notes:Music.normalizeScore(exercise.notes),index:0,correct:0,mistakes:0,attempts:0,source:'pantalla',finished:false,hand:exercise.hands==='both'?'both':exercise.hands,handFocus:'both',chooseHand:false,placeHands:true,waiting:false,loopStart:-1,loopEnd:-1,loopEnabled:false,loopClean:0,passMistakes:0,meter:exercise.meter,pickup:0,fixedHand:exercise.hands,collected:[],expectedBeat:0,onTime:0,timed:0,origin:null,counting:false,perform:false,missLog:[],stepMissed:false,beatShift:0};
     navigate('play');
     openMicForPractice();
+  }
+  function rhythmCard(){
+    const plan=Music.rhythmPlan(state.rhythmLevel||1);
+    return `<section class="plan-card"><div class="eyebrow">RITMO</div><h2>Juego de ritmo</h2><p>Toca el pulso o cualquier tecla blanca. El nivel cambia si vas a tiempo. La compensación de latencia guardada cuenta.</p><p><span>Nivel</span> <span>${plan.level} de 8</span> · <span>${plan.label}</span></p><button class="btn" data-nav="rhythm">EMPEZAR RITMO</button></section>`;
+  }
+  function clearRhythmTimers(){
+    if(!rhythmRun) return;
+    if(rhythmRun.raf) cancelAnimationFrame(rhythmRun.raf);
+    (rhythmRun.clicks||[]).forEach(id=>clearTimeout(id));
+    rhythmRun.raf=0;
+    rhythmRun.clicks=[];
+    rhythmRun.live=false;
+  }
+  function rhythmCells(pattern){
+    return pattern.events.map((ev,index)=>{
+      const mark=ev.mark?` is-${ev.mark}`:'';
+      return `<div class="rhythm-cell${ev.rest?' is-rest':' is-tap'}${mark}" data-rhythm-cell="${index}" style="flex:${ev.beats}" aria-label="${ev.rest?'Silencio':'Pulso'}"></div>`;
+    }).join('');
+  }
+  function rhythmPage(){
+    clearRhythmTimers();
+    const plan=Music.rhythmPlan(state.rhythmLevel||1);
+    const pattern=Music.rhythmPattern(plan.level, Date.now()%100000);
+    rhythmRun={pattern, live:false, origin:0, beatMs:60000/Music.effectiveBpm(state.bpm, state.tempoScale), index:0, clicks:[], raf:0, lastHit:0, done:false};
+    return `${heading('Entrena el pulso','Un patrón corto. Toca el botón, el micrófono, MIDI o las letras. La barra muestra pronto, a tiempo o tarde.')}
+      <section class="rhythm-card"><p><span>Nivel</span> <span>${plan.level} de 8</span> · <span>${plan.label}</span></p><p>Latencia guardada: ${state.latencyMs||0} ms.</p><div class="rhythm-track" id="rhythmTrack">${rhythmCells(pattern)}</div><div class="rhythm-judge"><div class="rhythm-lane" aria-hidden="true"><span id="rhythmMark"></span></div><b id="rhythmWord">Preparado</b></div><p id="rhythmResult"></p><div class="lesson-controls"><button class="btn" id="rhythmTap">TOCA EL PULSO</button><button class="btn secondary" id="rhythmStart">EMPEZAR</button></div><button class="btn ghost" data-nav="home">Volver al inicio</button></section>`;
+  }
+  function paintRhythmJudge(mark, delta){
+    const word=mark==='on'?'A tiempo':mark==='early'?'Pronto':mark==='late'?'Tarde':'Te has pasado el pulso.';
+    const node=document.getElementById('rhythmWord');
+    if(node) node.textContent=word;
+    const dot=document.getElementById('rhythmMark');
+    if(dot){
+      const clamped=Math.max(-0.6, Math.min(0.6, Number(delta)||0));
+      dot.style.left=`${50+(clamped/0.6)*42}%`;
+      dot.className='is-'+mark;
+    }
+  }
+  function paintRhythmCells(beat){
+    if(!rhythmRun) return;
+    document.querySelectorAll('[data-rhythm-cell]').forEach(cell=>{
+      const ev=rhythmRun.pattern.events[Number(cell.dataset.rhythmCell)];
+      if(!ev) return;
+      cell.classList.toggle('is-now', !!(rhythmRun.live&&beat>=ev.beat&&beat<ev.beat+ev.beats));
+      cell.classList.toggle('is-on', ev.mark==='on');
+      cell.classList.toggle('is-early', ev.mark==='early');
+      cell.classList.toggle('is-late', ev.mark==='late');
+      cell.classList.toggle('is-miss', ev.mark==='miss');
+    });
+  }
+  function startRhythmRound(){
+    if(!rhythmRun||route!=='rhythm') return;
+    clearRhythmTimers();
+    const beatMs=60000/Music.effectiveBpm(state.bpm, state.tempoScale);
+    const count=rhythmRun.pattern.meter;
+    const now=performance.now();
+    rhythmRun.pattern.events.forEach(ev=>{delete ev.mark;});
+    rhythmRun.beatMs=beatMs;
+    rhythmRun.origin=now+count*beatMs;
+    rhythmRun.index=0;
+    rhythmRun.lastHit=0;
+    rhythmRun.done=false;
+    rhythmRun.live=true;
+    rhythmRun.clicks=[];
+    const result=document.getElementById('rhythmResult');
+    if(result) result.textContent='';
+    for(let i=0;i<count;i++){
+      rhythmRun.clicks.push(setTimeout(()=>{
+        playClick(i===0, true);
+        const word=document.getElementById('rhythmWord');
+        if(word) word.textContent=`Cuenta ${count-i}`;
+      }, i*beatMs));
+    }
+    if(!practiceStamp) practiceStamp=performance.now();
+    paintRhythmCells(-1);
+    rhythmRun.raf=requestAnimationFrame(rhythmFrame);
+    openMicForPractice();
+  }
+  function rhythmTaps(){return rhythmRun?rhythmRun.pattern.events.filter(ev=>!ev.rest):[];}
+  function rhythmHit(when, fromInstrument){
+    if(!rhythmRun||!rhythmRun.live||rhythmRun.done||route!=='rhythm') return;
+    const now=Number(when);
+    if(!Number.isFinite(now)||now<rhythmRun.origin) return;
+    if(now-rhythmRun.lastHit<140) return;
+    const taps=rhythmTaps();
+    const ev=taps[rhythmRun.index];
+    if(!ev||ev.mark) return;
+    // The on-screen tap is immediate. A microphone or MIDI note arrives late, so only those use the saved offset.
+    const delta=Music.rhythmDelta(now, rhythmRun.origin, fromInstrument?state.latencyMs:0, ev.beat, rhythmRun.beatMs);
+    if(delta<-0.45){paintRhythmJudge('early', delta);return;}
+    const mark=delta>0.45?'miss':Music.judgeTiming(delta);
+    ev.mark=mark;
+    rhythmRun.index++;
+    rhythmRun.lastHit=now;
+    paintRhythmJudge(mark, delta);
+    paintRhythmCells((now-rhythmRun.origin)/rhythmRun.beatMs);
+  }
+  function rhythmFrame(){
+    if(!rhythmRun||!rhythmRun.live||route!=='rhythm') return;
+    const beat=(performance.now()-rhythmRun.origin)/rhythmRun.beatMs;
+    const taps=rhythmTaps();
+    while(rhythmRun.index<taps.length){
+      const ev=taps[rhythmRun.index];
+      if(ev.mark){rhythmRun.index++;continue;}
+      if(beat<=ev.beat+0.45) break;
+      ev.mark='miss';
+      rhythmRun.index++;
+      paintRhythmJudge('miss', 0.5);
+    }
+    paintRhythmCells(beat);
+    const end=rhythmRun.pattern.meter*rhythmRun.pattern.bars;
+    if(rhythmRun.index>=taps.length&&beat>=end){finishRhythm();return;}
+    rhythmRun.raf=requestAnimationFrame(rhythmFrame);
+  }
+  function finishRhythm(){
+    if(!rhythmRun||rhythmRun.done) return;
+    rhythmRun.done=true;
+    rhythmRun.live=false;
+    clearRhythmTimers();
+    const taps=rhythmTaps();
+    const on=taps.filter(ev=>ev.mark==='on').length;
+    const accuracy=Math.round(on/Math.max(1,taps.length)*100);
+    const xp=accuracy>=90?20:accuracy>=75?12:6;
+    state.xp+=xp;
+    state.rhythmLevel=Music.nextRhythmLevel(state.rhythmLevel, accuracy);
+    const today=dailyKey();
+    if(!state.practiceDays.includes(today)) state.practiceDays.push(today);
+    updateStreak();
+    trackMissionProgress('rhythm');
+    const awardedCoins=state.dailyCoinDate===today?0:40;
+    if(awardedCoins){state.coins+=awardedCoins;state.dailyCoinDate=today;}
+    if(!state.sessionDays||typeof state.sessionDays!=='object') state.sessionDays={};
+    const day=state.sessionDays[today]&&typeof state.sessionDays[today]==='object'?state.sessionDays[today]:{sessions:0,accuracySum:0,accuracyCount:0};
+    day.sessions+=1;
+    day.accuracySum+=accuracy;
+    day.accuracyCount+=1;
+    state.sessionDays[today]=day;
+    state.sessionHistory.push({date:today,accuracy,rhythm:accuracy,id:'rhythm'});
+    state.sessionHistory=state.sessionHistory.slice(-30);
+    endPracticeClock();
+    save();
+    const result=document.getElementById('rhythmResult');
+    if(result) result.innerHTML=`<b>¡Ritmo listo!</b> <span>${on} de ${taps.length}</span> <span>Aciertos a tiempo</span>. <span>Siguiente nivel</span> <span>${state.rhythmLevel} de 8</span>`;
+    const word=document.getElementById('rhythmWord');
+    if(word) word.textContent='¡Ritmo listo!';
+    paintRhythmCells(99);
   }
   // Guía ilustrativa para principiantes; no sustituye la digitación de una partitura revisada.
   // Pulgar=1 en las dos manos. En la derecha el 1 cae en la nota más grave de la posición; en la izquierda, en la más aguda.
@@ -1458,12 +1605,13 @@
   function navigate(next){
     if(next!=='practice') cancelLatencyMeasure();
     clearTakePlayback();
+    clearRhythmTimers();
     if(next!=='placement') stopPlacePulse();
     const micNav=Mic.noteNavigation(micSession, next);
     if(micNav==='stop') stopInputs();
     else if(micNav==='resume-context') resumeKnownContexts();
     route=next;
-    const pages={home,path,songs,rewards,shop,missions,profile,family:familyPage,premium:paywall,play:playPage,result:resultPage,calibrate:calibratePage,diagnose:diagnosePage,placement:placementPage,musicianship:musicianshipPage,gym:gymPage,courses:coursesPage,course:coursePage,practice:practicePage};
+    const pages={home,path,songs,rewards,shop,missions,profile,family:familyPage,premium:paywall,play:playPage,result:resultPage,calibrate:calibratePage,diagnose:diagnosePage,placement:placementPage,musicianship:musicianshipPage,gym:gymPage,courses:coursesPage,course:coursePage,practice:practicePage,rhythm:rhythmPage};
     listenStateSource='';listenNoteSource='';
     if(next==='play'&&activity) skipOtherHand();
     main.innerHTML=(pages[next]||home)();
@@ -1492,6 +1640,7 @@
       updateFingerGuide();updateScore();beginPracticeClock();startMetronome();scheduleRest();armPerform();startFalling();playDuetForCurrent();playBackingForStep();paintChordSymbol();
     }
     else endPracticeClock();
+    if(next==='rhythm') openMicForPractice();
     armChestClock();
   }
   function playTone(note, muteMs){
@@ -2432,6 +2581,7 @@
     const message=Music.midiEvent(status,data1,data2);
     if(message.type==='sustain'){sustainDown=message.down;paintPedal();return;}
     if(message.type!=='note') return;
+    if(route==='rhythm'){rhythmHit(performance.now(), true);return;}
     const name=Music.midiNoteName(data1);
     if(name) handleNote(name,'midi');
   }
@@ -2655,7 +2805,7 @@
       Mic.tick(micSession, heardAt);
       if(heardAt<ignoreMicUntil||(micSession.ignoreUntil&&heardAt<micSession.ignoreUntil)){micTracker.reset();paintListen(window.SonataPitch.rms(buffer),null,null,null);return;}
       Mic.noteFrame(micSession, heardAt);
-      if(route!=='play'&&route!=='calibrate'&&route!=='diagnose'&&route!=='musicianship'){paintListen(window.SonataPitch.rms(buffer),null,null,null);return;}
+      if(route!=='play'&&route!=='calibrate'&&route!=='diagnose'&&route!=='musicianship'&&route!=='rhythm'){paintListen(window.SonataPitch.rms(buffer),null,null,null);return;}
       const frame=micTracker.push(buffer,micContext.sampleRate);
       paintListen(frame.level,frame.note,frame.frequency,frame.confidence);
       if(route==='diagnose') noteDiagnostic(frame);
@@ -2663,6 +2813,7 @@
       if(route==='calibrate'&&(frame.emit==='Do'||frame.emit==='Do5')) markCalibrated(frame.emit);
       else if(route==='play') handleNote(frame.emit,'micrófono');
       else if(route==='musicianship') musicianshipNote(frame.emit);
+      else if(route==='rhythm') rhythmHit(heardAt, true);
     };
     listen();
     paintListen(0,null);
@@ -2833,6 +2984,8 @@
     if(e.target.closest('#calibrateDone')){navigate('path');return}
     const nav=e.target.closest('[data-nav]');if(nav){if(nav.dataset.nav==='musicianship') earMode='hub'; navigate(nav.dataset.nav);return}
     if(e.target.closest('#startSight')){startSight();return}
+    if(e.target.closest('#rhythmStart')){startRhythmRound();return}
+    if(e.target.closest('#rhythmTap')){rhythmHit(performance.now());return}
     const ear=e.target.closest('[data-ear]');if(ear){if(ear.dataset.ear==='hub'){earMode='hub';navigate('musicianship');}else startEar(ear.dataset.ear);return}
     const earAnswer=e.target.closest('[data-ear-answer]');if(earAnswer){answerEar(earAnswer.dataset.earAnswer);return}
     const theory=e.target.closest('[data-theory]');if(theory){openTheory(theory.dataset.theory);return}
@@ -3075,6 +3228,12 @@
   }
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape'){dismissPrize();return}
+    if(route==='rhythm'){
+      if(e.repeat||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) return;
+      if(document.activeElement?.id==='rhythmTap'||document.activeElement?.id==='rhythmStart') return;
+      if(e.code==='Space'||noteFromComputerKey(e)){e.preventDefault();rhythmHit(performance.now());}
+      return;
+    }
     if((route!=='play'&&route!=='musicianship')||e.repeat||['INPUT','TEXTAREA'].includes(document.activeElement?.tagName))return;
     const note=noteFromComputerKey(e);
     if(note){e.preventDefault(); if(route==='musicianship') musicianshipNote(note); else handleNote(note)}

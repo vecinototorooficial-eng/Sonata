@@ -389,3 +389,20 @@ body:has(.lesson-stage) .staff.grand,body:has(.lesson-stage) .music-staff-svg.gr
 .fall-note.is-current{background:#1686d9;color:#fff}
 body:has(.lesson-stage) .fall-board{grid-area:staff;height:168px;max-width:none;width:100%}
 @media(max-width:650px){body:has(.lesson-stage) .fall-board{height:150px}.fall-note{width:22px;margin-left:-11px;font-size:10px}}
+.rhythm-card{border:1px solid var(--stroke);border-radius:18px;padding:16px;background:#fff}
+.rhythm-track{display:flex;gap:6px;min-height:72px;margin:12px 0}
+.rhythm-cell{border-radius:12px;background:#e7f3fb;min-width:0}
+.rhythm-cell.is-rest{background:repeating-linear-gradient(135deg,#f4f7f9,#f4f7f9 6px,#e1e8ee 6px,#e1e8ee 12px)}
+.rhythm-cell.is-now{outline:3px solid #218fe0}
+.rhythm-cell.is-on{background:#1f9d6a}
+.rhythm-cell.is-early{background:#e2a51a}
+.rhythm-cell.is-late{background:#d4672f}
+.rhythm-cell.is-miss{background:#8aa0b0}
+.rhythm-judge{margin:8px 0 12px}
+.rhythm-lane{position:relative;height:28px;border-radius:999px;background:linear-gradient(90deg,#e2a51a 0%,#1f9d6a 50%,#d4672f 100%)}
+.rhythm-lane span{position:absolute;top:4px;left:50%;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:#fff;border:3px solid #16324a}
+.rhythm-lane span.is-on{border-color:#1f9d6a}
+.rhythm-lane span.is-early{border-color:#8a6410}
+.rhythm-lane span.is-late{border-color:#d4672f}
+.rhythm-lane span.is-miss{border-color:#5d7386}
+#rhythmWord{display:block;margin-top:6px;font-size:16px}
