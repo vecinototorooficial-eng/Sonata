@@ -207,17 +207,7 @@
         if(Number.isFinite(ms) && ms>0) log[key] = Math.min(ms, 8*60*60*1000);
       }
     }
-    const rawHistory = Array.isArray(source.sessionHistory) ? source.sessionHistory.filter(item=>item && typeof item==='object') : [];
-    const history = rawHistory.length<=30 ? rawHistory : (()=> {
-      const maxDate = rawHistory.map(row=>row.date).filter(dateOk).sort().pop();
-      if(!maxDate) return rawHistory.slice(-30);
-      const keepStart = addDays(maxDate, -6);
-      const keepFromWeek = rawHistory.filter(row=>row.date>=keepStart);
-      if(keepFromWeek.length>=30) return keepFromWeek;
-      const remaining = rawHistory.filter(row=>row.date<keepStart);
-      const keepRemaining = remaining.slice(-(30-keepFromWeek.length));
-      return keepRemaining.concat(keepFromWeek);
-    })();
+    const history = Array.isArray(source.sessionHistory) ? source.sessionHistory.filter(item=>item && typeof item==='object').slice(-30) : [];
     const missed = {};
     if(source.missedNotes && typeof source.missedNotes==='object'){
       for(const [name, count] of Object.entries(source.missedNotes)){
@@ -1196,11 +1186,7 @@
     const saved=progress&&typeof progress==='object'?progress:{};
     const history=Array.isArray(saved.sessionHistory)?saved.sessionHistory:[];
     const average=key=>{
-      const nums=history.map(row=>{
-        const value=row&&row[key];
-        if(value==null) return NaN;
-        return Number(value);
-      }).filter(finiteNumber);
+      const nums=history.map(row=>row&&row[key]).filter(finiteNumber);
       if(!nums.length) return 0;
       return Math.round(nums.reduce((sum,n)=>sum+n,0)/nums.length);
     };

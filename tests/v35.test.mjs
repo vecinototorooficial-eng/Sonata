@@ -48,4 +48,13 @@ assert.equal(kept.sessionHistory.length, 30);
 const filled = music.sanitizeProgress({sessionHistory:[{date:'2026-12-08', accuracy:80, rhythm:null},{date:'2026-12-08', accuracy:100, rhythm:50}]});
 assert.equal(filled.sessionDays['2026-12-08'].sessions, 2);
 assert.equal(filled.sessionDays['2026-12-08'].accuracySum, 180);
+const futureFirst = [
+  ...Array.from({length: 30}, () => ({date: '2099-01-01', accuracy: 10, rhythm: 10})),
+  ...Array.from({length: 10}, () => ({date: '2026-12-08', accuracy: 90, rhythm: 80}))
+];
+const capped = music.sanitizeProgress({sessionHistory: futureFirst});
+assert.equal(capped.sessionHistory.length, 30);
+assert.equal(capped.sessionHistory.filter(row => row.date === '2026-12-08').length, 10);
+const busyWeek = music.sanitizeProgress({sessionHistory: Array.from({length: 40}, () => ({date: '2026-12-08', accuracy: 80, rhythm: 70}))});
+assert.equal(busyWeek.sessionHistory.length, 30);
 console.log('v35 tests ok');
