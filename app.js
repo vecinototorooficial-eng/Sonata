@@ -2027,7 +2027,10 @@
     if(improvRun){
       const pc=String(name||'').replace(/[35]$/,'');
       improvRun.backingUntil=improvRun.backingUntil||{};
-      if(pc) improvRun.backingUntil[pc]=performance.now()+180;
+      if(pc){
+        const latency=Math.min(250, Math.max(0, state.latencyMs||0));
+        improvRun.backingUntil[pc]=performance.now()+180+latency;
+      }
     }
     try {
       const Context=window.AudioContext||window.webkitAudioContext;
