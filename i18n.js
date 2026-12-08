@@ -1184,6 +1184,7 @@
     [new RegExp("^Necesitas (\\d+) días de práctica para desbloquear esta skin\\.$"),"You need $1 practice days to unlock this skin."],
     [new RegExp("^¡Has comprado (.+)!$"),(_,name)=>`You bought ${dictionary[name]||name}!`],
     [new RegExp("^(.+) equipada en tu piano\\.$"),(_,name)=>`${dictionary[name]||name} is on your piano.`],
+    [new RegExp("^(.+) equipada\\.$"),(_,name)=>`${dictionary[name]||name} is equipped.`],
     [new RegExp("^¡Insignia (.+) equipada!$"),(_,name)=>`Badge equipped: ${dictionary[name]||name}!`],
     [new RegExp("^MIDI activo: (.+) · rango Do4–Sol5$"),"MIDI active: $1 · range C4–G5"],
     [new RegExp("^(\\d+)/(\\d+) LECCIONES$"),"$1/$2 LESSONS"],
