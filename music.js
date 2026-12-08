@@ -836,7 +836,17 @@
     {id:'preludio',title:'Preludio en Do',emoji:'🎹',desc:'Dominio público · Avanzado · pieza clásica simplificada',premium:false,grade:'avanzado',genre:'clásica',fixedHand:'both',notes:seq('+Do3:e Mi:e Sol:e Do5:e +Do3:e Re:e La:e Fa:e +Si3:e Re:e Sol:e Fa:e +Do3:e Mi:e Sol:e Do5:e +Do3:e Mi:e La:e Do5:h')},
     {id:'musette',title:'Musette',emoji:'🪗',desc:'Dominio público · Medio · pieza clásica simplificada',premium:false,grade:'medio',genre:'clásica',fixedHand:'both',notes:seq('+Do3:h Do:q Mi:q Sol:q Do5:q +Do3:h Si:q Do:q Re:q Mi:q +Sol3:h Re:q Do:q Si:q La:q +Do3:w Sol:h')},
     {id:'gymnopedie',title:'Gymnopédie n.º 1',emoji:'🌙',desc:'Dominio público · Avanzado · pieza clásica simplificada',premium:false,grade:'avanzado',genre:'clásica',meter:3,fixedHand:'both',notes:seq('+Fa3:h Mi5:q Sol5:q Fa5:q Mi5:q +Do3:q Si:q La:q +Fa3:q Si:q Do5:q Sol:h')},
-    {id:'cuna',title:'Canción de cuna',emoji:'💤',desc:'Dominio público · Medio · pieza clásica simplificada',premium:false,grade:'medio',genre:'clásica',meter:3,notes:seq('Mi:q Sol:q Sol:q Mi:q Sol:q Sol:q Mi:q Sol:q Do5:q Si:q La:q Sol:q Fa:q La:q La:q Sol:q Mi:q Do:h')}
+    {id:'cuna',title:'Canción de cuna',emoji:'💤',desc:'Dominio público · Medio · pieza clásica simplificada',premium:false,grade:'medio',genre:'clásica',meter:3,notes:seq('Mi:q Sol:q Sol:q Mi:q Sol:q Sol:q Mi:q Sol:q Do5:q Si:q La:q Sol:q Fa:q La:q La:q Sol:q Mi:q Do:h')},
+    {id:'auclair',title:'A la luz de la luna',emoji:'🌙',desc:'Dominio público · Fácil · canción tradicional francesa',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Do Do Re Mi Re Do Mi Re Re Do Do Do Do Re Mi Re Do Mi Re Re Do Re Re Re Re La La Re Do Mi Re Re Do')},
+    {id:'avignon',title:'En el puente de Aviñón',emoji:'🌉',desc:'Dominio público · Fácil · canción tradicional, simplificada en Do mayor',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Do Do Re Mi Do Mi Re Do Do Do Do Re Mi Do Mi Re Do Fa Fa Mi Re Mi Re Do')},
+    {id:'lightly',title:'Rema con calma',emoji:'🚣',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Do Do Re Mi Mi Re Re Do Do Mi Sol Sol Mi Do Do Do Do Re Mi Mi Re Re Do Do Mi Do')},
+    {id:'hacetiempo',title:'Hace mucho tiempo',emoji:'⏳',desc:'Dominio público · Fácil · Bayly, 1833, simplificada en Do mayor',premium:false,grade:'fácil',genre:'clásica',notes:seq('Do Do Do Re Mi Sol Sol Mi Re Re Fa Mi Re Do Do Do Do Re Mi Sol Sol Mi Re Fa Mi Re Do')},
+    {id:'rhody',title:'Ve y dile a la tía',emoji:'🪿',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Do Mi Mi Re Do Re Mi Do Do Mi Mi Re Re Do Mi Mi Sol Sol Mi Do Re Mi Do Do Mi Mi Re Re Do')},
+    {id:'skilou',title:'Salta, Luis',emoji:'👟',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Do Do Sol La Sol Mi Do Do Do Sol La Sol Mi Re Re Re La Sol Mi Do Do Do Do Sol La Sol Mi')},
+    {id:'muffin',title:'El panadero',emoji:'🍞',desc:'Dominio público · Fácil · canción tradicional inglesa',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Sol Sol Sol La Si Do5 Si La Sol Sol Sol La Si La Sol')},
+    {id:'fontaine',title:'A la clara fuente',emoji:'💧',desc:'Dominio público · Medio · canción tradicional francesa',premium:false,grade:'medio',genre:'tradicional',notes:seq('Do Re Mi Mi Re Do Re Mi Sol Sol Fa Mi Re Do Do Re Mi Mi Fa Mi Re Do')},
+    {id:'fresno',title:'El fresno',emoji:'🌳',desc:'Dominio público · Medio · canción tradicional galesa, simplificada en Do mayor',premium:false,grade:'medio',genre:'tradicional',notes:seq('Sol Sol Do Re Mi Re Do Sol Sol Do Re Mi Re Do Mi Mi Sol Fa Mi Re Do Re Re Mi Re Do')},
+    {id:'diossalve',title:'Dios salve',emoji:'👑',desc:'Dominio público · Fácil · melodía tradicional de 1744',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Do Re Si3 Do Re Mi Mi Fa Mi Re Do Re Mi Do Re Mi Fa Fa Mi Re Do')}
   ];
 
   function ledger(y, x1, x2, top, bottom){
@@ -1023,12 +1033,32 @@
     {id:'g-five', kind:'drill', hand:'right', title:'Cinco dedos en Sol', subtitle:'Las cinco primeras notas de Sol mayor', emoji:'✋', xp:30, hands:'El pulgar derecho va en Sol. Los dedos 1 a 5 cubren Sol, La, Si, Do y Re.', notes:techniqueLine(['Sol','La','Si','Do5','Re5'],'right',FIVE,FIVE_BACK)},
     {id:'c-turn', kind:'drill', hand:'right', title:'Giro de Do', subtitle:'Cinco dedos, ida y vuelta', emoji:'🔄', xp:25, hands:'El pulgar derecho va en Do central. Los dedos 1 a 5 cubren Do, Re, Mi, Fa y Sol.', notes:techniqueLine(['Do','Re','Mi','Fa','Sol'],'right',FIVE,FIVE_BACK)}
   ];
+  const COURSES = [
+    {id:'month', title:'El primer mes', subtitle:'Del primer Do a una canción', emoji:'📅', blurb:'Ocho pasos con las lecciones libres y canciones de dominio público.', steps:[
+      {kind:'lesson', id:'l1'}, {kind:'lesson', id:'l2'}, {kind:'lesson', id:'l3'}, {kind:'lesson', id:'l4'}, {kind:'lesson', id:'l5'},
+      {kind:'song', id:'twinkle'}, {kind:'song', id:'auclair'}, {kind:'lesson', id:'l9'}
+    ]},
+    {id:'left', title:'La mano izquierda', subtitle:'Clave de fa y las dos manos', emoji:'🤚', blurb:'La posición de Do, la clave de fa, la escala grave y una pieza a dos manos.', steps:[
+      {kind:'lesson', id:'l11'}, {kind:'lesson', id:'l12'}, {kind:'lesson', id:'l13'}, {kind:'gym', id:'c-scale-lh'}, {kind:'lesson', id:'l14'}, {kind:'song', id:'musette'}
+    ]},
+    {id:'rhythm', title:'Leer el ritmo', subtitle:'Figuras, compases y canciones', emoji:'🥁', blurb:'De las figuras de la lección a piezas con negras, blancas y compás de tres.', steps:[
+      {kind:'lesson', id:'l9'}, {kind:'lesson', id:'l10'}, {kind:'song', id:'ode'}, {kind:'song', id:'quinta'}, {kind:'song', id:'cuna'}, {kind:'song', id:'minuet'}
+    ]}
+  ];
+  function courseStepDone(step, progress){
+    const saved=progress&&typeof progress==='object'?progress:{};
+    if(!step) return false;
+    if(step.kind==='lesson') return !!(saved.completed && saved.completed[step.id]);
+    if(step.kind==='song') return !!(saved.songScores && Number(saved.songScores[step.id])>=1);
+    if(step.kind==='gym') return !!(saved.gym && saved.gym[step.id] && Number(saved.gym[step.id].stars)>=1);
+    return false;
+  }
 
   const api = {
-    NOTES:FREQ, LETTER, TREBLE_Y, BASS_Y, BEATS, LINES, LESSONS, SONGS, TECHNIQUE, CHEST_RANGES,
+    NOTES:FREQ, LETTER, TREBLE_Y, BASS_Y, BEATS, LINES, LESSONS, SONGS, TECHNIQUE, COURSES, CHEST_RANGES,
     solfege, isBass, beats, effectiveBpm, bumpTempo, focusedPitches, normalizeEvent, normalizeScore, stepPitches, leadPitch, stepHand,
     planSlices, suggestLevel, reviewDue, scheduleReview, addDays, GOAL_SONGS, upcomingWindow,
-    songGenre, songHand, filterSongs, parseMidi, parseMusicXml, practiceMinutes, backingEvents, duetNotes,
+    songGenre, songHand, filterSongs, parseMidi, parseMusicXml, practiceMinutes, backingEvents, duetNotes, courseStepDone,
     earHighLow, earInterval, earChord, echoPattern, sightPhrase,
     judgeTiming, prevDate, chestTier, rollChestReward, claimDecision, sanitizeProgress, attachProfiles, PROFILE_AVATARS, sanitizeTakes, takeOverlay,
     drawCurrent, glyph, validateCatalog
