@@ -1280,17 +1280,52 @@
     if(observer)observer.observe(document.getElementById('app'),{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTRS});
   }
   function requestPaint(){if(scheduled)return;scheduled=true;queueMicrotask(()=>{scheduled=false;paint()})}
+  let packPromise=null;
+  const EXTRA_KEY='Instala Sonata en la pantalla de inicio para abrirla como una aplicación.';
+  function needsPack(lang){return lang==='pt'||lang==='fr'||lang==='it'||lang==='de';}
+  function packReady(lang){
+    const packs=window.SONATA_PACKS;
+    return !!(packs&&packs[lang]&&packs[lang][EXTRA_KEY]);
+  }
+  function scriptUrl(file){
+    const own=[...document.scripts].find(script=>/i18n\.js(?:\?|$)/.test(script.getAttribute('src')||script.src||''));
+    if(!own) return './'+file;
+    return new URL(file, own.src).href;
+  }
+  function loadScript(src){
+    return new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.src=src;
+      script.onload=()=>resolve();
+      script.onerror=()=>{script.remove();reject(new Error(src));};
+      document.head.appendChild(script);
+    });
+  }
+  function ensurePack(lang){
+    if(!needsPack(lang)||packReady(lang)) return Promise.resolve();
+    if(packPromise) return packPromise;
+    packPromise=loadScript(scriptUrl('i18n-packs.js')).then(()=>loadScript(scriptUrl('i18n-landing.js'))).then(()=>{
+      packPromise=null;
+      if(!packReady(lang)) throw new Error('packs');
+    }).catch(error=>{packPromise=null;throw error;});
+    return packPromise;
+  }
+  function afterPack(){
+    return ensurePack(language).catch(()=>{}).then(()=>{
+      requestPaint();
+      listeners.forEach(fn=>{try{fn(language)}catch(e){}});
+    });
+  }
   function setLanguage(value){
     language=LANGS.includes(value)?value:'en';
     try{localStorage.setItem(STORAGE,language)}catch{}
-    requestPaint();
-    listeners.forEach(fn=>{try{fn(language)}catch(e){}});
+    afterPack();
   }
   function initialize(){
     const app=document.getElementById('app');if(!app)return;
     observer=new MutationObserver(requestPaint);
     document.getElementById('languageSelect')?.addEventListener('change',event=>setLanguage(event.target.value));
-    requestPaint();
+    ensurePack(language).catch(()=>{}).then(requestPaint);
   }
   window.SonataI18n={translate,refresh:requestPaint,setLanguage,getLanguage:()=>language,setNoteNames(value){noteNames=value==='letter'?'letter':'solfege';requestPaint()},onLanguage(fn){listeners.add(fn)}};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initialize,{once:true});else initialize();

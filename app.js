@@ -271,7 +271,7 @@
     clearTimeout(toastTimeout);
     toastTimeout=setTimeout(()=>node.classList.remove('show'),2500);
   }
-  function progressBar(){return `<div class="lesson-progress" aria-label="Progreso del curso"><span style="width:${completedCount()/LESSONS.length*100}%"></span></div>`}
+  function progressBar(){const done=completedCount(),total=Math.max(1,LESSONS.length);return `<div class="lesson-progress" role="progressbar" aria-label="Progreso del curso" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}"><span style="width:${done/total*100}%"></span></div>`}
   function heading(title,subtitle='',pill=''){return `<header class="page-head"><div><h1>${title}</h1><p>${subtitle}</p></div>${pill?`<span class="pill">${pill}</span>`:''}</header>`}
   function section(title,action='',target=''){return `<div class="section-heading"><h2>${title}</h2>${action?`<button class="text-action" data-nav="${target}"><span>${action}</span><span aria-hidden="true"> ›</span></button>`:''}</div>`}
   let statsSpan=7;
@@ -1608,13 +1608,23 @@
     placeFalling();
   }
   function stopFalling(){if(fallRaf) cancelAnimationFrame(fallRaf);fallRaf=0;}
+  function fallingLite(){
+    if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'still';
+    const cores=navigator.hardwareConcurrency||4;
+    return cores<=4?'half':'full';
+  }
   function startFalling(){
     stopFalling();
     if(route!=='play'||noteView()!=='fall') return;
     paintFalling();
+    const pace=fallingLite();
+    if(pace==='still') return;
+    let skip=0;
     const tick=()=>{
       if(route!=='play'||noteView()!=='fall'){fallRaf=0;return;}
-      placeFalling();
+      if(document.hidden){fallRaf=0;return;}
+      skip=(skip+1)%(pace==='half'?2:1);
+      if(!skip) placeFalling();
       fallRaf=requestAnimationFrame(tick);
     };
     fallRaf=requestAnimationFrame(tick);
@@ -2228,7 +2238,6 @@
     if(micContext){micContext.onstatechange=null;micContext.close().catch(()=>{});micContext=null}
     Mic.noteStopped(micSession);
   }
-  function midiToNote(number){const octave=Math.floor(number/12)-1,key=['Do',null,'Re',null,'Mi','Fa',null,'Sol',null,'La',null,'Si'][number%12];if(!key)return null;const name=octave===3?key+'3':octave===4?key:octave===5?key+'5':null;return name&&NOTES[name]?name:null;}
   function paintPedal(){
     const node=document.getElementById('pedalState');
     if(node) node.textContent=sustainDown?'Pedal pulsado':'Pedal suelto';
@@ -2237,11 +2246,10 @@
   }
   function onMidiMessage(event){
     const [status,data1,data2]=event.data||[];
-    const command=status&0xf0;
-    if(command===0xb0&&data1===64){sustainDown=data2>=64;paintPedal();return;}
-    const noteOn=command===0x90&&data2>0;
-    if(!noteOn) return;
-    const name=midiToNote(data1);
+    const message=Music.midiEvent(status,data1,data2);
+    if(message.type==='sustain'){sustainDown=message.down;paintPedal();return;}
+    if(message.type!=='note') return;
+    const name=Music.midiNoteName(data1);
     if(name) handleNote(name,'midi');
   }
   function chooseMidiInput(id){
@@ -2322,12 +2330,7 @@
     return where[detectPlatform()];
   }
   function classifyMicError(error){
-    const name=error&&error.name||'';
-    if(name==='NotAllowedError'||name==='PermissionDeniedError'||name==='SecurityError'&&!window.isSecureContext) return name==='SecurityError'?'insecure':'denied';
-    if(name==='NotFoundError'||name==='DevicesNotFoundError') return 'missing';
-    if(name==='NotReadableError'||name==='TrackStartError'||name==='AbortError') return 'busy';
-    if(name==='SecurityError') return 'insecure';
-    return 'denied';
+    return Mic.classifyError(error&&error.name||'', window.isSecureContext);
   }
   function hideMicOverlay(){
     const overlay=document.getElementById('micOverlay');
@@ -2887,7 +2890,7 @@
     const note=noteFromComputerKey(e);
     if(note){e.preventDefault(); if(route==='musicianship') musicianshipNote(note); else handleNote(note)}
   });
-  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
+  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
     window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(err=>console.warn('SW:',err)));
   }
   function needsMigration(){
@@ -2988,6 +2991,7 @@
     const visible=document.visibilityState==='visible';
     const action=Mic.noteVisibility(micSession, visible);
     if(action==='resume-context') resumeKnownContexts();
+    if(visible) startFalling(); else stopFalling();
     paintMicStatus();
   });
   window.addEventListener('pageshow',()=>{
