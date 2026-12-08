@@ -1457,7 +1457,10 @@
     armChestClock();
   }
   function playTone(note, muteMs){
-    if(muteMs!==0) muteMic(muteMs==null?750:muteMs);
+    const ms=muteMs==null?750:muteMs;
+    // When Sonata plays lead melody in chord charts, we must not mute the microphone:
+    // otherwise chord downbeats can be missed by microphone detection.
+    if(ms>0) muteMic(ms);
     try {
       const Context=window.AudioContext||window.webkitAudioContext;
       if(!Context)return;
@@ -1850,7 +1853,9 @@
     armPerform();
     playDuetForCurrent();
     playBackingForStep();
-    playLeadMelody();
+    // In wait mode for chord charts, schedule lead melody from the chord hit (acceptStep),
+    // not from the UI index advance (advanceNote), to avoid early bar starts.
+    if(!(playingChords()&&state.waitMode&&!activity.perform)) playLeadMelody();
   }
   function rememberMiss(note){
     if(!note) return;
@@ -1867,6 +1872,9 @@
   }
   function acceptStep(note){
     const done=activity.notes[activity.index];
+    // In wait mode for chord charts, advanceNote() runs right after acceptance.
+    // Schedule lead melody from the chord hit timing (before we increment index).
+    if(playingChords()&&state.waitMode&&!activity.perform) playLeadMelody();
     const focus=activity.handFocus||'both';
     if(activity.collected&&activity.collected.length>1&&done){
       const expected=Music.focusedPitches(done, focus);
@@ -2058,10 +2066,17 @@
   }
   function startMetronome(){
     stopMetronome();
+    if(activity){
+      // Reset lead melody timing whenever the metronome is (re)started,
+      // so tempo/wait-mode changes don't keep stale timers.
+      activity.leadBar=-1;
+      clearLeadMelody();
+    }
     if(!activity||route!=='play'||activity.chooseHand||activity.placeHands||state.rhythmOff||(state.waitMode&&!activity.perform)){
       paintBeat(state.waitMode?'Espera':state.rhythmOff?'Sin ritmo':'—', false);
       if(activity){activity.origin=null;activity.counting=false;activity.leadClock=0;}
       clearLeadMelody();
+      if(activity&&!inTime()&&playingChords()) playLeadMelody();
       return;
     }
     activity.origin=null;
