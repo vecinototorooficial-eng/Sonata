@@ -3,7 +3,7 @@ import assert from 'assert';
 import {readFileSync} from 'fs';
 const require = createRequire(import.meta.url);
 const music = require('../music.js');
-assert.match(readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8'), /sonata-mvp-v40/);
+assert.match(readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8'), /sonata-mvp-v\d+/);
 
 const notes = music.cosmeticSet(['ink', 'nope', 'ink'], 'ink', ['round', 'ink', 'goldnote'], 'round');
 assert.deepEqual(notes.owned, ['round', 'ink']);

@@ -257,7 +257,8 @@
       welcomeDone: source.welcomeDone===true,
       sessionDay: dateOk(source.sessionDay) ? source.sessionDay : '',
       sessionSteps: ['warm','skill','song','review','gym'].filter(id=>Array.isArray(source.sessionSteps)&&source.sessionSteps.includes(id)),
-      sightLevel: Math.min(8, Math.max(1, Math.round(Number(source.sightLevel)||1)))
+      sightLevel: Math.min(8, Math.max(1, Math.round(Number(source.sightLevel)||1))),
+      rhythmLevel: Math.min(8, Math.max(1, Math.round(Number(source.rhythmLevel)||1)))
     };
   }
   function sanitizeGym(value){
@@ -368,6 +369,74 @@
     const score=accuracy;
     if(score>=90) return Math.min(8, current+1);
     if(score<60) return Math.max(1, current-1);
+    return current;
+  }
+  const RHYTHM_PLANS=[
+    {level:1, meter:4, bars:1, pool:['q'], label:'Negras'},
+    {level:2, meter:4, bars:2, pool:['q','h'], label:'Negras y blancas'},
+    {level:3, meter:4, bars:2, pool:['q','e'], label:'Corcheas'},
+    {level:4, meter:4, bars:2, pool:['q','rq','e'], label:'Silencios de negra'},
+    {level:5, meter:4, bars:2, pool:['e','q','re','rq'], label:'Síncopa'},
+    {level:6, meter:3, bars:2, pool:['q','e'], label:'Compás de tres'},
+    {level:7, meter:4, bars:2, pool:['q','h','e','rq'], label:'Figuras mezcladas'},
+    {level:8, meter:4, bars:2, pool:['e','re','q','rq'], label:'Síncopa con corcheas'}
+  ];
+  const RHYTHM_BEATS={q:1,h:2,e:0.5,rq:1,re:0.5};
+  function rhythmPlan(level){
+    const n=Math.min(8, Math.max(1, Math.round(Number(level)||1)));
+    return RHYTHM_PLANS[n-1];
+  }
+  function rhythmCell(pool, room, rng){
+    const fit=pool.filter(id=>RHYTHM_BEATS[id]<=room+1e-6);
+    const choices=fit.length?fit:(room>=1?['q']:['e']);
+    return choices[Math.floor(rng()*choices.length)];
+  }
+  function rhythmPattern(level, seed){
+    const plan=rhythmPlan(level);
+    const rng=mulberry32(seed);
+    const total=plan.meter*plan.bars;
+    const events=[];
+    let beat=0;
+    let guard=0;
+    while(beat<total-1e-6 && guard++<64){
+      const id=rhythmCell(plan.pool, total-beat, rng);
+      const beats=RHYTHM_BEATS[id];
+      const rest=id[0]==='r';
+      events.push({beat:Math.round(beat*2)/2, beats, dur:rest?id.slice(1):id, rest});
+      beat=Math.round((beat+beats)*2)/2;
+    }
+    return {level:plan.level, meter:plan.meter, bars:plan.bars, label:plan.label, events};
+  }
+  function rhythmLateLimit(gapBeats){
+    const gap=Number(gapBeats);
+    if(!Number.isFinite(gap)||gap<=0) return 0.45;
+    return Math.min(0.45, gap/2);
+  }
+  function rhythmClose(beats, clockBeat, startIndex){
+    const times=Array.isArray(beats)?beats:[];
+    let index=Math.max(0, Math.round(Number(startIndex)||0));
+    const missed=[];
+    if(!Number.isFinite(clockBeat)) return {index, missed};
+    while(index<times.length){
+      const next=times[index+1];
+      const limit=rhythmLateLimit(next==null?0:next-times[index]);
+      if(clockBeat<=times[index]+limit) break;
+      missed.push(index);
+      index++;
+    }
+    return {index, missed};
+  }
+  function rhythmDelta(nowMs, originMs, latencyMs, beat, beatMs){
+    const ms=Number(beatMs);
+    if(!Number.isFinite(nowMs)||!Number.isFinite(originMs)||!Number.isFinite(ms)||ms<=0||!Number.isFinite(beat)) return 0;
+    const latency=Math.min(250, Math.max(0, Number(latencyMs)||0));
+    return (nowMs-latency-originMs)/ms-beat;
+  }
+  function nextRhythmLevel(level, accuracy){
+    const current=rhythmPlan(level).level;
+    if(typeof accuracy!=='number'||!Number.isFinite(accuracy)) return current;
+    if(accuracy>=90) return Math.min(8, current+1);
+    if(accuracy<60) return Math.max(1, current-1);
     return current;
   }
   function sightPhrase(level, seed){
@@ -1363,6 +1432,7 @@
     planSlices, suggestLevel, reviewDue, scheduleReview, addDays, GOAL_SONGS, upcomingWindow,
     songGenre, songHand, filterSongs, parseMidi, parseMusicXml, practiceMinutes, backingEvents, leadSymbol, leadChartNotes, leadMelody, duetNotes, courseStepDone, latencyFromTaps, latencyTapIndex, weekReport, skillScores, midiEvent, midiNoteName,
     earHighLow, earInterval, earChord, echoPattern, sightPhrase, sightPlan, sightExercise, nextSightLevel,
+    rhythmPlan, rhythmPattern, rhythmDelta, rhythmLateLimit, rhythmClose, nextRhythmLevel,
     judgeTiming, prevDate, chestTier, rollChestReward, claimDecision, sanitizeProgress, attachProfiles, PROFILE_AVATARS, sanitizeTakes, takeOverlay,
     drawCurrent, glyph, validateCatalog, cosmeticSet
   };
