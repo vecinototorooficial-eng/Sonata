@@ -1063,11 +1063,11 @@
     const stemY = stemUp ? top-36 : bottom+36;
     const heads = ids.map(id=>{
       const y = pitchY(id, clef)+dy;
-      return `${ledger(y, x-16, x+16, LINES[0]+dy, LINES[LINES.length-1]+dy)}<ellipse cx="${x}" cy="${y}" rx="11" ry="8" transform="rotate(-18 ${x} ${y})" fill="${filled?color:'none'}" stroke="${color}" stroke-width="2.2"/>`;
+      return `${ledger(y, x-16, x+16, LINES[0]+dy, LINES[LINES.length-1]+dy)}<ellipse class="note-head" cx="${x}" cy="${y}" rx="11" ry="8" transform="rotate(-18 ${x} ${y})" fill="${filled?color:'none'}" stroke="${color}" stroke-width="2.2"/>`;
     }).join('');
-    const stem = step.dur==='w' ? '' : `<line x1="${stemX}" y1="${stemUp?top-1:bottom+1}" x2="${stemX}" y2="${stemY}" stroke="${color}" stroke-width="2.4" stroke-linecap="round"/>`;
-    const flag = step.dur==='e' ? `<path d="M${stemX} ${stemY} q12 8 4 18" fill="none" stroke="${color}" stroke-width="2.3" stroke-linecap="round"/>` : '';
-    const dot = step.dur==='t' ? `<circle cx="${x+18}" cy="${bottom-6}" r="2.6" fill="${color}"/>` : '';
+    const stem = step.dur==='w' ? '' : `<line class="note-stem" x1="${stemX}" y1="${stemUp?top-1:bottom+1}" x2="${stemX}" y2="${stemY}" stroke="${color}" stroke-width="2.4" stroke-linecap="round"/>`;
+    const flag = step.dur==='e' ? `<path class="note-flag" d="M${stemX} ${stemY} q12 8 4 18" fill="none" stroke="${color}" stroke-width="2.3" stroke-linecap="round"/>` : '';
+    const dot = step.dur==='t' ? `<circle class="note-dot" cx="${x+18}" cy="${bottom-6}" r="2.6" fill="${color}"/>` : '';
     return heads+stem+flag+dot;
   }
 

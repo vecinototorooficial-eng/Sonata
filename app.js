@@ -82,7 +82,7 @@
     {id:'advanced',icon:'🎩',name:'Arreglo avanzado',detail:'Termina una canción de nivel avanzado.',earned:()=>SONGS.some(song=>song.grade==='avanzado'&&(state.songScores[song.id]||0)>=1)},
     {id:'hour',icon:'⏳',name:'Una hora',detail:'Acumula 60 minutos de práctica.',earned:()=>Music.practiceMinutes(state.practiceLog,'2000-01-01','9999-12-31')>=60}
   ];
-  const defaultState = () => ({xp:0,coins:0,completed:{},chests:{},songScores:{},ownedSkins:['classic'],equippedSkin:'classic',equippedBadge:'',email:'',invites:[],lastDay:'',streak:0,practiceDays:[],dailyCoinDate:'',missionStats:{daily:{},weekly:{}},claimedMissions:{},micChoice:'unknown',centsTolerance:45,micDebug:false,...Music.sanitizeProgress({})});
+  const defaultState = () => ({xp:0,coins:0,completed:{},chests:{},songScores:{},ownedSkins:['classic'],equippedSkin:'classic',ownedNoteSkins:['round'],equippedNote:'round',ownedCelebrations:['confetti'],equippedCelebration:'confetti',equippedBadge:'',email:'',invites:[],lastDay:'',streak:0,practiceDays:[],dailyCoinDate:'',missionStats:{daily:{},weekly:{}},claimedMissions:{},micChoice:'unknown',centsTolerance:45,micDebug:false,...Music.sanitizeProgress({})});
   function normalizeOwnedSkins(list){
     const ids=[];
     const add=id=>{if(SKINS.some(skin=>skin.id===id)&&!ids.includes(id))ids.push(id);};
@@ -2375,12 +2375,13 @@
     const equippedKey=kind==='note'?'equippedNote':'equippedCelebration';
     const item=catalog.find(entry=>entry.id===id);
     if(!item) return;
+    if(!Array.isArray(state[ownedKey])) state[ownedKey]=kind==='note'?['round']:['confetti'];
     if(!state[ownedKey].includes(id)){
       if(state.coins<item.price){toast('Necesitas más monedas. ¡Practica a diario y abre cofres!');return}
       state.coins-=item.price;
       state[ownedKey].push(id);
       toast(`¡Has comprado ${item.name}!`);
-    }else toast(`${item.name} equipada.`);
+    }else toast(`${item.name} equipada en tu piano.`);
     state[equippedKey]=id;
     save();navigate('shop');
   }

@@ -14,6 +14,12 @@ assert.ok(fallback.owned.includes('goldnote'));
 const fresh = music.cosmeticSet(undefined, undefined, ['confetti', 'stars'], 'confetti');
 assert.deepEqual(fresh.owned, ['confetti']);
 assert.equal(fresh.equipped, 'confetti');
+const open = music.drawCurrent({right:['Do'], left:[], dur:'h', rest:false});
+const filled = music.drawCurrent({right:['Do'], left:[], dur:'q', rest:false});
+assert.match(open, /class="note-head"/);
+assert.match(open, /fill="none"/);
+assert.match(filled, /class="note-stem"/);
+assert.doesNotMatch(filled, /fill="none"/);
 
 const migrated = {...{xp: 9, favourites: ['ode'], coins: 40}, ...music.sanitizeProgress({xp: 9, favourites: ['ode'], coins: 40})};
 assert.equal(migrated.xp, 9);

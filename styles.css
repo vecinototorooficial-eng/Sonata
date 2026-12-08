@@ -205,8 +205,14 @@ html[data-skin="rainbow"] .practice-keyboard .white-key:nth-child(5n+2){backgrou
 html[data-skin="rainbow"] .practice-keyboard .white-key:nth-child(5n+3){background:linear-gradient(#fff,#d7f5d7)}
 html[data-skin="rainbow"] .practice-keyboard .white-key:nth-child(5n+4){background:linear-gradient(#fff,#d3e7ff)}
 html[data-skin="rainbow"] .practice-keyboard .white-key:nth-child(5n+5){background:linear-gradient(#fff,#e9d8ff)}
-html[data-note="ink"] .music-staff-svg ellipse{fill:#16324a !important;stroke:#16324a !important}
-html[data-note="goldnote"] .music-staff-svg ellipse{fill:#e2a51a !important;stroke:#8a6410 !important}
+html[data-note="ink"] .note-head{stroke:#16324a;rx:8;ry:5.5}
+html[data-note="ink"] .note-head:not([fill="none"]){fill:#16324a}
+html[data-note="ink"] .note-stem,html[data-note="ink"] .note-flag{stroke:#16324a}
+html[data-note="ink"] .note-dot{fill:#16324a}
+html[data-note="goldnote"] .note-head{stroke:#8a6410}
+html[data-note="goldnote"] .note-head:not([fill="none"]){fill:#e2a51a}
+html[data-note="goldnote"] .note-stem,html[data-note="goldnote"] .note-flag{stroke:#e2a51a}
+html[data-note="goldnote"] .note-dot{fill:#e2a51a}
 @media(max-width:720px){.achievement-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}}
 @media(orientation:landscape) and (max-height:640px){.real-hand-svg{opacity:.77}.practice-keyboard .finger-marker{top:73%}}
 @media(prefers-reduced-motion:reduce){.real-hand-svg animate{display:none}}
