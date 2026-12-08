@@ -73,6 +73,21 @@
     return step.left.length ? 'left' : 'right';
   }
 
+  function latencyFromTaps(expected, actual){
+    const deltas=[];
+    const times=Array.isArray(expected)?expected:[];
+    const hits=Array.isArray(actual)?actual:[];
+    times.forEach((at,index)=>{
+      const hit=Number(hits[index]);
+      const when=Number(at);
+      if(!Number.isFinite(hit)||!Number.isFinite(when)) return;
+      deltas.push(hit-when);
+    });
+    if(!deltas.length) return 0;
+    const mean=deltas.reduce((sum,value)=>sum+value,0)/deltas.length;
+    return Math.min(250, Math.max(0, Math.round(mean/10)*10));
+  }
+
   function judgeTiming(deltaBeats){
     if(!Number.isFinite(deltaBeats)) return 'on';
     if(Math.abs(deltaBeats) <= 0.22) return 'on';
@@ -174,7 +189,9 @@
       noteNamesChosen: source.noteNamesChosen===true,
       musicianship: sanitizeMusicianship(source.musicianship),
       takes: sanitizeTakes(source.takes),
-      gym: sanitizeGym(source.gym)
+      gym: sanitizeGym(source.gym),
+      latencyMs: Math.min(250, Math.max(0, Math.round((Number(source.latencyMs)||0)/10)*10)),
+      midiId: String(source.midiId||'').replace(/[<>]/g,'').trim().slice(0, 120)
     };
   }
   function sanitizeGym(value){
@@ -1058,7 +1075,7 @@
     NOTES:FREQ, LETTER, TREBLE_Y, BASS_Y, BEATS, LINES, LESSONS, SONGS, TECHNIQUE, COURSES, CHEST_RANGES,
     solfege, isBass, beats, effectiveBpm, bumpTempo, focusedPitches, normalizeEvent, normalizeScore, stepPitches, leadPitch, stepHand,
     planSlices, suggestLevel, reviewDue, scheduleReview, addDays, GOAL_SONGS, upcomingWindow,
-    songGenre, songHand, filterSongs, parseMidi, parseMusicXml, practiceMinutes, backingEvents, duetNotes, courseStepDone,
+    songGenre, songHand, filterSongs, parseMidi, parseMusicXml, practiceMinutes, backingEvents, duetNotes, courseStepDone, latencyFromTaps,
     earHighLow, earInterval, earChord, echoPattern, sightPhrase,
     judgeTiming, prevDate, chestTier, rollChestReward, claimDecision, sanitizeProgress, attachProfiles, PROFILE_AVATARS, sanitizeTakes, takeOverlay,
     drawCurrent, glyph, validateCatalog

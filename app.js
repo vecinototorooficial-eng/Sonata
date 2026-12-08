@@ -137,7 +137,7 @@
   applyMicChoice();
   let libraryQuery='', libraryGrade='', libraryGenre='', libraryHand='', libraryFav=false;
   let metroTimer=null, metroTick=null, restTimer=null, performTimer=null, fallRaf=0, practiceStamp=0, chestClock=null;
-  let midiInput=null,midiAccess=null,toastTimeout,feedbackTimer=null,demoTimer=null;
+  let midiInput=null,midiAccess=null,sustainDown=false,latencyExpect=[],latencyHits=[],latencyTimer=null,toastTimeout,feedbackTimer=null,demoTimer=null;
   const main=document.getElementById('mainContent');
   const clean = value => String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const normalize = value => String(value||'').trim().toLowerCase();
@@ -683,6 +683,42 @@
     }).join('');
     return `${heading('Informe familiar','Progreso de cada perfil en este dispositivo.')}<div class="no-print report-actions"><button class="btn" id="printReport">IMPRIMIR INFORME</button><button class="btn secondary" id="shareReport">COMPARTIR INFORME</button></div>${cards}<p class="footer-note">Progreso guardado solo en este dispositivo.</p>`;
   }
+  function practicePage(){
+    const devices=midiAccess?[...midiAccess.inputs.values()]:[];
+    const options=devices.map(input=>`<option value="${clean(input.id)}" ${state.midiId===input.id?'selected':''}>${clean(input.name||'Piano MIDI')}</option>`).join('');
+    const deviceLabel=midiInput?(midiInput.name||'Piano MIDI'):'Sin piano MIDI';
+    return `${heading('Ajustes de práctica','Todo el ritmo, la latencia y el piano MIDI en una sola página.')}
+      <section class="plan-card"><div class="eyebrow">RITMO</div><h2>Cómo avanza la lección</h2>
+        <label class="debug-label"><input id="waitMode" type="checkbox" ${state.waitMode?'checked':''}><span>Modo espera</span></label>
+        <p>El ejercicio no avanza hasta la nota correcta y no marca tarde por esperar.</p>
+        <label class="cents-label">Tempo <b id="tempoReadProfile">${state.tempoScale}</b>%</label><input id="tempoScaleProfile" type="range" min="50" max="100" step="5" value="${state.tempoScale}" aria-label="Tempo">
+        <label class="cents-label">BPM <b id="bpmRead">${state.bpm}</b></label><input id="bpmRange" type="range" min="40" max="160" step="1" value="${state.bpm}" aria-label="BPM">
+        <label class="debug-label"><input id="metroClick" type="checkbox" ${state.metroClick?'checked':''}><span>Clic</span></label>
+        <label class="debug-label"><input id="rhythmOff" type="checkbox" ${state.rhythmOff?'checked':''}><span>Practicar sin ritmo</span></label>
+        <label class="debug-label"><input id="loopAuto" type="checkbox" ${state.loopAutoTempo?'checked':''}><span>+5% al acertar el fragmento</span></label>
+      </section>
+      <section class="plan-card"><div class="eyebrow">AURICULARES</div><h2>Latencia de auriculares</h2>
+        <p>Si el sonido llega tarde por Bluetooth, Sonata adelanta tu toque para no marcarlo tarde.</p>
+        <label class="cents-label">Compensación <b id="latencyRead">${state.latencyMs||0}</b> ms</label>
+        <input id="latencyRange" type="range" min="0" max="250" step="10" value="${state.latencyMs||0}" aria-label="Latencia en milisegundos">
+        <button class="btn" id="measureLatency">MEDIR CON AURICULARES</button>
+        <button class="btn secondary" id="latencyTap" hidden>TOCA EL PULSO</button>
+      </section>
+      <section class="plan-card"><div class="eyebrow">MIDI</div><h2>Piano MIDI</h2>
+        <p>Elige el teclado conectado. El pedal de sustain se muestra cuando lo pisas.</p>
+        <button class="btn" id="enableMidi">CONECTAR MIDI</button>
+        <label class="cents-label">Dispositivo</label>
+        <select id="midiDevice" aria-label="Piano MIDI">${options||`<option value="">Sin piano MIDI</option>`}</select>
+        <p id="pedalState">${sustainDown?'Pedal pulsado':'Pedal suelto'}</p>
+        <p id="midiDeviceName">${clean(deviceLabel)}</p>
+      </section>
+      <section class="plan-card"><div class="eyebrow">MICRÓFONO</div><h2>Afinación</h2>
+        <label class="cents-label"><span>Tolerancia</span> <b id="centsRead">${state.centsTolerance||45}</b> cents</label>
+        <input id="centsTolerance" type="range" min="20" max="80" step="5" value="${state.centsTolerance||45}" aria-label="Tolerancia en cents">
+        <label class="debug-label"><input id="micDebug" type="checkbox" ${state.micDebug?'checked':''}><span>Mostrar frecuencia y confianza</span></label>
+      </section>
+      <button class="btn ghost" data-nav="profile">Volver al perfil</button>`;
+  }
   function profile(){return `${heading('Tu perfil','Tu progreso y los ajustes de Sonata.')}${profileSwitcher()}<div class="profile-card"><h2>👤 Tu cuenta (modo prueba)</h2><p>Escribe un correo para simular una cuenta. No se envía ningún mensaje ni se verifica la propiedad de la dirección: todavía no hay inicio de sesión real. El correo no desbloquea lecciones ni canciones.</p><form id="emailForm" class="field-row"><input type="email" id="emailInput" required autocomplete="email" placeholder="tu@email.com" value="${clean(state.email)}" aria-label="Correo de cuenta"><button class="btn" type="submit">GUARDAR</button></form><span class="badge">Plan principiante · Gratis</span></div>
       <div class="profile-card" id="statsCard"><h2>📊 Tus estadísticas</h2><p><strong>${completedCount()}</strong> <span>lecciones completas</span> · <strong>${state.xp}</strong> XP · <strong>${state.coins}</strong> ${coinIcon(14)} <span>monedas</span> · <strong>${Object.keys(state.songScores).length}</strong> <span>canciones terminadas</span></p>
         ${minutesChart(statsSpan)}
@@ -697,7 +733,7 @@
         <button class="btn secondary" data-nav="path">VER CAMINO MUSICAL</button> <button class="btn secondary" data-nav="shop">🛍️ TIENDA DE SKINS</button> <button class="btn secondary" data-nav="missions">🎯 Misiones</button></div>
       <div class="profile-card"><h2>🏅 Tus insignias</h2><p>Elige una insignia ganada para lucirla en tu perfil.</p>${achievementCards()}</div>
       <div class="profile-card"><h2>🔔 Recordatorio</h2><label class="debug-label"><input id="reminderToggle" type="checkbox" ${state.reminders?'checked':''}><span>Avisarme por la tarde</span></label><p>Si todavía no has practicado, Sonata puede mostrar un aviso local después de las 16:00. No sale de este dispositivo.</p></div>
-      <div class="profile-card"><h2>🥁 Ritmo</h2><label class="debug-label"><input id="waitMode" type="checkbox" ${state.waitMode?'checked':''}><span>Modo espera</span></label><p>El ejercicio no avanza hasta la nota correcta y no marca tarde por esperar. Es el modo para empezar.</p><label class="cents-label">Tempo <b id="tempoReadProfile">${state.tempoScale}</b>%</label><input id="tempoScaleProfile" type="range" min="50" max="100" step="5" value="${state.tempoScale}" aria-label="Tempo"><label class="debug-label"><input id="loopAuto" type="checkbox" ${state.loopAutoTempo?'checked':''}><span>+5% al acertar el fragmento</span></label><label class="debug-label"><input id="rhythmOff" type="checkbox" ${state.rhythmOff?'checked':''}><span>Practicar sin ritmo</span></label><p>Si lo activas, las lecciones no puntúan si llegas pronto o tarde. El metrónomo se apaga.</p><button class="btn secondary" data-nav="diagnose">DIAGNÓSTICO DEL MICRÓFONO</button></div>
+      <div class="profile-card"><h2>🥁 Ritmo</h2><label class="debug-label"><input id="waitMode" type="checkbox" ${state.waitMode?'checked':''}><span>Modo espera</span></label><p>El ejercicio no avanza hasta la nota correcta y no marca tarde por esperar. Es el modo para empezar.</p><label class="cents-label">Tempo <b id="tempoReadProfile">${state.tempoScale}</b>%</label><input id="tempoScaleProfile" type="range" min="50" max="100" step="5" value="${state.tempoScale}" aria-label="Tempo"><label class="debug-label"><input id="loopAuto" type="checkbox" ${state.loopAutoTempo?'checked':''}><span>+5% al acertar el fragmento</span></label><label class="debug-label"><input id="rhythmOff" type="checkbox" ${state.rhythmOff?'checked':''}><span>Practicar sin ritmo</span></label><p>Si lo activas, las lecciones no puntúan si llegas pronto o tarde. El metrónomo se apaga.</p><button class="btn" data-nav="practice">AJUSTES DE PRÁCTICA</button> <button class="btn secondary" data-nav="diagnose">DIAGNÓSTICO DEL MICRÓFONO</button></div>
       <div class="profile-card"><h2>🎤 Micrófono</h2><p>Tolerancia de afinación. Un valor más alto acepta pianos un poco desafinados.</p><label class="cents-label"><span>Tolerancia</span> <b id="centsRead">${state.centsTolerance||45}</b> cents</label><input id="centsTolerance" type="range" min="20" max="80" step="5" value="${state.centsTolerance||45}" aria-label="Tolerancia en cents"><label class="debug-label"><input id="micDebug" type="checkbox" ${state.micDebug?'checked':''}><span>Mostrar frecuencia y confianza</span></label></div>
       <div class="profile-card"><h2>⚙️ Pruebas</h2><p>Se guardan tus datos con el almacenamiento de este navegador. Si borras los datos del sitio, se perderá el progreso.</p><button class="btn ghost" id="resetProgress">BORRAR PROGRESO DE PRUEBA</button></div>
       <p class="footer-note">MVP de evaluación. Sin cuentas verificadas, pagos operativos ni sincronización entre dispositivos. <a href="./landing/index.html">Acerca de Sonata</a></p>`}
@@ -979,7 +1015,7 @@
       ${scoreTimeline()}
       <p class="lesson-help">${activity.type==='gym'?'Sigue el metrónomo. Si aciertas, la siguiente vuelta va un poco más rápido.':activity.type==='warmup'?'Recorre Do, Re, Mi, Fa y Sol para soltar los dedos.':activity.type==='review'?'Estas notas fallaron antes. Tócalas otra vez para espaciar el repaso.':activity.type==='lesson'?clean(getLesson(activity.id).tip):(getSong(activity.id)&&getSong(activity.id).keyboard==='birthday'?'Cumpleaños feliz: toca las letras G, A, B, C, D, E y F en orden.':'Sigue las notas de la canción, una por una.')}</p>
     </section>
-    <div class="lesson-controls"><button class="btn secondary" id="hearTarget">🔊 ESCUCHAR NOTA</button><button class="btn secondary" id="demoSequence">▶ ESCUCHAR FRAGMENTO</button>${activity.type==='song'?`<button class="btn ghost" id="togglePerform" aria-pressed="${activity.perform?'true':'false'}">${activity.perform?'PRÁCTICA':'ACTUACIÓN'}</button><button class="btn ghost" id="toggleRecord" aria-pressed="${activity.recording?'true':'false'}">${activity.recording?'DETENER TOMA':'GRABAR TOMA'}</button>`:''}<button class="btn ghost" id="toggleFall" aria-pressed="${noteView()==='fall'?'true':'false'}">${noteView()==='fall'?'PENTAGRAMA':'NOTAS QUE CAEN'}</button><button class="btn ghost" id="toggleLoop" aria-pressed="${activity.loopEnabled}">⟳ ${activity.loopEnabled?'QUITAR BUCLE':'REPETIR 4 NOTAS'}</button>${micToggleButton()}<button class="btn ghost" data-nav="diagnose">DIAGNÓSTICO</button><button class="btn ghost" data-nav="calibrate">PROBAR DO</button><button class="btn ghost" id="enableMidi">🎹 MIDI</button></div>
+    <div class="lesson-controls"><button class="btn secondary" id="hearTarget">🔊 ESCUCHAR NOTA</button><button class="btn secondary" id="demoSequence">▶ ESCUCHAR FRAGMENTO</button>${activity.type==='song'?`<button class="btn ghost" id="togglePerform" aria-pressed="${activity.perform?'true':'false'}">${activity.perform?'PRÁCTICA':'ACTUACIÓN'}</button><button class="btn ghost" id="toggleRecord" aria-pressed="${activity.recording?'true':'false'}">${activity.recording?'DETENER TOMA':'GRABAR TOMA'}</button>`:''}<button class="btn ghost" id="toggleFall" aria-pressed="${noteView()==='fall'?'true':'false'}">${noteView()==='fall'?'PENTAGRAMA':'NOTAS QUE CAEN'}</button><button class="btn ghost" id="toggleLoop" aria-pressed="${activity.loopEnabled}">⟳ ${activity.loopEnabled?'QUITAR BUCLE':'REPETIR 4 NOTAS'}</button>${micToggleButton()}<button class="btn ghost" data-nav="diagnose">DIAGNÓSTICO</button><button class="btn ghost" data-nav="calibrate">PROBAR DO</button><button class="btn ghost" data-nav="practice">AJUSTES</button><button class="btn ghost" id="enableMidi">🎹 MIDI</button></div>
     <div class="source-status" id="sourceStatus">Teclado del ordenador: C D E F G A B. Si la nota esperada es aguda, esa letra la toca. Mayús+letra fuerza la octava 5 y 8 es Do agudo. La pantalla, el micrófono y MIDI también valen.</div>
     ${activity.chooseHand?handChooser():''}${activity.placeHands?placeHandsStep():''}`;
   }
@@ -1273,7 +1309,7 @@
     if(micNav==='stop') stopInputs();
     else if(micNav==='resume-context') resumeKnownContexts();
     route=next;
-    const pages={home,path,songs,rewards,shop,missions,profile,family:familyPage,premium:paywall,play:playPage,result:resultPage,calibrate:calibratePage,diagnose:diagnosePage,placement:placementPage,musicianship:musicianshipPage,gym:gymPage,courses:coursesPage,course:coursePage};
+    const pages={home,path,songs,rewards,shop,missions,profile,family:familyPage,premium:paywall,play:playPage,result:resultPage,calibrate:calibratePage,diagnose:diagnosePage,placement:placementPage,musicianship:musicianshipPage,gym:gymPage,courses:coursesPage,course:coursePage,practice:practicePage};
     listenStateSource='';listenNoteSource='';
     if(next==='play'&&activity) skipOtherHand();
     main.innerHTML=(pages[next]||home)();
@@ -1644,7 +1680,7 @@
   function beatMs(){return 60000/Music.effectiveBpm(state.bpm, shownTempo());}
   function gradeTiming(){
     if((state.waitMode&&!activity.perform)||state.rhythmOff||!activity.origin) return '';
-    const delta=(performance.now()-activity.origin)/beatMs()-timelineBeat();
+    const delta=(performance.now()-(state.latencyMs||0)-activity.origin)/beatMs()-timelineBeat();
     return Music.judgeTiming(delta);
   }
   function acceptStep(note){
@@ -2072,9 +2108,63 @@
     Mic.noteStopped(micSession);
   }
   function midiToNote(number){const octave=Math.floor(number/12)-1,key=['Do',null,'Re',null,'Mi','Fa',null,'Sol',null,'La',null,'Si'][number%12];if(!key)return null;const name=octave===3?key+'3':octave===4?key:octave===5?key+'5':null;return name&&NOTES[name]?name:null;}
+  function paintPedal(){
+    const node=document.getElementById('pedalState');
+    if(node) node.textContent=sustainDown?'Pedal pulsado':'Pedal suelto';
+    const status=document.getElementById('sourceStatus');
+    if(status&&midiInput) status.textContent=`MIDI activo: ${midiInput.name||'piano conectado'} · ${sustainDown?'Pedal pulsado':'Pedal suelto'}`;
+  }
+  function onMidiMessage(event){
+    const [status,data1,data2]=event.data||[];
+    const command=status&0xf0;
+    if(command===0xb0&&data1===64){sustainDown=data2>=64;paintPedal();return;}
+    const noteOn=command===0x90&&data2>0;
+    if(!noteOn) return;
+    const name=midiToNote(data1);
+    if(name) handleNote(name,'midi');
+  }
+  function chooseMidiInput(id){
+    const inputs=midiAccess?[...midiAccess.inputs.values()]:[];
+    if(midiInput) midiInput.onmidimessage=null;
+    midiInput=inputs.find(input=>input.id===id)||inputs.find(input=>input.id===state.midiId)||inputs[0]||null;
+    sustainDown=false;
+    if(!midiInput){paintPedal();return;}
+    midiInput.onmidimessage=onMidiMessage;
+    const status=document.getElementById('sourceStatus');
+    if(status) status.textContent=`MIDI activo: ${midiInput.name||'piano conectado'} · rango Do4–Sol5`;
+    paintPedal();
+  }
   async function enableMIDI(){
     if(!navigator.requestMIDIAccess){toast('MIDI no está disponible en este navegador.');return}
-    try{midiAccess=await navigator.requestMIDIAccess();const inputs=[...midiAccess.inputs.values()];if(!inputs.length){toast('Conecta un piano MIDI y vuelve a probar.');return}midiInput=inputs[0];midiInput.onmidimessage=e=>{const [status,note,velocity]=e.data;if((status&0xf0)===0x90&&velocity>0){const name=midiToNote(note);if(name)handleNote(name,'midi')}};document.getElementById('sourceStatus').textContent=`MIDI activo: ${midiInput.name||'piano conectado'} · rango Do4–Sol5`;toast('Piano MIDI conectado.');}catch(e){toast('No se pudo conectar el piano MIDI.')}
+    try{
+      midiAccess=await navigator.requestMIDIAccess();
+      midiAccess.onstatechange=()=>{chooseMidiInput(state.midiId);if(route==='practice')navigate('practice');};
+      if(![...midiAccess.inputs.values()].length){toast('Conecta un piano MIDI y vuelve a probar.');if(route==='practice')navigate('practice');return;}
+      chooseMidiInput(state.midiId);
+      toast('Piano MIDI conectado.');
+      if(route==='practice') navigate('practice');
+    }catch(e){toast('No se pudo conectar el piano MIDI.')}
+  }
+  function finishLatencyMeasure(){
+    if(latencyTimer){clearTimeout(latencyTimer);latencyTimer=null;}
+    state.latencyMs=Music.latencyFromTaps(latencyExpect, latencyHits);
+    save();
+    toast(`Latencia guardada: ${state.latencyMs} ms.`);
+    if(route==='practice') navigate('practice');
+  }
+  function startLatencyMeasure(){
+    resumeKnownContexts();
+    latencyExpect=[];
+    latencyHits=[];
+    const start=performance.now()+700;
+    for(let i=0;i<4;i++) latencyExpect.push(start+i*700);
+    const tap=document.getElementById('latencyTap');
+    if(tap) tap.hidden=false;
+    latencyExpect.forEach((at,index)=>{
+      setTimeout(()=>playClick(index===0, true), Math.max(0, at-performance.now()));
+    });
+    if(latencyTimer) clearTimeout(latencyTimer);
+    latencyTimer=setTimeout(finishLatencyMeasure, latencyExpect[3]+900-performance.now());
   }
   function detectPlatform(){
     const ua=navigator.userAgent||'';
@@ -2493,6 +2583,18 @@
       return;
     }
     if(e.target.closest('#enableMidi')){enableMIDI();return}
+    if(e.target.closest('#measureLatency')){startLatencyMeasure();return}
+    if(e.target.id==='latencyTap'){
+      const now=performance.now();
+      let best=-1,bestGap=1e9;
+      latencyExpect.forEach((at,index)=>{
+        if(latencyHits[index]!=null) return;
+        const gap=Math.abs(now-at);
+        if(gap<bestGap){bestGap=gap;best=index;}
+      });
+      if(best>=0&&bestGap<500) latencyHits[best]=now;
+      return;
+    }
     const hand=e.target.closest('[data-hand]');if(hand&&activity){activity.hand=hand.dataset.hand;activity.chooseHand=false;activity.placeHands=true;if(state.micChoice==='granted'&&!micStream) requestMic();navigate('play');return}
     if(e.target.closest('#handsReady')&&activity){activity.placeHands=false;navigate('play');return}
     if(e.target.closest('#handSettings')&&activity){activity.chooseHand=true;activity.placeHands=false;navigate('play');return}
@@ -2564,6 +2666,12 @@
       save();
       if(route==='play') startMetronome();
     }
+    if(e.target.id==='latencyRange'){
+      state.latencyMs=Math.min(250, Math.max(0, Math.round(Number(e.target.value)/10)*10));
+      const read=document.getElementById('latencyRead');
+      if(read) read.textContent=String(state.latencyMs);
+      save();
+    }
     if(e.target.id==='songSearch'){
       libraryQuery=e.target.value;
       const grid=document.getElementById('songGrid');
@@ -2576,11 +2684,24 @@
     if(e.target.id==='noteNames'){state.noteNames=e.target.value==='letter'?'letter':'solfege';state.noteNamesChosen=true;save();if(route==='play')navigate('play');else navigate('profile');return}
     if(e.target.id==='micDebug'){state.micDebug=!!e.target.checked;save();return}
     if(e.target.id==='metroClick'){state.metroClick=!!e.target.checked;save();return}
-    if(e.target.id==='waitMode'||e.target.id==='waitModePlay'){state.waitMode=!!e.target.checked;save();if(route==='play'){startMetronome();scheduleRest();playDuetForCurrent();playBackingForStep();}if(e.target.id==='waitMode')navigate('profile');return}
+    if(e.target.id==='waitMode'||e.target.id==='waitModePlay'){state.waitMode=!!e.target.checked;save();if(route==='play'){startMetronome();scheduleRest();playDuetForCurrent();playBackingForStep();}if(e.target.id==='waitMode'&&route==='profile')navigate('profile');return}
     if(e.target.id==='backingPlay'){state.backing=!!e.target.checked;save();if(activity)activity.duetIndex=-1;if(route==='play')navigate('play');return}
     if(e.target.id==='duetPlay'){state.duet=!!e.target.checked;if(state.duet&&activity&&(activity.handFocus||'both')==='both'){activity.handFocus='right';if(activity.hand==='both')activity.hand='right';}if(activity){activity.duetIndex=-1;clearDuet();}save();if(route==='play')navigate('play');return}
     if(e.target.id==='loopAuto'||e.target.id==='loopAutoPlay'){state.loopAutoTempo=!!e.target.checked;save();return}
-    if(e.target.id==='rhythmOff'||e.target.id==='rhythmOffPlay'){state.rhythmOff=!!e.target.checked;save();if(route==='play'){startMetronome();scheduleRest();}if(e.target.id==='rhythmOff')navigate('profile');return}
+    if(e.target.id==='rhythmOff'||e.target.id==='rhythmOffPlay'){state.rhythmOff=!!e.target.checked;save();if(route==='play'){startMetronome();scheduleRest();}if(e.target.id==='rhythmOff'&&route==='profile')navigate('profile');return}
+    if(e.target.id==='latencyRange'){
+      state.latencyMs=Math.min(250, Math.max(0, Math.round(Number(e.target.value)/10)*10));
+      const read=document.getElementById('latencyRead');
+      if(read) read.textContent=String(state.latencyMs);
+      save();
+      return;
+    }
+    if(e.target.id==='midiDevice'){
+      state.midiId=String(e.target.value||'').slice(0,120);
+      save();
+      if(midiAccess) chooseMidiInput(state.midiId);
+      return;
+    }
     if(e.target.id==='streakFreeze'){state.streakFreeze=!!e.target.checked;save();return}
     if(e.target.id==='chestGate'){state.dailyChestGate=!!e.target.checked;save();navigate('profile');return}
     if(e.target.id==='reminderToggle'){
@@ -2639,7 +2760,7 @@
     window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(err=>console.warn('SW:',err)));
   }
   function needsMigration(){
-    try{const saved=JSON.parse(localStorage.getItem(STORE_KEY)||'null');return !!saved&&(saved.bpm==null||saved.waitMode==null||saved.tempoScale==null||saved.learnGoal==null||saved.reviewLog==null||saved.songViews==null||saved.userSongs==null||saved.favourites==null||saved.recentSongs==null||saved.reminders==null||saved.musicianship==null||saved.backing==null||saved.duet==null||saved.roster==null||saved.noteNames==null||saved.takes==null||saved.gym==null);}catch{return false}
+    try{const saved=JSON.parse(localStorage.getItem(STORE_KEY)||'null');return !!saved&&(saved.bpm==null||saved.waitMode==null||saved.tempoScale==null||saved.learnGoal==null||saved.reviewLog==null||saved.songViews==null||saved.userSongs==null||saved.favourites==null||saved.recentSongs==null||saved.reminders==null||saved.musicianship==null||saved.backing==null||saved.duet==null||saved.roster==null||saved.noteNames==null||saved.takes==null||saved.gym==null||saved.latencyMs==null||saved.midiId==null);}catch{return false}
   }
   if(storedSkinsNeedCleanup()||needsMigration())save();
   document.querySelector('.bottom-nav')?.addEventListener('keydown',event=>{

@@ -1,0 +1,22 @@
+import {createRequire} from 'module';
+import assert from 'assert';
+const require = createRequire(import.meta.url);
+const music = require('../music.js');
+
+assert.equal(music.latencyFromTaps([1000, 1700, 2400, 3100], [1080, 1780, 2480, 3180]), 80);
+assert.equal(music.latencyFromTaps([1000], [900]), 0);
+assert.equal(music.latencyFromTaps([0, 700], [400]), 250);
+assert.equal(music.latencyFromTaps([], []), 0);
+const old = {xp: 12, favourites: ['ode'], songScores: {twinkle: 1}, bpm: 90, waitMode: true};
+const clean = music.sanitizeProgress(old);
+assert.equal(clean.latencyMs, 0);
+assert.equal(clean.midiId, '');
+const migrated = {...old, ...clean};
+assert.equal(migrated.xp, 12);
+assert.deepEqual(migrated.favourites, ['ode']);
+assert.deepEqual(migrated.songScores, {twinkle: 1});
+assert.equal(migrated.bpm, 90);
+const kept = music.sanitizeProgress({latencyMs: 124, midiId: 'port<script>'});
+assert.equal(kept.latencyMs, 120);
+assert.equal(kept.midiId, 'portscript');
+console.log('v32 tests ok');
