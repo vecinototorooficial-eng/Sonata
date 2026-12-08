@@ -2220,7 +2220,7 @@
       }
       if(name==='AbortError'){
         holdMicPaused();
-        if(!document.getElementById('micOverlay')?.classList.contains('show')) showMicHelp('busy');
+        showMicHelp('busy');
         return 'paused';
       }
       const lostGesture=name==='NotAllowedError' && navigator.userActivation && navigator.userActivation.isActive===false;
@@ -2247,7 +2247,7 @@
         if(micSession.phase!=='blocked') micSession.phase='paused';
         micSession.resumePending=true;
         micSession.reacquirePending=true;
-        if(!document.getElementById('micOverlay')?.classList.contains('show')) showMicHelp('busy');
+        showMicHelp('busy');
         paintMicStatus();
         return 'paused';
       }
