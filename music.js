@@ -407,6 +407,25 @@
     }
     return {level:plan.level, meter:plan.meter, bars:plan.bars, label:plan.label, events};
   }
+  function rhythmLateLimit(gapBeats){
+    const gap=Number(gapBeats);
+    if(!Number.isFinite(gap)||gap<=0) return 0.45;
+    return Math.min(0.45, gap/2);
+  }
+  function rhythmClose(beats, clockBeat, startIndex){
+    const times=Array.isArray(beats)?beats:[];
+    let index=Math.max(0, Math.round(Number(startIndex)||0));
+    const missed=[];
+    if(!Number.isFinite(clockBeat)) return {index, missed};
+    while(index<times.length){
+      const next=times[index+1];
+      const limit=rhythmLateLimit(next==null?0:next-times[index]);
+      if(clockBeat<=times[index]+limit) break;
+      missed.push(index);
+      index++;
+    }
+    return {index, missed};
+  }
   function rhythmDelta(nowMs, originMs, latencyMs, beat, beatMs){
     const ms=Number(beatMs);
     if(!Number.isFinite(nowMs)||!Number.isFinite(originMs)||!Number.isFinite(ms)||ms<=0||!Number.isFinite(beat)) return 0;
@@ -1413,7 +1432,7 @@
     planSlices, suggestLevel, reviewDue, scheduleReview, addDays, GOAL_SONGS, upcomingWindow,
     songGenre, songHand, filterSongs, parseMidi, parseMusicXml, practiceMinutes, backingEvents, leadSymbol, leadChartNotes, leadMelody, duetNotes, courseStepDone, latencyFromTaps, latencyTapIndex, weekReport, skillScores, midiEvent, midiNoteName,
     earHighLow, earInterval, earChord, echoPattern, sightPhrase, sightPlan, sightExercise, nextSightLevel,
-    rhythmPlan, rhythmPattern, rhythmDelta, nextRhythmLevel,
+    rhythmPlan, rhythmPattern, rhythmDelta, rhythmLateLimit, rhythmClose, nextRhythmLevel,
     judgeTiming, prevDate, chestTier, rollChestReward, claimDecision, sanitizeProgress, attachProfiles, PROFILE_AVATARS, sanitizeTakes, takeOverlay,
     drawCurrent, glyph, validateCatalog, cosmeticSet
   };

@@ -975,18 +975,30 @@
     openMicForPractice();
   }
   function rhythmTaps(){return rhythmRun?rhythmRun.pattern.events.filter(ev=>!ev.rest):[];}
+  function rhythmClockBeat(now, fromInstrument){
+    const latency=fromInstrument?(state.latencyMs||0):0;
+    return (now-latency-rhythmRun.origin)/rhythmRun.beatMs;
+  }
+  function closeRhythmTaps(clockBeat){
+    const taps=rhythmTaps();
+    const closed=Music.rhythmClose(taps.map(ev=>ev.beat), clockBeat, rhythmRun.index);
+    closed.missed.forEach(index=>{taps[index].mark='miss';});
+    if(closed.missed.length) paintRhythmJudge('miss', 0.5);
+    rhythmRun.index=closed.index;
+  }
   function rhythmHit(when, fromInstrument){
     if(!rhythmRun||!rhythmRun.live||rhythmRun.done||route!=='rhythm') return;
     const now=Number(when);
     if(!Number.isFinite(now)||now<rhythmRun.origin) return;
     if(now-rhythmRun.lastHit<140) return;
-    const taps=rhythmTaps();
-    const ev=taps[rhythmRun.index];
-    if(!ev||ev.mark) return;
     // The on-screen tap is immediate. A microphone or MIDI note arrives late, so only those use the saved offset.
-    const delta=Music.rhythmDelta(now, rhythmRun.origin, fromInstrument?state.latencyMs:0, ev.beat, rhythmRun.beatMs);
+    const clockBeat=rhythmClockBeat(now, !!fromInstrument);
+    closeRhythmTaps(clockBeat);
+    const ev=rhythmTaps()[rhythmRun.index];
+    if(!ev||ev.mark) return;
+    const delta=clockBeat-ev.beat;
     if(delta<-0.45){paintRhythmJudge('early', delta);return;}
-    const mark=delta>0.45?'miss':Music.judgeTiming(delta);
+    const mark=Music.judgeTiming(delta);
     ev.mark=mark;
     rhythmRun.index++;
     rhythmRun.lastHit=now;
@@ -995,19 +1007,13 @@
   }
   function rhythmFrame(){
     if(!rhythmRun||!rhythmRun.live||route!=='rhythm') return;
-    const beat=(performance.now()-rhythmRun.origin)/rhythmRun.beatMs;
-    const taps=rhythmTaps();
-    while(rhythmRun.index<taps.length){
-      const ev=taps[rhythmRun.index];
-      if(ev.mark){rhythmRun.index++;continue;}
-      if(beat<=ev.beat+0.45) break;
-      ev.mark='miss';
-      rhythmRun.index++;
-      paintRhythmJudge('miss', 0.5);
-    }
-    paintRhythmCells(beat);
+    const now=performance.now();
+    const rawBeat=(now-rhythmRun.origin)/rhythmRun.beatMs;
+    // Leave the note open until a delayed microphone or MIDI hit can still land inside its window.
+    closeRhythmTaps(rhythmClockBeat(now, true));
+    paintRhythmCells(rawBeat);
     const end=rhythmRun.pattern.meter*rhythmRun.pattern.bars;
-    if(rhythmRun.index>=taps.length&&beat>=end){finishRhythm();return;}
+    if(rhythmRun.index>=rhythmTaps().length&&rawBeat>=end){finishRhythm();return;}
     rhythmRun.raf=requestAnimationFrame(rhythmFrame);
   }
   function finishRhythm(){
@@ -3230,8 +3236,9 @@
     if(e.key==='Escape'){dismissPrize();return}
     if(route==='rhythm'){
       if(e.repeat||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) return;
-      if(document.activeElement?.id==='rhythmTap'||document.activeElement?.id==='rhythmStart') return;
-      if(e.code==='Space'||noteFromComputerKey(e)){e.preventDefault();rhythmHit(performance.now());}
+      if(noteFromComputerKey(e)){e.preventDefault();rhythmHit(performance.now());return;}
+      const focused=document.activeElement?.id;
+      if(e.code==='Space'&&focused!=='rhythmTap'&&focused!=='rhythmStart'){e.preventDefault();rhythmHit(performance.now());}
       return;
     }
     if((route!=='play'&&route!=='musicianship')||e.repeat||['INPUT','TEXTAREA'].includes(document.activeElement?.tagName))return;

@@ -43,6 +43,19 @@ const uncorrected = music.rhythmDelta(origin + latency, origin, 0, 0, beatMs);
 assert.equal(music.judgeTiming(uncorrected), 'late');
 assert.equal(music.judgeTiming(music.rhythmDelta(origin + latency - beatMs * 0.3, origin, latency, 0, beatMs)), 'early');
 
+assert.equal(music.rhythmLateLimit(1), 0.45);
+assert.equal(music.rhythmLateLimit(0.5), 0.25);
+assert.equal(music.rhythmLateLimit(0), 0.45);
+const eighths = music.rhythmClose([0, 0.5], 0.28, 0);
+assert.deepEqual(eighths.missed, [0]);
+assert.equal(eighths.index, 1);
+assert.equal(music.judgeTiming(0.28 - 0.5), 'on');
+const stillOpen = music.rhythmClose([0, 0.5], 0.24, 0);
+assert.deepEqual(stillOpen.missed, []);
+assert.equal(stillOpen.index, 0);
+const delayed = music.rhythmClose([0], 0.3, 0);
+assert.deepEqual(delayed.missed, []);
+
 assert.equal(music.nextRhythmLevel(1, 95), 2);
 assert.equal(music.nextRhythmLevel(3, 70), 3);
 assert.equal(music.nextRhythmLevel(3, 40), 2);
