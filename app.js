@@ -1186,9 +1186,10 @@
     const skew=fromMic||source==='midi'?(state.latencyMs||0):0;
     const beatMs=60000/(composerRun.bpm||project.bpm);
     const loop=project.bars*4;
-    const beat=(((now-skew-composerRun.origin)/beatMs)%loop+loop)%loop;
+    const elapsed=now-skew-composerRun.origin;
+    const beat=elapsed<0?0:((elapsed/beatMs)%loop+loop)%loop;
     composerRun.draft.push({name, beat, beats:1});
-    playTone(name, 0);
+    if(!fromMic) playTone(name, 180);
     const status=document.getElementById('composerStatus');
     if(status) status.textContent=`${composerRun.draft.length} ${composerRun.draft.length===1?'nota':'notas'}`;
   }
@@ -3419,6 +3420,7 @@
     }
     if(route==='composer'){
       if(e.repeat||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) return;
+      if(e.key==='8'){e.preventDefault();composerNote('Do5','key');return;}
       const letter=e.key.length===1?e.key.toLowerCase():'';
       const base=LOWER_OCTAVE[letter];
       if(base){e.preventDefault();composerNote(e.shiftKey&&UPPER_OCTAVE[letter]?UPPER_OCTAVE[letter]:base,'key');}

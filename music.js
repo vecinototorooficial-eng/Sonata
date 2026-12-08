@@ -1430,7 +1430,11 @@
   function quantizeBeat(beat, grid, loopBeats){
     const loop=Math.max(1, Number(loopBeats)||16);
     const wrapped=((Number(beat)||0)%loop+loop)%loop;
-    if(grid!=='q'&&grid!=='e') return Math.round(wrapped*100)/100;
+    if(grid!=='q'&&grid!=='e'){
+      let value=Math.round(wrapped*100)/100;
+      if(value>=loop) value=Math.round((loop-0.01)*100)/100;
+      return value;
+    }
     const step=grid==='q'?1:0.5;
     const snapped=Math.round(wrapped/step)*step;
     return Math.round((snapped%loop)*4)/4;
@@ -1513,7 +1517,7 @@
       let start=list[0][0], end=list[0][1];
       const merged=[];
       for(let i=1;i<list.length;i++){
-        if(list[i][0]<=end+0.001) end=Math.max(end, list[i][1]);
+        if(list[i][0]<end-0.001) end=Math.max(end, list[i][1]);
         else {merged.push([start, end]); start=list[i][0]; end=list[i][1];}
       }
       merged.push([start, end]);

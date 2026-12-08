@@ -8,6 +8,7 @@ const music = require('../music.js');
 assert.equal(music.quantizeBeat(1.2, 'q', 8), 1);
 assert.equal(music.quantizeBeat(1.2, 'e', 8), 1);
 assert.equal(music.quantizeBeat(1.2, 'off', 8), 1.2);
+assert.equal(music.quantizeBeat(7.996, 'off', 8), 7.99);
 assert.equal(music.quantizeBeat(3.9, 'q', 4), 0);
 assert.equal(music.midiFromName('Do'), 60);
 assert.equal(music.midiFromName('Do3'), 48);
@@ -56,4 +57,10 @@ const overlap = music.encodeMidi({id:'c3', title:'Boceto', bpm:90, bars:2, quant
 let ons = 0;
 for (let i = 0; i < overlap.length - 1; i++) if (overlap[i] === 0x90 && overlap[i + 1] === 60) ons++;
 assert.equal(ons, 1);
+const touching = music.encodeMidi({id:'c4', title:'Boceto', bpm:90, bars:2, quantize:'off', layers:[
+  {notes:[{name:'Do', beat:0, beats:1}, {name:'Do', beat:1, beats:1}]}
+]});
+let repeats = 0;
+for (let i = 0; i < touching.length - 1; i++) if (touching[i] === 0x90 && touching[i + 1] === 60) repeats++;
+assert.equal(repeats, 2);
 console.log('v42 tests ok');
