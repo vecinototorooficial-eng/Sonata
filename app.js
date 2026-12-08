@@ -1451,7 +1451,7 @@
       }
       const info=document.querySelector('.lesson-header p');
       if(info&&activity.notes.length) info.textContent=`Nota ${activity.index+1} de ${activity.notes.length}`;
-      updateFingerGuide();updateScore();beginPracticeClock();startMetronome();scheduleRest();armPerform();startFalling();playDuetForCurrent();playBackingForStep();
+      updateFingerGuide();updateScore();beginPracticeClock();startMetronome();scheduleRest();armPerform();startFalling();playDuetForCurrent();playBackingForStep();if(!inTime())playLeadMelody();paintChordSymbol();
     }
     else endPracticeClock();
     armChestClock();
@@ -1517,7 +1517,7 @@
     src.start(when); src.stop(when+dur+0.02);
   }
   function spawnBacking(beat){
-    if(!state.backing||!activity||Number(beat)<0||state.leadRole==='chords') return;
+    if(!state.backing||!activity||Number(beat)<0||playingChords()) return;
     const ctx=ensureAudio();
     if(!ctx) return;
     muteMic(140);
@@ -1568,9 +1568,25 @@
     }, wait);
   }
   let leadTimers=[];
+  function playingChords(){
+    if(state.leadRole!=='chords'||!activity||activity.type!=='song') return false;
+    const song=getSong(activity.id);
+    return !!(song&&Music.leadSymbol(song, 0));
+  }
   function clearLeadMelody(){leadTimers.forEach(id=>clearTimeout(id));leadTimers=[];}
+  function paintChordSymbol(){
+    if(!activity) return;
+    const step=activity.notes[activity.index];
+    const song=activity.type==='song'?getSong(activity.id):null;
+    const symbol=(step&&step.chord)||(song?Music.leadSymbol(song, activity.expectedBeat):'');
+    const host=document.querySelector('.target-display');
+    let node=document.querySelector('.chord-symbol');
+    if(!symbol){node?.remove();return;}
+    if(!node&&host){node=document.createElement('div');node.className='chord-symbol';host.prepend(node);}
+    if(node) node.textContent=symbol;
+  }
   function playLeadMelody(){
-    if(state.leadRole!=='chords'||!activity||activity.type!=='song') return;
+    if(!playingChords()) return;
     if(activity.leadBar===activity.index) return;
     const song=getSong(activity.id);
     const notes=Music.leadMelody(song, activity.index);
@@ -1582,7 +1598,7 @@
     });
   }
   function playBackingForStep(){
-    if(!state.backing||!activity||inTime()||state.leadRole==='chords') return;
+    if(!state.backing||!activity||inTime()||playingChords()) return;
     spawnBacking(activity.expectedBeat);
   }
   function showFeedback(status,message,note){
@@ -1685,6 +1701,8 @@
     activity.attempts=0;
     // Duet auto-advance depends on duetIndex/duetTimer; clear it when restarting the run.
     if(state.duet){clearDuet();activity.duetIndex=-1;}
+    clearLeadMelody();
+    activity.leadBar=-1;
     activity.onTime=0;
     activity.timed=0;
     activity.collected=[];
@@ -1787,6 +1805,8 @@
         const loopBeats=activity.notes.slice(activity.loopStart,activity.loopEnd).reduce((sum,step)=>sum+Music.beats(step.dur),0);
         activity.index=activity.loopStart;
         activity.duetIndex=-1;
+        activity.leadBar=-1;
+        clearLeadMelody();
         activity.expectedBeat-=loopBeats;
         activity.beatShift=(activity.beatShift||0)+loopBeats;
       }
@@ -1806,6 +1826,7 @@
     }
     const bar=document.getElementById('activityBar');if(bar)bar.style.width=`${activity.index/activity.notes.length*100}%`;
     const info=document.querySelector('.lesson-header p');if(info)info.textContent=`Nota ${activity.index+1} de ${activity.notes.length}`;
+    paintChordSymbol();
     armPerform();
     playDuetForCurrent();
     playBackingForStep();
@@ -2044,6 +2065,7 @@
             activity.expectedBeat=-pickup;
             armPerform();
             playDuetForCurrent();
+            playLeadMelody();
           }
         }else{
           activity.origin=performance.now();
@@ -2056,6 +2078,7 @@
           maybeAdvanceRest();
           if(state.backing) spawnBacking(0);
           playDuetForCurrent();
+          playLeadMelody();
         }
       }else{
         const elapsed=Math.round((performance.now()-activity.origin)/ms);

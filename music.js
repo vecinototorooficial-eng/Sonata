@@ -1158,7 +1158,7 @@
   function backingEvents(song, beat, style){
     const charted=!!(song&&LEAD[song.id]);
     const named=style==='block'||style==='broken'||style==='waltz';
-    if(!named||(style==='block'&&!charted)) return legacyBacking(song, beat);
+    if(!charted||!named) return legacyBacking(song, beat);
     const meter=leadMeter(song);
     const whole=Number.isFinite(Number(beat))?Number(beat):0;
     const beatInt=Math.floor(whole);

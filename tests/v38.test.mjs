@@ -17,6 +17,8 @@ assert.ok(plain.some(ev => ev.kind === 'bass' && ev.notes[0] === 'Do3'));
 assert.ok(plain.some(ev => ev.kind === 'kick'));
 const charted = music.backingEvents(twinkle, 8, 'block');
 assert.ok(charted.some(ev => ev.kind === 'bass' && ev.notes[0] === 'Fa3'));
+const unchanged = music.backingEvents({genre:'tradicional', meter:4, id:'s1'}, 2, 'waltz');
+assert.deepEqual(unchanged, music.backingEvents({genre:'tradicional', meter:4, id:'s1'}, 2));
 const broken = music.backingEvents(twinkle, 1, 'broken');
 assert.equal(broken.length, 1);
 assert.equal(broken[0].notes.length, 1);
