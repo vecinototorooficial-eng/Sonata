@@ -1457,7 +1457,7 @@
     armChestClock();
   }
   function playTone(note, muteMs){
-    muteMic(muteMs==null?750:muteMs);
+    if(muteMs!==0) muteMic(muteMs==null?750:muteMs);
     try {
       const Context=window.AudioContext||window.webkitAudioContext;
       if(!Context)return;
@@ -1585,17 +1585,37 @@
     if(!node&&host){node=document.createElement('div');node.className='chord-symbol';host.prepend(node);}
     if(node) node.textContent=symbol;
   }
+  function scheduleLeadNote(name, delay){
+    leadTimers.push(setTimeout(()=>playTone(name, 0), Math.max(0, delay)));
+  }
   function playLeadMelody(){
     if(!playingChords()) return;
-    if(activity.leadBar===activity.index) return;
     const song=getSong(activity.id);
+    if(!song) return;
+    if(inTime()&&activity.origin!=null){
+      if(activity.leadClock===activity.origin) return;
+      clearLeadMelody();
+      activity.leadClock=activity.origin;
+      activity.leadBar=-1;
+      const meter=activity.meter||4;
+      const bars=Music.leadChartNotes(song)||[];
+      const now=performance.now();
+      bars.forEach((_, bar)=>{
+        Music.leadMelody(song, bar).forEach(item=>{
+          const when=activity.origin+((bar*meter)+item.offset)*beatMs();
+          if(when-now<-80) return;
+          scheduleLeadNote(item.name, when-now);
+        });
+      });
+      return;
+    }
+    if(activity.leadBar===activity.index) return;
     const notes=Music.leadMelody(song, activity.index);
     if(!notes.length) return;
     activity.leadBar=activity.index;
+    activity.leadClock=0;
     clearLeadMelody();
-    notes.forEach(item=>{
-      leadTimers.push(setTimeout(()=>playTone(item.name, 180), Math.max(0, item.offset)*beatMs()));
-    });
+    notes.forEach(item=>scheduleLeadNote(item.name, item.offset*beatMs()));
   }
   function playBackingForStep(){
     if(!state.backing||!activity||inTime()||playingChords()) return;
@@ -2040,10 +2060,13 @@
     stopMetronome();
     if(!activity||route!=='play'||activity.chooseHand||activity.placeHands||state.rhythmOff||(state.waitMode&&!activity.perform)){
       paintBeat(state.waitMode?'Espera':state.rhythmOff?'Sin ritmo':'—', false);
-      if(activity){activity.origin=null;activity.counting=false;}
+      if(activity){activity.origin=null;activity.counting=false;activity.leadClock=0;}
+      clearLeadMelody();
       return;
     }
     activity.origin=null;
+    activity.leadClock=0;
+    clearLeadMelody();
     activity.counting=true;
     activity.beatShift=0;
     activity.expectedBeat=-(activity.pickup||0);
