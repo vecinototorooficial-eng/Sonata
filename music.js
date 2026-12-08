@@ -214,7 +214,10 @@
       takes: sanitizeTakes(source.takes),
       gym: sanitizeGym(source.gym),
       latencyMs: Math.min(250, Math.max(0, Math.round((Number(source.latencyMs)||0)/10)*10)),
-      midiId: String(source.midiId||'').replace(/[<>]/g,'').trim().slice(0, 120)
+      midiId: String(source.midiId||'').replace(/[<>]/g,'').trim().slice(0, 120),
+      welcomeDone: source.welcomeDone===true,
+      sessionDay: dateOk(source.sessionDay) ? source.sessionDay : '',
+      sessionSteps: ['warm','skill','song','review','gym'].filter(id=>Array.isArray(source.sessionSteps)&&source.sessionSteps.includes(id))
     };
   }
   function sanitizeGym(value){

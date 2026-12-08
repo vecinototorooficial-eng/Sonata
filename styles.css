@@ -357,6 +357,8 @@ body:has(.lesson-stage) .staff.grand,body:has(.lesson-stage) .music-staff-svg.gr
 .recent-row{margin:0 0 12px}
 .recent-list{display:flex;gap:6px;overflow:auto;padding-bottom:4px}
 .empty-library{color:#3d5a6e}
+.plan-step.done{opacity:.55}
+.plan-step.current{border-color:#1686d9;box-shadow:0 0 0 2px #1686d933}
 .song-meta,.library-bar p,.diag-tips{color:#3d5a6e}
 .skip-link{position:absolute;left:12px;top:-48px;z-index:30;background:#16324a;color:#fff;padding:10px 14px;border-radius:10px;font-weight:800}
 .skip-link:focus{top:12px}

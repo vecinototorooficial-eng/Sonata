@@ -1,0 +1,20 @@
+import {createRequire} from 'module';
+import assert from 'assert';
+const require = createRequire(import.meta.url);
+const music = require('../music.js');
+
+const old = {xp: 20, favourites: ['ode'], completed: {l1: {stars: 2}}};
+const clean = music.sanitizeProgress(old);
+assert.equal(clean.welcomeDone, false);
+assert.equal(clean.sessionDay, '');
+assert.deepEqual(clean.sessionSteps, []);
+const migrated = {...old, ...clean};
+assert.equal(migrated.xp, 20);
+assert.deepEqual(migrated.favourites, ['ode']);
+assert.deepEqual(migrated.completed, {l1: {stars: 2}});
+const kept = music.sanitizeProgress({welcomeDone: true, sessionDay: '2026-12-08', sessionSteps: ['warm', 'nope', 'song']});
+assert.equal(kept.welcomeDone, true);
+assert.equal(kept.sessionDay, '2026-12-08');
+assert.deepEqual(kept.sessionSteps, ['warm', 'song']);
+assert.equal(music.sanitizeProgress({sessionDay: 'yesterday'}).sessionDay, '');
+console.log('v33 tests ok');

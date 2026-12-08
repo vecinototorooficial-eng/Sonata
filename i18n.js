@@ -1002,11 +1002,30 @@
   "Sin piano MIDI": "No MIDI piano",
   "Pedal pulsado": "Pedal down",
   "Pedal suelto": "Pedal up",
-  "Afinación": "Tuning"
+  "Afinación": "Tuning",
+  "UN MINUTO": "ONE MINUTE",
+  "Tu primera victoria": "Your first win",
+  "Cuatro notas: Do, Re, Mi y Do. Cabe en un minuto. Al terminar, ya has tocado.": "Four notes: C, D, E and C. It fits in a minute. When you finish, you have already played.",
+  "EMPEZAR AHORA": "START NOW",
+  "Tu primer minuto": "Your first minute",
+  "Toca la nota grande. Cuatro aciertos y el minuto es tuyo.": "Play the big note. Four hits and the minute is yours.",
+  "¡Primer minuto listo!": "First minute done!",
+  "SESIÓN DE HOY": "TODAY'S SESSION",
+  "Sesión de hoy lista": "Today's session is done",
+  "Has hecho el calentamiento, la habilidad, la canción, el repaso y la técnica. Mañana hay otra.": "You did the warm-up, the new skill, the song, the review and the technique. Tomorrow there is another.",
+  "Sigue el paso marcado. Los demás pueden esperar.": "Follow the highlighted step. The others can wait.",
+  "Todavía no hay favoritas": "No favourites yet",
+  "Marca una canción con Favorita y volverá a aparecer aquí.": "Mark a song as a favourite and it will show up here.",
+  "VER TODAS": "SEE ALL",
+  "Ninguna canción coincide": "No song matches",
+  "Prueba otro nombre o quita los filtros. Si importaste un archivo, usa MIDI o MusicXML.": "Try another name or clear the filters. If you imported a file, use MIDI or MusicXML.",
+  "QUITAR FILTROS": "CLEAR FILTERS",
+  "No hay tomas todavía. Graba una toma durante una canción y aparecerá aquí.": "No takes yet. Record a take during a song and it will show up here."
 };
   const regexes = [
     [new RegExp("^¡Hola de nuevo! 👋$"),"Welcome back! 👋"],
     [new RegExp("^¡Hola! 👋$"),"Hello! 👋"],
+    [new RegExp("^SESIÓN DE HOY · (\\d+) de (\\d+)$"),"TODAY'S SESSION · $1 of $2"],
     [new RegExp("^(\\d+) de (\\d+) pasos$"),"$1 of $2 steps"],
     [new RegExp("^(\\d+) de (\\d+)$"),"$1 of $2"],
     [new RegExp("^Nota (\\d+) de (\\d+)$"),"Note $1 of $2"],
@@ -1098,6 +1117,7 @@
   };
   const DYNAMIC=[
     [/^Nota (\d+) de (\d+)$/, {en:'Note $1 of $2', pt:'Nota $1 de $2', fr:'Note $1 sur $2', it:'Nota $1 di $2', de:'Note $1 von $2'}],
+    [/^SESIÓN DE HOY · (\d+) de (\d+)$/, {en:"TODAY'S SESSION · $1 of $2", pt:'SESSÃO DE HOJE · $1 de $2', fr:'SÉANCE DU JOUR · $1 sur $2', it:'SESSIONE DI OGGI · $1 di $2', de:'HEUTIGE EINHEIT · $1 von $2'}],
     [/^(\d+) de (\d+) pasos$/, {en:'$1 of $2 steps', pt:'$1 de $2 passos', fr:'$1 sur $2 étapes', it:'$1 di $2 passi', de:'$1 von $2 Schritten'}],
     [/^(\d+) de (\d+)$/, {en:'$1 of $2', pt:'$1 de $2', fr:'$1 sur $2', it:'$1 di $2', de:'$1 von $2'}],
     [/^Pregunta (\d+) de (\d+)$/, {en:'Question $1 of $2', pt:'Pergunta $1 de $2', fr:'Question $1 sur $2', it:'Domanda $1 di $2', de:'Frage $1 von $2'}],
