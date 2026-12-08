@@ -993,6 +993,7 @@
   "Si el sonido llega tarde por Bluetooth, Sonata adelanta tu toque para no marcarlo tarde.": "If Bluetooth sound arrives late, Sonata shifts your touch earlier so it is not marked late.",
   "Compensación": "Offset",
   "MEDIR CON AURICULARES": "MEASURE WITH HEADPHONES",
+  "No se midió la latencia. El ajuste anterior se queda.": "Latency was not measured. The previous offset stays.",
   "TOCA EL PULSO": "TAP THE BEAT",
   "Piano MIDI": "MIDI piano",
   "Elige el teclado conectado. El pedal de sustain se muestra cuando lo pisas.": "Choose the connected keyboard. The sustain pedal shows when you press it.",

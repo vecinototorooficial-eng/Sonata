@@ -73,6 +73,20 @@
     return step.left.length ? 'left' : 'right';
   }
 
+  function latencyTapIndex(expected, hits, now){
+    const times=Array.isArray(expected)?expected:[];
+    const done=Array.isArray(hits)?hits:[];
+    const when=Number(now);
+    if(!Number.isFinite(when)) return -1;
+    for(let index=0; index<times.length; index++){
+      if(done[index]!=null) continue;
+      const at=Number(times[index]);
+      if(!Number.isFinite(at)) continue;
+      const next=Number.isFinite(Number(times[index+1]))?Number(times[index+1]):at+700;
+      if(when>=at-200 && when<next-80) return index;
+    }
+    return -1;
+  }
   function latencyFromTaps(expected, actual){
     const deltas=[];
     const times=Array.isArray(expected)?expected:[];
@@ -1075,7 +1089,7 @@
     NOTES:FREQ, LETTER, TREBLE_Y, BASS_Y, BEATS, LINES, LESSONS, SONGS, TECHNIQUE, COURSES, CHEST_RANGES,
     solfege, isBass, beats, effectiveBpm, bumpTempo, focusedPitches, normalizeEvent, normalizeScore, stepPitches, leadPitch, stepHand,
     planSlices, suggestLevel, reviewDue, scheduleReview, addDays, GOAL_SONGS, upcomingWindow,
-    songGenre, songHand, filterSongs, parseMidi, parseMusicXml, practiceMinutes, backingEvents, duetNotes, courseStepDone, latencyFromTaps,
+    songGenre, songHand, filterSongs, parseMidi, parseMusicXml, practiceMinutes, backingEvents, duetNotes, courseStepDone, latencyFromTaps, latencyTapIndex,
     earHighLow, earInterval, earChord, echoPattern, sightPhrase,
     judgeTiming, prevDate, chestTier, rollChestReward, claimDecision, sanitizeProgress, attachProfiles, PROFILE_AVATARS, sanitizeTakes, takeOverlay,
     drawCurrent, glyph, validateCatalog

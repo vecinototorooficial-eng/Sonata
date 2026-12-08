@@ -7,6 +7,10 @@ assert.equal(music.latencyFromTaps([1000, 1700, 2400, 3100], [1080, 1780, 2480, 
 assert.equal(music.latencyFromTaps([1000], [900]), 0);
 assert.equal(music.latencyFromTaps([0, 700], [400]), 250);
 assert.equal(music.latencyFromTaps([], []), 0);
+const pulses=[0,700,1400,2100];
+assert.equal(music.latencyTapIndex(pulses, [], 500), 0);
+assert.equal(music.latencyTapIndex(pulses, [], 680), 1);
+assert.equal(music.latencyTapIndex(pulses, [100], 500), 1);
 const old = {xp: 12, favourites: ['ode'], songScores: {twinkle: 1}, bpm: 90, waitMode: true};
 const clean = music.sanitizeProgress(old);
 assert.equal(clean.latencyMs, 0);
