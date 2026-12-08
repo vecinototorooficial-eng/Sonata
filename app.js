@@ -2214,9 +2214,14 @@
       return 'granted';
     }).catch(error=>{
       const name=error&&error.name||'';
-      if(epoch!==micEpoch || name==='AbortError'){
+      if(epoch!==micEpoch){
         if(micSession.wanted && micSession.phase!=='blocked') holdMicPaused();
         return 'cancelled';
+      }
+      if(name==='AbortError'){
+        holdMicPaused();
+        if(!document.getElementById('micOverlay')?.classList.contains('show')) showMicHelp('busy');
+        return 'paused';
       }
       const lostGesture=name==='NotAllowedError' && navigator.userActivation && navigator.userActivation.isActive===false;
       if(lostGesture){
