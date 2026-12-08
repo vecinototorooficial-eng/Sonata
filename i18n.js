@@ -1100,7 +1100,11 @@
   "Yo toco la melodía": "I play the melody",
   "Yo toco los acordes": "I play the chords",
   "Estilo del acompañamiento": "Accompaniment style",
-  "Quién toca la melodía": "Who plays the melody"
+  "Quién toca la melodía": "Who plays the melody",
+  "Mi parte": "My part",
+  "Parte del dúo": "Duet part",
+  "Yo toco el primo": "I play primo",
+  "Yo toco el secondo": "I play secondo"
 };
   const regexes = [
     [new RegExp("^¡Hola de nuevo! 👋$"),"Welcome back! 👋"],

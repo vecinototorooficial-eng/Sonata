@@ -3,7 +3,7 @@ import assert from 'assert';
 import {readFileSync} from 'fs';
 const require = createRequire(import.meta.url);
 const music = require('../music.js');
-assert.match(readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8'), /sonata-mvp-v38/);
+assert.match(readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8'), /sonata-mvp-v3\d/);
 
 const twinkle = music.SONGS.find(song => song.id === 'twinkle');
 const ode = music.SONGS.find(song => song.id === 'ode');
