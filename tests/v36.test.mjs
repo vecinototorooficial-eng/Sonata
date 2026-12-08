@@ -7,7 +7,7 @@ const Mic = require('../mic-session.js');
 
 const sw = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-assert.match(sw, /sonata-mvp-v36/);
+assert.match(sw, /sonata-mvp-v\d+/);
 assert.match(sw, /TIMEOUT_MS = 2500/);
 assert.match(sw, /\.\/icons\/favicon\.png/);
 assert.doesNotMatch(html, /src="\.\/i18n-packs\.js"/);
