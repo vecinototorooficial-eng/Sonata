@@ -151,7 +151,7 @@
       return !!saved && JSON.stringify(saved.ownedSkins)!==JSON.stringify(state.ownedSkins);
     }catch{return false}
   }
-  let route='home',activity=null,rhythmRun=null,composerRun=null,improvRun=null,handsRun=null,improvSummary='',composerOpen='',audioContext=null,micStream=null,micContext=null,micSource=null,micNode=null,micRaf=null,micTracker=null,ignoreMicUntil=0,micOpening=null,micPending=null,micOpeningEpoch=0,micEpoch=0;
+  let route='home',activity=null,rhythmRun=null,composerRun=null,improvRun=null,handsRun=null,coachIntent='',improvSummary='',composerOpen='',audioContext=null,micStream=null,micContext=null,micSource=null,micNode=null,micRaf=null,micTracker=null,ignoreMicUntil=0,micOpening=null,micPending=null,micOpeningEpoch=0,micEpoch=0;
   const Mic=window.SonataMic;
   const micSession=Mic.createSession();
   function applyMicChoice(){
@@ -448,6 +448,7 @@
   }
   function startCoach(){
     const drill=Music.coachDrill(state);
+    coachIntent=drill.id;
     if(drill.id==='hands'){navigate('hands');return;}
     if(drill.id==='rhythm'){navigate('rhythm');return;}
     if(drill.id==='sight'){startSight();return;}
@@ -1065,7 +1066,7 @@
     day.accuracySum+=accuracy;
     day.accuracyCount+=1;
     state.sessionDays[today]=day;
-    if(Music.coachDrill(state).id==='rhythm') markSession('coach');
+    if(coachIntent==='rhythm'){markSession('coach');coachIntent='';}
     state.sessionHistory.push({date:today,accuracy,rhythm:accuracy,id:'rhythm'});
     state.sessionHistory=state.sessionHistory.slice(-30);
     endPracticeClock();
@@ -1611,7 +1612,19 @@
     clearHands();
     const pattern=Music.handsPattern(state.handsLevel||1);
     handsRun={pattern, events:pattern.events.map(ev=>({...ev})), live:false, origin:0, beatMs:60000/Music.effectiveBpm(state.bpm, state.tempoScale), timers:[], raf:0, done:false, wrong:{right:0,left:0}};
-    const lane=hand=>handsRun.events.map((ev,index)=>ev.hand===hand?`<div class="rhythm-cell is-tap" data-hands-cell="${index}" style="flex:${ev.beats}"><span>${noteName(ev.name)}</span></div>`:'').join('');
+    const lane=hand=>{
+      const notes=handsRun.events.map((ev,index)=>({...ev,index})).filter(ev=>ev.hand===hand);
+      const meter=handsRun.pattern.meter;
+      let html='';
+      let cursor=0;
+      notes.forEach(ev=>{
+        if(ev.beat>cursor+0.001) html+=`<div class="rhythm-cell is-rest" style="flex:${ev.beat-cursor}"></div>`;
+        html+=`<div class="rhythm-cell is-tap" data-hands-cell="${ev.index}" style="flex:${ev.beats}"><span>${noteName(ev.name)}</span></div>`;
+        cursor=ev.beat+ev.beats;
+      });
+      if(cursor<meter-0.001) html+=`<div class="rhythm-cell is-rest" style="flex:${meter-cursor}"></div>`;
+      return html;
+    };
     return `${heading('Dos manos','Cada mano sigue su ritmo. La precisión se cuenta por separado.')}
       <section class="rhythm-card"><p><span>Nivel</span> <span>${pattern.level} de 8</span> · <span>${pattern.label}</span></p><p>Latencia guardada: ${state.latencyMs||0} ms.</p>
       <p><span>Mano derecha</span></p><div class="rhythm-track" id="handsRight">${lane('right')}</div>
@@ -1628,8 +1641,8 @@
     if(!handsRun) return;
     document.querySelectorAll('[data-hands-cell]').forEach(cell=>{
       const ev=handsRun.events[Number(cell.dataset.handsCell)];
-      if(!ev||!ev.mark) return;
-      cell.classList.add('is-'+ev.mark);
+      cell.classList.remove('is-on','is-early','is-late','is-miss');
+      if(ev&&ev.mark) cell.classList.add('is-'+ev.mark);
     });
     document.querySelectorAll('.practice-keyboard [data-note]').forEach(key=>{
       const which=key.closest('[data-hand]')&&key.closest('[data-hand]').dataset.hand;
@@ -1658,6 +1671,9 @@
     else handsRun.raf=requestAnimationFrame(handsFrame);
   }
   function startHands(){
+    if(route!=='hands') return;
+    const level=state.handsLevel||1;
+    if(!handsRun||handsRun.done||handsRun.pattern.level!==level) navigate('hands');
     if(route!=='hands'||!handsRun) return;
     clearHands();
     const beatMs=60000/Music.effectiveBpm(state.bpm, state.tempoScale);
@@ -1692,10 +1708,15 @@
     const latency=fromInstrument?Math.min(250, Math.max(0, state.latencyMs||0)):0;
     const clock=(when-latency-handsRun.origin)/handsRun.beatMs;
     if(!Number.isFinite(clock)||clock<0) return;
+    handsRun.events.forEach(ev=>{
+      if(ev.mark||ev.hand!==which) return;
+      if(clock>ev.beat+Music.rhythmLateLimit(ev.beats)) ev.mark='miss';
+    });
     const next=handsRun.events.find(ev=>ev.hand===which&&!ev.mark);
-    if(!next) return;
+    if(!next){paintHands();if(handsRun.events.every(ev=>ev.mark)) finishHands();return;}
     const delta=clock-next.beat;
-    if(delta>Music.rhythmLateLimit(next.beats)) return;
+    const limit=Music.rhythmLateLimit(next.beats);
+    if(delta<-limit||delta>limit){paintHands();return;}
     const word=document.getElementById('handsWord');
     if(name!==next.name){
       handsRun.wrong[which]=(handsRun.wrong[which]||0)+1;
@@ -1735,7 +1756,7 @@
     day.accuracySum+=gate;
     day.accuracyCount+=1;
     state.sessionDays[today]=day;
-    if(Music.coachDrill(state).id==='hands') markSession('coach');
+    if(coachIntent==='hands'){markSession('coach');coachIntent='';}
     state.sessionHistory=(state.sessionHistory||[]).concat([{date:today, accuracy:gate, rhythm:gate, id:'hands'}]).slice(-30);
     endPracticeClock();
     save();
@@ -1913,8 +1934,8 @@
   function resultPage(){if(!activity)return home();const count=activity.correct,accuracy=Math.round(activity.correct/Math.max(1,activity.attempts)*100);const stars=accuracy>=95?3:accuracy>=75?2:1;const isLesson=activity.type==='lesson',data=isLesson?getLesson(activity.id):getSong(activity.id);
     const rhythm=activity.timed?Math.round(activity.onTime/activity.timed*100):null;
     const misses=Array.isArray(activity.missLog)?activity.missLog.length:0;
-    const nextNav=activity.type==='sight'?'musicianship':activity.type==='welcome'||activity.type==='review'||activity.type==='warmup'||activity.type==='gym'?'home':isLesson?'path':'songs';
-    const doneTitle=activity.type==='sight'?'¡Lectura lista!':activity.type==='welcome'?'¡Primer minuto listo!':activity.type==='review'?'¡Repaso completado!':activity.type==='warmup'?'¡Calentamiento listo!':activity.type==='gym'?'¡Técnica lista!':activity.type==='mistakes'?'¡Fallos repasados!':isLesson?'¡Lección completada!':'¡Canción completada!';
+    const nextNav=activity.type==='sight'?'musicianship':activity.type==='welcome'||activity.type==='review'||activity.type==='warmup'||activity.type==='gym'||activity.type==='coach'?'home':isLesson?'path':'songs';
+    const doneTitle=activity.type==='coach'?'¡Ejercicio de 5 minutos listo!':activity.type==='sight'?'¡Lectura lista!':activity.type==='welcome'?'¡Primer minuto listo!':activity.type==='review'?'¡Repaso completado!':activity.type==='warmup'?'¡Calentamiento listo!':activity.type==='gym'?'¡Técnica lista!':activity.type==='mistakes'?'¡Fallos repasados!':isLesson?'¡Lección completada!':'¡Canción completada!';
     const sightLine=activity.type==='sight'?`<p><span>Siguiente nivel</span> <span>${state.sightLevel||1} de 8</span></p>`:'';
     return `<div class="result"><div class="result-burst">${celebrationEmoji()}</div><h1>${doneTitle}</h1>${misses?`<p>${misses} notas se quedaron fuera.</p>`:'<p>¡Has llegado hasta la última nota!</p>'}${sightLine}<div class="stars" aria-label="${stars} ${stars===1?'estrella':'estrellas'}">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><div class="result-stats"><div><strong>${accuracy}%</strong><small>Precisión</small></div><div><strong>${rhythm==null?'Sin ritmo':rhythm+'%'}</strong><small>Ritmo</small></div><div><strong>${count}</strong><small>Notas correctas</small></div><div><strong>+${activity.awardedXP||0}</strong><small>XP nuevos</small></div></div><p>${activity.awardedCoins?`<span class="coin-price">${coinIcon(16)}<span>+${activity.awardedCoins} monedas por practicar hoy.</span></span> `:''}<span>${activity.newChest?'🎁 ¡Has desbloqueado un cofre! Ve a Recompensas para abrirlo.':'Mejora tus estrellas repitiendo la actividad.'}</span></p><div class="actions">${misses?`<button class="btn secondary" id="replayMistakes">REPETIR FALLOS</button>`:''}<button class="btn secondary" id="retryActivity">REPETIR</button><button class="btn secondary" id="shareResult">COMPARTIR RESULTADO</button><button class="btn" data-nav="${nextNav}">CONTINUAR →</button>${activity.newChest?'<button class="btn gold" data-nav="rewards">VER COFRES</button>':''}</div>${activity.type==='song'?takesPanel(activity.id):''}</div>`}
   const DIAG_NOTES=['Do','Mi','Sol'];
@@ -2198,7 +2219,9 @@
       improvRun.backingUntil=improvRun.backingUntil||{};
       if(pc){
         const latency=Math.min(250, Math.max(0, state.latencyMs||0));
-        improvRun.backingUntil[pc]=performance.now()+180+latency;
+        const beat=improvRun.beatMs||600;
+        const hold=Math.min(450, Math.max(320, beat*0.55));
+        improvRun.backingUntil[pc]=performance.now()+hold+latency;
       }
     }
     try {
@@ -3057,8 +3080,7 @@
       state.xp+=awardedXP;
       state.sightLevel=Music.nextSightLevel(state.sightLevel, accuracy);
     }
-    if(activity.type==='coach') markSession('coach');
-    else if(activity.type==='sight' && Music.coachDrill(state).id==='sight') markSession('coach');
+    if(activity.type==='coach' || (activity.type==='sight' && coachIntent==='sight')){markSession('coach');coachIntent='';}
     if(activity.type==='warmup') markSession('warm');
     else if(activity.type==='review') markSession('review');
     else if(activity.type==='gym' && techniqueOfDay() && activity.id===techniqueOfDay().id) markSession('gym');
@@ -3761,7 +3783,7 @@
       return;
     }
     if(e.target.closest('#dismissPrize')){dismissPrize();return}
-    if(e.target.closest('#retryActivity')&&activity){if(activity.type==='welcome')startWelcome();else if(activity.type==='review')startReview();else if(activity.type==='warmup')startScaleWarmup();else if(activity.type==='gym')startGym(activity.id);else if(activity.type==='mistakes')retryMistakes();else if(activity.type==='sight')startSight();else startActivity(activity.type,activity.id);return}
+    if(e.target.closest('#retryActivity')&&activity){if(activity.type==='welcome')startWelcome();else if(activity.type==='review')startReview();else if(activity.type==='warmup')startScaleWarmup();else if(activity.type==='gym')startGym(activity.id);else if(activity.type==='mistakes')retryMistakes();else if(activity.type==='sight')startSight();else if(activity.type==='coach')startCoach();else startActivity(activity.type,activity.id);return}
     if(e.target.closest('#startWelcome')){startWelcome();return}
     if(e.target.closest('#clearSongFilters')){libraryQuery='';libraryGrade='';libraryGenre='';libraryHand='';libraryFav=false;navigate('songs');return}
     if(e.target.closest('#shareResult')){shareResult();return}
