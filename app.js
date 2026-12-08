@@ -404,9 +404,10 @@
   function startGym(id){
     const data=Music.TECHNIQUE.find(item=>item.id===id);
     if(!data) return;
-    stopInputs();
+    stopInputs({mic:false});
     activity={type:'gym',id,title:data.title,notes:Music.normalizeScore(data.notes),index:0,correct:0,mistakes:0,attempts:0,source:'pantalla',finished:false,hand:data.hand,handFocus:data.hand,chooseHand:false,placeHands:true,waiting:false,loopStart:-1,loopEnd:-1,loopEnabled:false,loopClean:0,passMistakes:0,meter:4,pickup:0,fixedHand:data.hand,collected:[],expectedBeat:0,onTime:0,timed:0,origin:null,counting:false,perform:false,missLog:[],stepMissed:false,beatShift:0,gymTempo:Math.max(50, Math.min(100, state.tempoScale)),gymRamps:0,gymXp:data.xp,gymHands:data.hands||''};
     navigate('play');
+    openMicForPractice();
   }
   function gymPage(){
     const groups=[['scale','Escalas'],['arpeggio','Arpegios'],['drill','Ejercicios cortos']];
