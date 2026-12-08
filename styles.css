@@ -406,3 +406,7 @@ body:has(.lesson-stage) .fall-board{grid-area:staff;height:168px;max-width:none;
 .rhythm-lane span.is-late{border-color:#d4672f}
 .rhythm-lane span.is-miss{border-color:#5d7386}
 #rhythmWord{display:block;margin-top:6px;font-size:16px}
+.practice-keyboard .white-key.is-safe{box-shadow:inset 0 0 0 3px #1c8c4a}
+html[data-skin="night"] .practice-keyboard .white-key.is-safe{box-shadow:inset 0 0 0 3px #7dffa8}
+#improvWord{font-size:16px}
+#improvKeys .practice-keyboard{min-height:112px}

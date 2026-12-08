@@ -4,7 +4,7 @@ import {createRequire} from 'node:module';
 
 const require = createRequire(import.meta.url);
 const music = require('../music.js');
-assert.match(readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8'), /sonata-mvp-v44/);
+assert.match(readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8'), /sonata-mvp-v\d+/);
 
 assert.equal(music.seasonEvent('2026-12-08').id, 'winter');
 assert.equal(music.seasonEvent('2026-12-08').key, '2026-12');

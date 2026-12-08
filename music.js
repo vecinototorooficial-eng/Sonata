@@ -280,7 +280,9 @@
       sessionSteps: ['warm','skill','song','review','gym'].filter(id=>Array.isArray(source.sessionSteps)&&source.sessionSteps.includes(id)),
       sightLevel: Math.min(8, Math.max(1, Math.round(Number(source.sightLevel)||1))),
       rhythmLevel: Math.min(8, Math.max(1, Math.round(Number(source.rhythmLevel)||1))),
-      projects: sanitizeProjects(source.projects)
+      projects: sanitizeProjects(source.projects),
+      improvGroove: improvGroove(source.improvGroove).id,
+      improvTakes: sanitizeImprovTakes(source.improvTakes)
     };
   }
   function sanitizeGym(value){
@@ -460,6 +462,63 @@
     if(accuracy>=90) return Math.min(8, current+1);
     if(accuracy<60) return Math.max(1, current-1);
     return current;
+  }
+  const IMPROV_CHORDS={
+    Do:{bass:'Do3', notes:['Do','Mi','Sol']},
+    Fa:{bass:'Fa3', notes:['Fa','La','Do5']},
+    Sol:{bass:'Sol3', notes:['Sol','Si','Re5']},
+    Re:{bass:'Re3', notes:['Re','Fa','La']},
+    Mi:{bass:'Mi3', notes:['Mi','Sol','Si']},
+    La:{bass:'La3', notes:['La','Do','Mi']}
+  };
+  const IMPROV_GROOVES=[
+    {id:'blues-do', name:'Blues en Do', kind:'blues', bars:12, meter:4, scale:['La','Do','Re','Mi','Sol'], barsChords:['Do','Do','Do','Do','Fa','Fa','Do','Do','Sol','Fa','Do','Sol']},
+    {id:'blues-la', name:'Blues en La', kind:'blues', bars:12, meter:4, scale:['La','Do','Re','Mi','Sol'], barsChords:['La','La','La','La','Re','Re','La','La','Mi','Re','La','Mi']},
+    {id:'penta-do', name:'Pentatónica de Do', kind:'pentatonic', bars:4, meter:4, scale:['Do','Re','Mi','Sol','La'], barsChords:['Do','Do','Do','Do']},
+    {id:'penta-sol', name:'Pentatónica de Sol', kind:'pentatonic', bars:4, meter:4, scale:['Sol','La','Si','Re','Mi'], barsChords:['Sol','Sol','Sol','Sol']},
+    {id:'penta-fa', name:'Pentatónica de Fa', kind:'pentatonic', bars:4, meter:4, scale:['Fa','Sol','La','Do','Re'], barsChords:['Fa','Fa','Fa','Fa']},
+    {id:'penta-re', name:'Pentatónica de Re', kind:'pentatonic', bars:4, meter:4, scale:['Re','Fa','Sol','La','Do'], barsChords:['Re','Re','Re','Re']},
+    {id:'penta-mi', name:'Pentatónica de Mi', kind:'pentatonic', bars:4, meter:4, scale:['Mi','Sol','La','Si','Re'], barsChords:['Mi','Mi','Mi','Mi']}
+  ];
+  function improvPitchClass(name){return String(name||'').replace(/[35]$/,'');}
+  function improvGroove(id){return IMPROV_GROOVES.find(item=>item.id===id)||IMPROV_GROOVES[0];}
+  function improvList(){return IMPROV_GROOVES.map(item=>({id:item.id, name:item.name, kind:item.kind, bars:item.bars, meter:item.meter, scale:item.scale.slice()}));}
+  function improvInScale(id, name){
+    const pc=improvPitchClass(name);
+    return !!FREQ[name] && improvGroove(id).scale.some(note=>improvPitchClass(note)===pc);
+  }
+  function improvBeatEvents(id, beat){
+    const groove=improvGroove(id);
+    const loop=groove.bars*groove.meter;
+    const wrapped=((Number(beat)||0)%loop+loop)%loop;
+    const chord=IMPROV_CHORDS[groove.barsChords[Math.floor(wrapped/groove.meter)]];
+    if(!chord) return [];
+    const pulse=wrapped%groove.meter;
+    if(pulse===0||pulse===2) return [{kind:'bass', notes:[chord.bass]}];
+    if(pulse===1||pulse===3) return [{kind:'chord', notes:chord.notes.slice()}];
+    return [];
+  }
+  function improvScore(notes){
+    const list=Array.isArray(notes)?notes:[];
+    const total=list.length;
+    const scale=list.filter(note=>note&&note.inScale).length;
+    const beat=list.filter(note=>note&&note.timing==='on').length;
+    return {total, scale, beat, loose:total?Math.round((scale+beat)/(total*2)*100):0};
+  }
+  function sanitizeImprovTakes(list){
+    if(!Array.isArray(list)) return [];
+    return list.filter(take=>take&&Array.isArray(take.events)).slice(-5).map(take=>({
+      id:String(take.id||'t').replace(/[^a-z0-9]/gi,'').slice(0,16)||'t',
+      at:typeof take.at==='string'?take.at.slice(0,24):'',
+      groove:improvGroove(take.groove).id,
+      bpm:Math.min(160, Math.max(40, Math.round(Number(take.bpm)||80))),
+      events:take.events.filter(ev=>ev&&FREQ[ev.note]).slice(0,180).map(ev=>({
+        note:ev.note,
+        t:Math.max(0, Math.min(600000, Math.round(Number(ev.t)||0))),
+        inScale:ev.inScale===true,
+        timing:ev.timing==='early'||ev.timing==='late'?ev.timing:'on'
+      }))
+    })).filter(take=>take.events.length);
   }
   function sightPhrase(level, seed){
     const rng=mulberry32(seed);
@@ -1673,6 +1732,7 @@
     songGenre, songHand, filterSongs, parseMidi, parseMusicXml, practiceMinutes, backingEvents, leadSymbol, leadChartNotes, leadMelody, duetNotes, courseStepDone, latencyFromTaps, latencyTapIndex, weekReport, skillScores, midiEvent, midiNoteName,
     earHighLow, earInterval, earChord, echoPattern, sightPhrase, sightPlan, sightExercise, nextSightLevel,
     rhythmPlan, rhythmPattern, rhythmDelta, rhythmLateLimit, rhythmClose, nextRhythmLevel,
+    improvGroove, improvList, improvInScale, improvBeatEvents, improvScore,
     quantizeBeat, sanitizeProjects, encodeMidi, midiFromName, encodeShare, decodeShare,
     judgeTiming, prevDate, chestTier, rollChestReward, claimDecision, seasonEvent, seasonReward, sanitizeProgress, attachProfiles, PROFILE_AVATARS, sanitizeTakes, takeOverlay,
     drawCurrent, glyph, validateCatalog, cosmeticSet
