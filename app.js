@@ -151,7 +151,7 @@
       return !!saved && JSON.stringify(saved.ownedSkins)!==JSON.stringify(state.ownedSkins);
     }catch{return false}
   }
-  let route='home',activity=null,rhythmRun=null,composerRun=null,improvRun=null,improvSummary='',composerOpen='',audioContext=null,micStream=null,micContext=null,micSource=null,micNode=null,micRaf=null,micTracker=null,ignoreMicUntil=0,micOpening=null,micPending=null,micOpeningEpoch=0,micEpoch=0;
+  let route='home',activity=null,rhythmRun=null,composerRun=null,improvRun=null,handsRun=null,improvSummary='',composerOpen='',audioContext=null,micStream=null,micContext=null,micSource=null,micNode=null,micRaf=null,micTracker=null,ignoreMicUntil=0,micOpening=null,micPending=null,micOpeningEpoch=0,micEpoch=0;
   const Mic=window.SonataMic;
   const micSession=Mic.createSession();
   function applyMicChoice(){
@@ -533,6 +533,7 @@
       ${rhythmCard()}
       ${composerCard()}
       ${improvCard()}
+      ${handsCard()}
       ${section('Continuar aprendiendo','Ver curso','path')}
       <section class="hero"><div class="hero-art"><div class="sheet"><span>♫</span></div></div><div class="hero-copy"><div class="eyebrow">UNIDAD ${l.unit} · ${l.unit===1?'FUNDAMENTOS':'NIVEL INTERMEDIO'}</div><h2>${clean(l.title)}</h2><p><span>${clean(l.subtitle)}</span>. <span>Practica nota a nota y consigue estrellas.</span></p><button class="btn" data-lesson="${l.id}">${isLocked(l)?'VER SONATA COMPLETO':finish===LESSONS.length?'REPETIR LECCIÓN':'CONTINUAR →'}</button></div></section>
       <section class="stats"><div class="stat"><div class="s-icon">✦</div><div><b>${state.xp} XP</b><small>Experiencia</small></div></div><div class="stat"><div class="s-icon">🔥</div><div><b>${state.streak} ${state.streak===1?'día':'días'}</b><small>Racha de práctica</small></div></div><div class="stat"><div class="s-icon">🎵</div><div><b>${finish} de ${LESSONS.length}</b><small>Lecciones</small></div></div></section>
@@ -1579,6 +1580,155 @@
     const word=document.getElementById('improvWord');
     if(word) word.textContent='Escuchando la toma.';
   }
+  function handsCard(){
+    const plan=Music.handsPlan(state.handsLevel||1);
+    return `<section class="plan-card"><div class="eyebrow">DOS MANOS</div><h2>Independencia de manos</h2><p>La derecha y la izquierda llevan ritmos distintos. Cada mano tiene su propia precisión. Solo teclas blancas.</p><p><span>Nivel</span> <span>${plan.level} de 8</span> · <span>${plan.label}</span></p><button class="btn" data-nav="hands">EMPEZAR DOS MANOS</button></section>`;
+  }
+  function clearHands(){
+    if(!handsRun) return;
+    if(handsRun.raf) cancelAnimationFrame(handsRun.raf);
+    (handsRun.timers||[]).forEach(id=>clearTimeout(id));
+    handsRun.raf=0;
+    handsRun.timers=[];
+    handsRun.live=false;
+  }
+  function handsPage(){
+    clearHands();
+    const pattern=Music.handsPattern(state.handsLevel||1);
+    handsRun={pattern, events:pattern.events.map(ev=>({...ev})), live:false, origin:0, beatMs:60000/Music.effectiveBpm(state.bpm, state.tempoScale), timers:[], raf:0, done:false, wrong:{right:0,left:0}};
+    const lane=hand=>handsRun.events.map((ev,index)=>ev.hand===hand?`<div class="rhythm-cell is-tap" data-hands-cell="${index}" style="flex:${ev.beats}"><span>${noteName(ev.name)}</span></div>`:'').join('');
+    return `${heading('Dos manos','Cada mano sigue su ritmo. La precisión se cuenta por separado.')}
+      <section class="rhythm-card"><p><span>Nivel</span> <span>${pattern.level} de 8</span> · <span>${pattern.label}</span></p><p>Latencia guardada: ${state.latencyMs||0} ms.</p>
+      <p><span>Mano derecha</span></p><div class="rhythm-track" id="handsRight">${lane('right')}</div>
+      <p><span>Mano izquierda</span></p><div class="rhythm-track" id="handsLeft">${lane('left')}</div>
+      <b id="handsWord">Preparado</b>
+      <p id="handsScore">Derecha: 0 de 0. Izquierda: 0 de 0.</p>
+      <p id="handsResult"></p>
+      ${keyboardRow(['Do','Re','Mi','Fa','Sol','La','Si','Do5'],'right',[])}
+      ${keyboardRow(['Do3','Re3','Mi3','Fa3','Sol3','La3','Si3'],'left',[])}
+      <div class="lesson-controls"><button class="btn" id="handsStart">EMPEZAR</button></div>
+      <button class="btn ghost" data-nav="home">Volver al inicio</button></section>`;
+  }
+  function paintHands(){
+    if(!handsRun) return;
+    document.querySelectorAll('[data-hands-cell]').forEach(cell=>{
+      const ev=handsRun.events[Number(cell.dataset.handsCell)];
+      if(!ev||!ev.mark) return;
+      cell.classList.add('is-'+ev.mark);
+    });
+    document.querySelectorAll('.practice-keyboard [data-note]').forEach(key=>{
+      const which=key.closest('[data-hand]')&&key.closest('[data-hand]').dataset.hand;
+      const next=handsRun.events.find(ev=>ev.hand===which&&!ev.mark);
+      key.classList.toggle('is-safe', !!(next&&next.name===key.dataset.note));
+    });
+    const line=hand=>{
+      const notes=handsRun.events.filter(ev=>ev.hand===hand);
+      const on=notes.filter(ev=>ev.mark==='on').length;
+      return `${on} de ${notes.length}`;
+    };
+    const score=document.getElementById('handsScore');
+    if(score) score.textContent=`Derecha: ${line('right')}. Izquierda: ${line('left')}.`;
+  }
+  function handsFrame(){
+    if(!handsRun||!handsRun.live||handsRun.done) return;
+    const latency=Math.min(250, Math.max(0, state.latencyMs||0));
+    const clock=(performance.now()-latency-handsRun.origin)/handsRun.beatMs;
+    let changed=false;
+    handsRun.events.forEach(ev=>{
+      if(ev.mark) return;
+      if(clock>ev.beat+Music.rhythmLateLimit(ev.beats)){ev.mark='miss';changed=true;}
+    });
+    if(changed) paintHands();
+    if(handsRun.events.every(ev=>ev.mark)) finishHands();
+    else handsRun.raf=requestAnimationFrame(handsFrame);
+  }
+  function startHands(){
+    if(route!=='hands'||!handsRun) return;
+    clearHands();
+    const beatMs=60000/Music.effectiveBpm(state.bpm, state.tempoScale);
+    const count=handsRun.pattern.meter;
+    const now=performance.now();
+    handsRun.events.forEach(ev=>{delete ev.mark;});
+    handsRun.beatMs=beatMs;
+    handsRun.origin=now+count*beatMs;
+    handsRun.done=false;
+    handsRun.live=true;
+    handsRun.wrong={right:0,left:0};
+    handsRun.timers=[];
+    const word=document.getElementById('handsWord');
+    for(let i=0;i<count;i++){
+      handsRun.timers.push(setTimeout(()=>{
+        playBackingTone('Do3');
+        if(word) word.textContent=`Cuenta ${count-i}`;
+      }, i*beatMs));
+    }
+    paintHands();
+    handsRun.raf=requestAnimationFrame(handsFrame);
+    if(!practiceStamp){
+      practiceStamp=performance.now();
+      clearInterval(practiceFlush);
+      practiceFlush=setInterval(flushPracticeSlice, 20000);
+    }
+    openMicForPractice();
+  }
+  function handsHit(name, when, fromInstrument, hand){
+    if(!handsRun||!handsRun.live||handsRun.done||!Music.midiFromName(name)) return;
+    const which=hand==='left'||hand==='right'?hand:(String(name).endsWith('3')?'left':'right');
+    const latency=fromInstrument?Math.min(250, Math.max(0, state.latencyMs||0)):0;
+    const clock=(when-latency-handsRun.origin)/handsRun.beatMs;
+    if(!Number.isFinite(clock)||clock<0) return;
+    const next=handsRun.events.find(ev=>ev.hand===which&&!ev.mark);
+    if(!next) return;
+    const delta=clock-next.beat;
+    if(delta>Music.rhythmLateLimit(next.beats)) return;
+    const word=document.getElementById('handsWord');
+    if(name!==next.name){
+      handsRun.wrong[which]=(handsRun.wrong[which]||0)+1;
+      if(word) word.textContent=which==='left'?'Esa no es la nota de la izquierda.':'Esa no es la nota de la derecha.';
+      return;
+    }
+    if(!fromInstrument) playTone(name, 180);
+    next.mark=Music.judgeTiming(delta);
+    if(word) word.textContent=next.mark==='on'?'A tiempo':next.mark==='early'?'Pronto':'Tarde';
+    paintHands();
+    if(handsRun.events.every(ev=>ev.mark)) finishHands();
+  }
+  function finishHands(){
+    if(!handsRun||handsRun.done) return;
+    handsRun.done=true;
+    handsRun.live=false;
+    clearHands();
+    const acc=hand=>{
+      const notes=handsRun.events.filter(ev=>ev.hand===hand);
+      const on=notes.filter(ev=>ev.mark==='on').length;
+      return Math.round(on/Math.max(1, notes.length)*100);
+    };
+    const right=acc('right');
+    const left=acc('left');
+    const gate=Math.min(right, left);
+    const xp=gate>=90?20:gate>=75?12:6;
+    state.xp+=xp;
+    state.handsLevel=Music.nextHandsLevel(state.handsLevel, gate);
+    const today=dailyKey();
+    if(!state.practiceDays.includes(today)) state.practiceDays.push(today);
+    updateStreak();
+    trackMissionProgress('hands');
+    if(state.dailyCoinDate!==today){state.coins+=40;state.dailyCoinDate=today;}
+    if(!state.sessionDays||typeof state.sessionDays!=='object') state.sessionDays={};
+    const day=state.sessionDays[today]&&typeof state.sessionDays[today]==='object'?state.sessionDays[today]:{sessions:0,accuracySum:0,accuracyCount:0};
+    day.sessions+=1;
+    day.accuracySum+=gate;
+    day.accuracyCount+=1;
+    state.sessionDays[today]=day;
+    state.sessionHistory=(state.sessionHistory||[]).concat([{date:today, accuracy:gate, rhythm:gate, id:'hands'}]).slice(-30);
+    endPracticeClock();
+    save();
+    const result=document.getElementById('handsResult');
+    if(result) result.textContent=`Manos listas. Derecha: ${right}%. Izquierda: ${left}%. Siguiente nivel ${state.handsLevel} de 8.`;
+    const word=document.getElementById('handsWord');
+    if(word) word.textContent='Manos listas.';
+    paintHands();
+  }
   function keyboard(){
     const birthday=activity?.type==='song'&&getSong(activity.id)?.keyboard==='birthday';
     const pitches=activity.notes.flatMap(step=>Music.stepPitches(step));
@@ -1985,12 +2135,13 @@
     clearRhythmTimers();
     stopComposerPlayback();
     clearImprov();
+    clearHands();
     if(next!=='placement') stopPlacePulse();
     const micNav=Mic.noteNavigation(micSession, next);
     if(micNav==='stop') stopInputs();
     else if(micNav==='resume-context') resumeKnownContexts();
     route=next;
-    const pages={home,path,songs,rewards,shop,missions,profile,family:familyPage,premium:paywall,play:playPage,result:resultPage,calibrate:calibratePage,diagnose:diagnosePage,placement:placementPage,musicianship:musicianshipPage,gym:gymPage,courses:coursesPage,course:coursePage,practice:practicePage,rhythm:rhythmPage,composer:composerPage,improv:improvPage};
+    const pages={home,path,songs,rewards,shop,missions,profile,family:familyPage,premium:paywall,play:playPage,result:resultPage,calibrate:calibratePage,diagnose:diagnosePage,placement:placementPage,musicianship:musicianshipPage,gym:gymPage,courses:coursesPage,course:coursePage,practice:practicePage,rhythm:rhythmPage,composer:composerPage,improv:improvPage,hands:handsPage};
     listenStateSource='';listenNoteSource='';
     if(next==='play'&&activity) skipOtherHand();
     main.innerHTML=(pages[next]||home)();
@@ -2019,8 +2170,9 @@
       updateFingerGuide();updateScore();beginPracticeClock();startMetronome();scheduleRest();armPerform();startFalling();playDuetForCurrent();playBackingForStep();paintChordSymbol();
     }
     else endPracticeClock();
-    if(next==='rhythm'||next==='composer'||next==='improv') openMicForPractice();
+    if(next==='rhythm'||next==='composer'||next==='improv'||next==='hands') openMicForPractice();
     if(next==='improv') paintImprovKeys();
+    if(next==='hands') paintHands();
     armChestClock();
   }
   function playBackingTone(name){
@@ -2061,12 +2213,8 @@
       const osc=audioContext.createOscillator(),gain=audioContext.createGain();
       osc.type='sine';osc.frequency.value=NOTES[note]||261.63;gain.gain.value=.001;
       osc.connect(gain);gain.connect(audioContext.destination);
-      const soundDur=ms>0?Math.min(0.45, Math.max(0.06, ms/1000)):0.45;
-      const t=audioContext.currentTime;
-      gain.gain.exponentialRampToValueAtTime(.16, t+.018);
-      const end=t+Math.max(0.02, Math.min(0.43, soundDur-0.02));
-      gain.gain.exponentialRampToValueAtTime(.001, end);
-      osc.start(t);osc.stop(t+soundDur);
+      const t=audioContext.currentTime;gain.gain.exponentialRampToValueAtTime(.16,t+.018);gain.gain.exponentialRampToValueAtTime(.001,t+.43);
+      osc.start(t);osc.stop(t+.45);
     }catch(e){console.warn('Audio no disponible',e)}
   }
   function ensureAudio(){
@@ -2998,6 +3146,7 @@
     const name=Music.midiNoteName(data1);
     if(route==='composer'){if(name) composerNote(name, false, true);return;}
     if(route==='improv'){if(name) improvNote(name, false, true);return;}
+    if(route==='hands'){if(name) handsHit(name, performance.now(), true);return;}
     if(name) handleNote(name,'midi');
   }
   function chooseMidiInput(id){
@@ -3225,7 +3374,7 @@
         return;
       }
       Mic.noteFrame(micSession, heardAt);
-      if(route!=='play'&&route!=='calibrate'&&route!=='diagnose'&&route!=='musicianship'&&route!=='rhythm'&&route!=='composer'&&route!=='improv'){paintListen(window.SonataPitch.rms(buffer),null,null,null);return;}
+      if(route!=='play'&&route!=='calibrate'&&route!=='diagnose'&&route!=='musicianship'&&route!=='rhythm'&&route!=='composer'&&route!=='improv'&&route!=='hands'){paintListen(window.SonataPitch.rms(buffer),null,null,null);return;}
       const frame=micTracker.push(buffer,micContext.sampleRate);
       paintListen(frame.level,frame.note,frame.frequency,frame.confidence);
       if(route==='diagnose') noteDiagnostic(frame);
@@ -3236,6 +3385,7 @@
       else if(route==='rhythm') rhythmHit(heardAt, true);
       else if(route==='composer') composerNote(frame.emit, true, true);
       else if(route==='improv') improvNote(frame.emit, true, true);
+      else if(route==='hands') handsHit(frame.emit, heardAt, true);
     };
     listen();
     paintListen(0,null);
@@ -3408,6 +3558,7 @@
     if(e.target.closest('#startSight')){startSight();return}
     if(e.target.closest('#rhythmStart')){startRhythmRound();return}
     if(e.target.closest('#improvStart')){startImprov();return}
+    if(e.target.closest('#handsStart')){startHands();return}
     if(e.target.closest('#improvStop')){finishImprov();return}
     if(e.target.closest('#improvRecord')){
       if(!improvRun||!improvRun.live){toast('Empieza el acompañamiento antes de grabar.');return}
@@ -3518,6 +3669,7 @@
       if(route==='musicianship'){musicianshipNote(note.dataset.note);return}
       if(route==='composer'){composerNote(note.dataset.note, false, false);return}
       if(route==='improv'){improvNote(note.dataset.note, false, false);return}
+      if(route==='hands'){const row=note.closest('[data-hand]');handsHit(note.dataset.note, performance.now(), false, row&&row.dataset.hand);return}
       handleNote(note.dataset.note);return
     }
     if(e.target.closest('#leaveLesson')){if(activity?.recording)saveTake();navigate(activity?.type==='song'||activity?.type==='mistakes'?'songs':activity?.type==='lesson'?'path':'home');return}
@@ -3778,6 +3930,12 @@
       if(e.repeat||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) return;
       const note=noteFromComputerKey(e);
       if(note){e.preventDefault();improvNote(note, false, false);}
+      return;
+    }
+    if(route==='hands'){
+      if(e.repeat||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) return;
+      const note=noteFromComputerKey(e);
+      if(note){e.preventDefault();handsHit(note, performance.now(), false, 'right');}
       return;
     }
     if((route!=='play'&&route!=='musicianship')||e.repeat||['INPUT','TEXTAREA'].includes(document.activeElement?.tagName))return;

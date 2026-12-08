@@ -410,3 +410,4 @@ body:has(.lesson-stage) .fall-board{grid-area:staff;height:168px;max-width:none;
 html[data-skin="night"] .practice-keyboard .white-key.is-safe{box-shadow:inset 0 0 0 3px #7dffa8}
 #improvWord{font-size:16px}
 #improvKeys .practice-keyboard{min-height:112px}
+.rhythm-cell span{font-size:12px;font-weight:800;line-height:1.1}

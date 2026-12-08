@@ -280,6 +280,7 @@
       sessionSteps: ['warm','skill','song','review','gym'].filter(id=>Array.isArray(source.sessionSteps)&&source.sessionSteps.includes(id)),
       sightLevel: Math.min(8, Math.max(1, Math.round(Number(source.sightLevel)||1))),
       rhythmLevel: Math.min(8, Math.max(1, Math.round(Number(source.rhythmLevel)||1))),
+      handsLevel: Math.min(8, Math.max(1, Math.round(Number(source.handsLevel)||1))),
       projects: sanitizeProjects(source.projects),
       improvGroove: improvGroove(source.improvGroove).id,
       improvTakes: sanitizeImprovTakes(source.improvTakes)
@@ -458,6 +459,33 @@
   }
   function nextRhythmLevel(level, accuracy){
     const current=rhythmPlan(level).level;
+    if(typeof accuracy!=='number'||!Number.isFinite(accuracy)) return current;
+    if(accuracy>=90) return Math.min(8, current+1);
+    if(accuracy<60) return Math.max(1, current-1);
+    return current;
+  }
+  const HANDS_LEVELS=[
+    {level:1, meter:4, label:'Derecha en negras, izquierda en redonda', right:[{beat:0,beats:1,name:'Do'},{beat:1,beats:1,name:'Re'},{beat:2,beats:1,name:'Mi'},{beat:3,beats:1,name:'Fa'}], left:[{beat:0,beats:4,name:'Do3'}]},
+    {level:2, meter:4, label:'Derecha en negras, izquierda en blancas', right:[{beat:0,beats:1,name:'Do'},{beat:1,beats:1,name:'Mi'},{beat:2,beats:1,name:'Sol'},{beat:3,beats:1,name:'Do5'}], left:[{beat:0,beats:2,name:'Do3'},{beat:2,beats:2,name:'Sol3'}]},
+    {level:3, meter:4, label:'Derecha en corcheas, izquierda en negras', right:[{beat:0,beats:0.5,name:'Do'},{beat:0.5,beats:0.5,name:'Re'},{beat:1,beats:0.5,name:'Mi'},{beat:1.5,beats:0.5,name:'Fa'},{beat:2,beats:0.5,name:'Sol'},{beat:2.5,beats:0.5,name:'Fa'},{beat:3,beats:0.5,name:'Mi'},{beat:3.5,beats:0.5,name:'Re'}], left:[{beat:0,beats:1,name:'Do3'},{beat:1,beats:1,name:'Re3'},{beat:2,beats:1,name:'Mi3'},{beat:3,beats:1,name:'Fa3'}]},
+    {level:4, meter:4, label:'Derecha seguida, izquierda en tiempos fuertes', right:[{beat:0,beats:1,name:'Sol'},{beat:1,beats:1,name:'La'},{beat:2,beats:1,name:'Si'},{beat:3,beats:1,name:'Do5'}], left:[{beat:0,beats:2,name:'Sol3'},{beat:2,beats:2,name:'Do3'}]},
+    {level:5, meter:4, label:'Derecha a contratiempo, izquierda en negras', right:[{beat:0.5,beats:0.5,name:'Do'},{beat:1.5,beats:0.5,name:'Re'},{beat:2.5,beats:0.5,name:'Mi'},{beat:3.5,beats:0.5,name:'Fa'}], left:[{beat:0,beats:1,name:'Do3'},{beat:1,beats:1,name:'Mi3'},{beat:2,beats:1,name:'Sol3'},{beat:3,beats:1,name:'Do3'}]},
+    {level:6, meter:3, label:'Compás de tres: derecha en negras, izquierda en blanca con puntillo', right:[{beat:0,beats:1,name:'Mi'},{beat:1,beats:1,name:'Fa'},{beat:2,beats:1,name:'Sol'}], left:[{beat:0,beats:3,name:'Do3'}]},
+    {level:7, meter:4, label:'Derecha en negras, izquierda en corcheas', right:[{beat:0,beats:1,name:'Do'},{beat:1,beats:1,name:'Re'},{beat:2,beats:1,name:'Mi'},{beat:3,beats:1,name:'Fa'}], left:[{beat:0,beats:0.5,name:'Do3'},{beat:0.5,beats:0.5,name:'Re3'},{beat:1,beats:0.5,name:'Mi3'},{beat:1.5,beats:0.5,name:'Fa3'},{beat:2,beats:0.5,name:'Sol3'},{beat:2.5,beats:0.5,name:'Fa3'},{beat:3,beats:0.5,name:'Mi3'},{beat:3.5,beats:0.5,name:'Re3'}]},
+    {level:8, meter:4, label:'Las dos manos con ritmos distintos', right:[{beat:0,beats:1,name:'Do'},{beat:1,beats:1,name:'Mi'},{beat:2,beats:1,name:'Sol'},{beat:3,beats:1,name:'Mi'}], left:[{beat:0,beats:2,name:'Fa3'},{beat:2,beats:2,name:'La3'}]}
+  ];
+  function handsPlan(level){
+    const n=Math.min(8, Math.max(1, Math.round(Number(level)||1)));
+    return HANDS_LEVELS[n-1];
+  }
+  function handsPattern(level){
+    const plan=handsPlan(level);
+    const events=plan.right.map(note=>({...note, hand:'right'})).concat(plan.left.map(note=>({...note, hand:'left'})));
+    events.sort((a,b)=>a.beat-b.beat||(a.hand==='left'?1:-1));
+    return {level:plan.level, meter:plan.meter, label:plan.label, events};
+  }
+  function nextHandsLevel(level, accuracy){
+    const current=handsPlan(level).level;
     if(typeof accuracy!=='number'||!Number.isFinite(accuracy)) return current;
     if(accuracy>=90) return Math.min(8, current+1);
     if(accuracy<60) return Math.max(1, current-1);
@@ -1732,6 +1760,7 @@
     songGenre, songHand, filterSongs, parseMidi, parseMusicXml, practiceMinutes, backingEvents, leadSymbol, leadChartNotes, leadMelody, duetNotes, courseStepDone, latencyFromTaps, latencyTapIndex, weekReport, skillScores, midiEvent, midiNoteName,
     earHighLow, earInterval, earChord, echoPattern, sightPhrase, sightPlan, sightExercise, nextSightLevel,
     rhythmPlan, rhythmPattern, rhythmDelta, rhythmLateLimit, rhythmClose, nextRhythmLevel,
+    handsPlan, handsPattern, nextHandsLevel,
     improvGroove, improvList, improvInScale, improvBeatEvents, improvScore,
     quantizeBeat, sanitizeProjects, encodeMidi, midiFromName, encodeShare, decodeShare,
     judgeTiming, prevDate, chestTier, rollChestReward, claimDecision, seasonEvent, seasonReward, sanitizeProgress, attachProfiles, PROFILE_AVATARS, sanitizeTakes, takeOverlay,
