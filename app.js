@@ -39,6 +39,17 @@
     {id:'ocean',name:'Océano',emoji:'🐬',price:1000,days:14,desc:'Azules profundos y espuma del mar.',color:'#227aab'},
     {id:'rainbow',name:'Arcoíris',emoji:'🌈',price:1500,days:21,desc:'Un teclado lleno de color.',color:'#b372d9'}
   ];
+  const NOTE_LOOKS = [
+    {id:'round',name:'Redonda',emoji:'🎵',price:0,desc:'La cabeza de nota redonda de siempre.'},
+    {id:'ink',name:'Tinta',emoji:'🖋️',price:200,desc:'Cabezas de nota más pequeñas y oscuras.'},
+    {id:'goldnote',name:'Nota dorada',emoji:'🌟',price:450,desc:'Las notas del pentagrama se ven en dorado.'}
+  ];
+  const CELEBRATIONS = [
+    {id:'confetti',name:'Confeti',emoji:'🎉',price:0,desc:'El festejo original al terminar.'},
+    {id:'stars',name:'Estrellas',emoji:'✨',price:300,desc:'Una lluvia de estrellas al terminar.'},
+    {id:'fireworks',name:'Fuegos',emoji:'🎆',price:500,desc:'Fuegos artificiales al terminar.'},
+    {id:'melody',name:'Melodía',emoji:'🎶',price:700,desc:'Notas musicales al terminar.'}
+  ];
   // Las misiones cuentan ejercicios COMPLETADOS, nunca visitas o aperturas de la app.
   const MISSIONS = [
     {id:'d1',period:'daily',icon:'🎹',name:'Un ratito de piano',detail:'Completa una lección o una canción hoy.',metric:'activities',goal:1,reward:15},
@@ -71,7 +82,7 @@
     {id:'advanced',icon:'🎩',name:'Arreglo avanzado',detail:'Termina una canción de nivel avanzado.',earned:()=>SONGS.some(song=>song.grade==='avanzado'&&(state.songScores[song.id]||0)>=1)},
     {id:'hour',icon:'⏳',name:'Una hora',detail:'Acumula 60 minutos de práctica.',earned:()=>Music.practiceMinutes(state.practiceLog,'2000-01-01','9999-12-31')>=60}
   ];
-  const defaultState = () => ({xp:0,coins:0,completed:{},chests:{},songScores:{},ownedSkins:['classic'],equippedSkin:'classic',equippedBadge:'',email:'',invites:[],lastDay:'',streak:0,practiceDays:[],dailyCoinDate:'',missionStats:{daily:{},weekly:{}},claimedMissions:{},micChoice:'unknown',centsTolerance:45,micDebug:false,...Music.sanitizeProgress({})});
+  const defaultState = () => ({xp:0,coins:0,completed:{},chests:{},songScores:{},ownedSkins:['classic'],equippedSkin:'classic',equippedBadge:'',ownedNoteSkins:['round'],equippedNote:'round',ownedCelebrations:['confetti'],equippedCelebration:'confetti',email:'',invites:[],lastDay:'',streak:0,practiceDays:[],dailyCoinDate:'',missionStats:{daily:{},weekly:{}},claimedMissions:{},micChoice:'unknown',centsTolerance:45,micDebug:false,...Music.sanitizeProgress({})});
   function normalizeOwnedSkins(list){
     const ids=[];
     const add=id=>{if(SKINS.some(skin=>skin.id===id)&&!ids.includes(id))ids.push(id);};
@@ -98,7 +109,9 @@
   }
   function hydrateLearner(saved){
     const source=saved&&typeof saved==='object'?saved:{};
-    return {...defaultState(),...source,completed:source.completed||{},chests:source.chests||{},songScores:source.songScores||{},invites:Array.isArray(source.invites)?source.invites:[],practiceDays:Array.isArray(source.practiceDays)?source.practiceDays:[],missionStats:source.missionStats&&typeof source.missionStats==='object'?{daily:source.missionStats.daily||{},weekly:source.missionStats.weekly||{}}:{daily:{},weekly:{}},claimedMissions:source.claimedMissions&&typeof source.claimedMissions==='object'?source.claimedMissions:{},ownedSkins:normalizeOwnedSkins(source.ownedSkins),equippedSkin:SKINS.some(s=>s.id===source.equippedSkin)?source.equippedSkin:'classic',micChoice:['granted','denied','skipped','unknown'].includes(source.micChoice)?source.micChoice:'unknown',centsTolerance:Math.min(80,Math.max(20,Number(source.centsTolerance)||45)),micDebug:source.micDebug===true,...Music.sanitizeProgress(source)};
+    const notes=Music.cosmeticSet(source.ownedNoteSkins, source.equippedNote, NOTE_LOOKS.map(item=>item.id), 'round');
+    const parties=Music.cosmeticSet(source.ownedCelebrations, source.equippedCelebration, CELEBRATIONS.map(item=>item.id), 'confetti');
+    return {...defaultState(),...source,completed:source.completed||{},chests:source.chests||{},songScores:source.songScores||{},invites:Array.isArray(source.invites)?source.invites:[],practiceDays:Array.isArray(source.practiceDays)?source.practiceDays:[],missionStats:source.missionStats&&typeof source.missionStats==='object'?{daily:source.missionStats.daily||{},weekly:source.missionStats.weekly||{}}:{daily:{},weekly:{}},claimedMissions:source.claimedMissions&&typeof source.claimedMissions==='object'?source.claimedMissions:{},ownedSkins:normalizeOwnedSkins(source.ownedSkins),equippedSkin:SKINS.some(s=>s.id===source.equippedSkin)?source.equippedSkin:'classic',ownedNoteSkins:notes.owned,equippedNote:notes.equipped,ownedCelebrations:parties.owned,equippedCelebration:parties.equipped,micChoice:['granted','denied','skipped','unknown'].includes(source.micChoice)?source.micChoice:'unknown',centsTolerance:Math.min(80,Math.max(20,Number(source.centsTolerance)||45)),micDebug:source.micDebug===true,...Music.sanitizeProgress(source)};
   }
   function loadState(){
     try {
@@ -261,6 +274,8 @@
     const person=(state.roster||[]).find(item=>item.id===state.activeProfile);
     document.querySelector('.top-avatar').innerHTML=`<span>${clean(person?person.avatar:(state.email[0]||'P').toUpperCase())}</span>${earned?`<span class="avatar-badge" aria-hidden="true">${earned.icon}</span>`:''}`;
     document.documentElement.dataset.skin=state.equippedSkin||'classic';
+    document.documentElement.dataset.note=state.equippedNote||'round';
+    document.documentElement.dataset.celebration=state.equippedCelebration||'confetti';
   }
   function coinPill(){return `${coinIcon(16)}<span>${state.coins} MONEDAS</span>`}
   function toast(message,withCoin){
@@ -623,11 +638,26 @@
     return `<article class="chest-card ${c.id}"><div class="chest-rarity">${clean(c.name)}</div><div class="chest-visual">${opened?'🏆':chestSvg(c)}</div><h3>Cofre ${clean(c.name.toLowerCase())}</h3><p>${clean(c.desc)}</p><div class="meta">${opened?`<span>Conseguiste ${opened.xp} XP y ${opened.coins} monedas</span> ${coinIcon(14)}`:`Se desbloquea al completar ${c.requires} ${c.requires===1?'lección':'lecciones'}`}</div><button class="btn" data-chest="${c.id}" ${(!unlocked||opened)?'disabled':''}>${opened?'✓ ABIERTO':unlocked?'ABRIR COFRE':'🔒 AÚN BLOQUEADO'}</button></article>`}
   function rewards(){return `${heading('Tus cofres','Cuanto más aprendes, mejores recompensas consigues.',coinPill())}${dailyChestCard()}<div class="path-intro"><div><div class="eyebrow">RECOMPENSAS SONATA</div><h2>¡Toca, aprende y descubre!</h2><p>El cofre del día vuelve cada medianoche. Los otros cinco se abren una sola vez y se guardan en este dispositivo.</p></div><span class="big-note">🎁</span></div><button class="btn secondary" data-nav="missions" style="margin:0 0 14px">🎯 VER MISIONES Y GANAR MONEDAS</button>${section('Colección de cofres')}<div class="chest-grid">${CHESTS.map(chestCard).join('')}</div><p class="footer-note">Los cofres no contienen compras, dinero real ni acceso Premium.</p>`}
   function skinPreview(skin){return `<div class="skin-preview ${skin.id}" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><i></i><i></i><i></i></div>`}
+  function cosmeticCard(item, ownedList, equipped, kind){
+    const owned=(ownedList||[]).includes(item.id);
+    const on=equipped===item.id;
+    const canBuy=state.coins>=item.price;
+    const action=kind==='note'?'data-note-action':'data-celebration-action';
+    return `<article class="skin-card"><div class="skin-title"><span>${item.emoji}</span><b>${clean(item.name)}</b></div><p>${clean(item.desc)}</p><p class="skin-requirement">${owned?'✓ Ya es tuya':'Se compra con monedas'}</p><button class="btn ${on?'secondary':''}" ${action}="${item.id}" ${(!owned&&!canBuy)?'disabled':''}>${on?'✓ EQUIPADA':owned?'EQUIPAR':`${coinIcon(14)}<span>${item.price} · COMPRAR</span>`}</button></article>`;
+  }
+  function celebrationEmoji(){
+    const item=CELEBRATIONS.find(entry=>entry.id===state.equippedCelebration);
+    return item?item.emoji:'🎉';
+  }
   function shop(){return `${heading('Tienda de Sonata','Compra aspectos con monedas ganadas jugando.',coinPill())}
     <div class="path-intro"><div><div class="eyebrow">PERSONALIZA TU PIANO</div><h2>¡Dale estilo a tu música!</h2><p>Las skins cambian el aspecto del teclado de práctica. No afectan a los aciertos ni desbloquean contenido Premium. Gana 40 monedas por el primer ejercicio completado de cada día.</p></div><span class="big-note">🛍️</span></div>
     <div class="skin-grid">${SKINS.map(s=>{const owned=state.ownedSkins.includes(s.id),equipped=state.equippedSkin===s.id,daysNeeded=s.days||0,daysLeft=Math.max(0,daysNeeded-practiceDayCount()),canBuy=state.coins>=s.price&&daysLeft===0;return `<article class="skin-card"><div class="skin-title"><span>${s.emoji}</span><b>${clean(s.name)}</b></div>${skinPreview(s)}<p>${clean(s.desc)}</p><p class="skin-requirement">${!owned&&daysLeft?`🔒 Faltan ${daysLeft} días de práctica`:owned?'✓ Ya es tuya':`Disponible desde ${daysNeeded} días de práctica`}</p><button class="btn ${equipped?'secondary':''}" data-skin-action="${s.id}" ${(!owned&&!canBuy)?'disabled':''}>${equipped?'✓ EQUIPADA':owned?'EQUIPAR':`${coinIcon(14)}<span>${daysLeft?`${s.price} · ${daysNeeded} DÍAS`:`${s.price} · COMPRAR`}</span>`}</button></article>`}).join('')}</div>
+    ${section('Notas del pentagrama')}<p>Cambia cómo se ven las notas. Se compran con monedas de la práctica y de los cofres.</p>
+    <div class="skin-grid">${NOTE_LOOKS.map(item=>cosmeticCard(item, state.ownedNoteSkins, state.equippedNote, 'note')).join('')}</div>
+    ${section('Festejo al terminar')}<p>Elige el festejo que aparece al terminar un ejercicio.</p>
+    <div class="skin-grid">${CELEBRATIONS.map(item=>cosmeticCard(item, state.ownedCelebrations, state.equippedCelebration, 'celebration')).join('')}</div>
     ${section('Insignias de logros')}<p class="achievement-intro">Desbloquea medallas por aprender. Elige una insignia conseguida para mostrarla en tu avatar.</p>${achievementCards()}
-    <p class="footer-note">Las monedas son ficticias, no se compran con dinero real y los objetos se guardan en este dispositivo.</p>`}
+    <p class="footer-note">Las monedas son ficticias, salen de la práctica y de los cofres, y no se compran con dinero real. Cada perfil guarda sus objetos en este dispositivo.</p>`}
   function achievementCards(){
     const earned=ACHIEVEMENTS.filter(a=>a.earned()).length;
     return `<div class="achievement-summary">🏅 ${earned} de ${ACHIEVEMENTS.length} insignias desbloqueadas · Se ganan jugando y no cuestan monedas.</div>
@@ -1195,7 +1225,7 @@
     const nextNav=activity.type==='sight'?'musicianship':activity.type==='welcome'||activity.type==='review'||activity.type==='warmup'||activity.type==='gym'?'home':isLesson?'path':'songs';
     const doneTitle=activity.type==='sight'?'¡Lectura lista!':activity.type==='welcome'?'¡Primer minuto listo!':activity.type==='review'?'¡Repaso completado!':activity.type==='warmup'?'¡Calentamiento listo!':activity.type==='gym'?'¡Técnica lista!':activity.type==='mistakes'?'¡Fallos repasados!':isLesson?'¡Lección completada!':'¡Canción completada!';
     const sightLine=activity.type==='sight'?`<p><span>Siguiente nivel</span> <span>${state.sightLevel||1} de 8</span></p>`:'';
-    return `<div class="result"><div class="result-burst">🎉</div><h1>${doneTitle}</h1>${misses?`<p>${misses} notas se quedaron fuera.</p>`:'<p>¡Has llegado hasta la última nota!</p>'}${sightLine}<div class="stars" aria-label="${stars} ${stars===1?'estrella':'estrellas'}">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><div class="result-stats"><div><strong>${accuracy}%</strong><small>Precisión</small></div><div><strong>${rhythm==null?'Sin ritmo':rhythm+'%'}</strong><small>Ritmo</small></div><div><strong>${count}</strong><small>Notas correctas</small></div><div><strong>+${activity.awardedXP||0}</strong><small>XP nuevos</small></div></div><p>${activity.awardedCoins?`<span class="coin-price">${coinIcon(16)}<span>+${activity.awardedCoins} monedas por practicar hoy.</span></span> `:''}<span>${activity.newChest?'🎁 ¡Has desbloqueado un cofre! Ve a Recompensas para abrirlo.':'Mejora tus estrellas repitiendo la actividad.'}</span></p><div class="actions">${misses?`<button class="btn secondary" id="replayMistakes">REPETIR FALLOS</button>`:''}<button class="btn secondary" id="retryActivity">REPETIR</button><button class="btn secondary" id="shareResult">COMPARTIR RESULTADO</button><button class="btn" data-nav="${nextNav}">CONTINUAR →</button>${activity.newChest?'<button class="btn gold" data-nav="rewards">VER COFRES</button>':''}</div>${activity.type==='song'?takesPanel(activity.id):''}</div>`}
+    return `<div class="result"><div class="result-burst">${celebrationEmoji()}</div><h1>${doneTitle}</h1>${misses?`<p>${misses} notas se quedaron fuera.</p>`:'<p>¡Has llegado hasta la última nota!</p>'}${sightLine}<div class="stars" aria-label="${stars} ${stars===1?'estrella':'estrellas'}">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><div class="result-stats"><div><strong>${accuracy}%</strong><small>Precisión</small></div><div><strong>${rhythm==null?'Sin ritmo':rhythm+'%'}</strong><small>Ritmo</small></div><div><strong>${count}</strong><small>Notas correctas</small></div><div><strong>+${activity.awardedXP||0}</strong><small>XP nuevos</small></div></div><p>${activity.awardedCoins?`<span class="coin-price">${coinIcon(16)}<span>+${activity.awardedCoins} monedas por practicar hoy.</span></span> `:''}<span>${activity.newChest?'🎁 ¡Has desbloqueado un cofre! Ve a Recompensas para abrirlo.':'Mejora tus estrellas repitiendo la actividad.'}</span></p><div class="actions">${misses?`<button class="btn secondary" id="replayMistakes">REPETIR FALLOS</button>`:''}<button class="btn secondary" id="retryActivity">REPETIR</button><button class="btn secondary" id="shareResult">COMPARTIR RESULTADO</button><button class="btn" data-nav="${nextNav}">CONTINUAR →</button>${activity.newChest?'<button class="btn gold" data-nav="rewards">VER COFRES</button>':''}</div>${activity.type==='song'?takesPanel(activity.id):''}</div>`}
   const DIAG_NOTES=['Do','Mi','Sol'];
   let diagStep=0, diagRows=[], diagNoise=[], diagPeak=0;
   function diagnosePage(){
@@ -2339,6 +2369,22 @@
     state.equippedSkin=id;
     save();navigate('shop');
   }
+  function buyOrEquipCosmetic(kind, id){
+    const catalog=kind==='note'?NOTE_LOOKS:CELEBRATIONS;
+    const ownedKey=kind==='note'?'ownedNoteSkins':'ownedCelebrations';
+    const equippedKey=kind==='note'?'equippedNote':'equippedCelebration';
+    const item=catalog.find(entry=>entry.id===id);
+    if(!item) return;
+    if(!Array.isArray(state[ownedKey])) state[ownedKey]=kind==='note'?['round']:['confetti'];
+    if(!state[ownedKey].includes(id)){
+      if(state.coins<item.price){toast('Necesitas más monedas. ¡Practica a diario y abre cofres!');return}
+      state.coins-=item.price;
+      state[ownedKey].push(id);
+      toast(`¡Has comprado ${item.name}!`);
+    }else toast(`${item.name} equipada en tu piano.`);
+    state[equippedKey]=id;
+    save();navigate('shop');
+  }
   function openChest(id){
     const c=CHESTS.find(x=>x.id===id);if(!c||state.chests[id]||completedCount()<c.requires)return;
     const randomBetween=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
@@ -2829,6 +2875,8 @@
     const mission=e.target.closest('[data-claim-mission]');if(mission){claimMission(mission.dataset.claimMission);return}
     const chest=e.target.closest('[data-chest]');if(chest){openChest(chest.dataset.chest);return}
     const skin=e.target.closest('[data-skin-action]');if(skin){buyOrEquipSkin(skin.dataset.skinAction);return}
+    const noteLook=e.target.closest('[data-note-action]');if(noteLook){buyOrEquipCosmetic('note', noteLook.dataset.noteAction);return}
+    const party=e.target.closest('[data-celebration-action]');if(party){buyOrEquipCosmetic('celebration', party.dataset.celebrationAction);return}
     const badge=e.target.closest('[data-badge-equip]');if(badge){
       const selected=ACHIEVEMENTS.find(a=>a.id===badge.dataset.badgeEquip);
       if(selected?.earned()){state.equippedBadge=selected.id;save();navigate(route);toast(`¡Insignia ${selected.name} equipada!`)}
