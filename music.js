@@ -1555,6 +1555,64 @@
     const chunk=[0x4d,0x54,0x72,0x6b,(length>>24)&0xff,(length>>16)&0xff,(length>>8)&0xff,length&0xff].concat(track);
     return Uint8Array.from(header.concat(chunk));
   }
+  function bytesToB64Url(text){
+    const bytes=new TextEncoder().encode(String(text));
+    let bin='';
+    bytes.forEach(byte=>{bin+=String.fromCharCode(byte);});
+    return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  }
+  function b64UrlToText(value){
+    const clean=String(value||'').replace(/-/g,'+').replace(/_/g,'/');
+    if(!/^[A-Za-z0-9+/]*$/.test(clean)) throw new Error('bad');
+    const pad=clean.length%4?'='.repeat(4-(clean.length%4)):'';
+    const bin=atob(clean+pad);
+    const bytes=Uint8Array.from(bin, ch=>ch.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+  }
+  function shareIdOk(id, kind){
+    if(!/^[a-z0-9]+(?:-[a-z0-9]+)?$/.test(id)) return false;
+    // Imported user songs use ids like `u...` and are not part of the public catalog.
+    if(kind==='song'&&/^u[a-z0-9]+$/.test(id)) return true;
+    const list=kind==='song'?SONGS:LESSONS;
+    return list.some(item=>item.id===id);
+  }
+  function encodeShare(kind, value){
+    if(kind==='song'||kind==='lesson'){
+      const id=String(value||'');
+      return shareIdOk(id, kind)?`v1.${kind}.${id}`:'';
+    }
+    if(kind!=='sketch') return '';
+    const clean=sanitizeProjects([value])[0];
+    if(!clean||!clean.layers.length) return '';
+    const packed=bytesToB64Url(JSON.stringify({title:clean.title,bpm:clean.bpm,bars:clean.bars,quantize:clean.quantize,layers:clean.layers}));
+    const hash=`v1.sketch.${packed}`;
+    return hash.length>1800?'':hash;
+  }
+  function decodeShare(hash){
+    const text=String(hash||'').replace(/^#/,'').slice(0,1800);
+    const parts=text.split('.');
+    if(parts.length<3||parts[0]!=='v1') return {ok:false};
+    const kind=parts[1];
+    if(kind==='song'||kind==='lesson'){
+      const id=parts.slice(2).join('.');
+      if(!shareIdOk(id, kind)) return {ok:false};
+      return {ok:true, kind, id};
+    }
+    if(kind!=='sketch') return {ok:false};
+    try{
+      const payload=parts.slice(2).join('.');
+      if(payload.length>1790) return {ok:false};
+      const json=b64UrlToText(payload);
+      if(json.length>6000) return {ok:false};
+      const raw=JSON.parse(json);
+      if(!raw||typeof raw!=='object'||Array.isArray(raw)) return {ok:false};
+      const clean=sanitizeProjects([{id:'shared', title:raw.title, bpm:raw.bpm, bars:raw.bars, quantize:raw.quantize, layers:raw.layers}])[0];
+      if(!clean||!clean.layers.length) return {ok:false};
+      return {ok:true, kind, project:clean};
+    }catch(e){
+      return {ok:false};
+    }
+  }
   const api = {
     NOTES:FREQ, LETTER, TREBLE_Y, BASS_Y, BEATS, LINES, LESSONS, SONGS, TECHNIQUE, COURSES, CHEST_RANGES,
     solfege, isBass, beats, effectiveBpm, bumpTempo, focusedPitches, normalizeEvent, normalizeScore, stepPitches, leadPitch, stepHand,
@@ -1562,7 +1620,7 @@
     songGenre, songHand, filterSongs, parseMidi, parseMusicXml, practiceMinutes, backingEvents, leadSymbol, leadChartNotes, leadMelody, duetNotes, courseStepDone, latencyFromTaps, latencyTapIndex, weekReport, skillScores, midiEvent, midiNoteName,
     earHighLow, earInterval, earChord, echoPattern, sightPhrase, sightPlan, sightExercise, nextSightLevel,
     rhythmPlan, rhythmPattern, rhythmDelta, rhythmLateLimit, rhythmClose, nextRhythmLevel,
-    quantizeBeat, sanitizeProjects, encodeMidi, midiFromName,
+    quantizeBeat, sanitizeProjects, encodeMidi, midiFromName, encodeShare, decodeShare,
     judgeTiming, prevDate, chestTier, rollChestReward, claimDecision, sanitizeProgress, attachProfiles, PROFILE_AVATARS, sanitizeTakes, takeOverlay,
     drawCurrent, glyph, validateCatalog, cosmeticSet
   };

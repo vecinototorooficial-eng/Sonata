@@ -1088,7 +1088,7 @@
       <ul class="missed-list">${layers||'<li>Sin notas todavía.</li>'}</ul>
       <p id="composerStatus">${project.layers.length?`<span>${project.layers.length} ${project.layers.length===1?'capa':'capas'}</span>`:'Sin notas todavía.'}</p>
       <b id="composerBeat" aria-live="polite">1</b>
-      <div class="lesson-controls"><button class="btn" id="composerRecord">Grabar capa</button><button class="btn secondary" id="composerPlay">Reproducir</button><button class="btn ghost" id="composerExport">Exportar MIDI</button></div>
+      <div class="lesson-controls"><button class="btn" id="composerRecord">Grabar capa</button><button class="btn secondary" id="composerPlay">Reproducir</button><button class="btn ghost" id="composerExport">Exportar MIDI</button><button class="btn ghost" id="composerShare">COMPARTIR BOCETO</button></div>
       <button class="btn ghost" id="composerDelete">Quitar boceto</button> <button class="btn ghost" id="composerList">Bocetos</button></section>`;
     if(preservedRecording||preservedPlaying) scheduleComposer(false);
     return html;
@@ -1484,7 +1484,7 @@
       ${scoreTimeline()}
       <p class="lesson-help">${activity.type==='welcome'?'Toca la nota grande. Cuatro aciertos y el minuto es tuyo.':activity.type==='gym'?'Sigue el metrónomo. Si aciertas, la siguiente vuelta va un poco más rápido.':activity.type==='warmup'?'Recorre Do, Re, Mi, Fa y Sol para soltar los dedos.':activity.type==='review'?'Estas notas fallaron antes. Tócalas otra vez para espaciar el repaso.':activity.type==='sight'?'Lee cada nota y tócala. Cuentan el micrófono, MIDI y el teclado. Si la precisión es alta, el siguiente ejercicio sube de nivel.':activity.type==='lesson'?clean(getLesson(activity.id).tip):(getSong(activity.id)&&getSong(activity.id).keyboard==='birthday'?'Cumpleaños feliz: toca las letras G, A, B, C, D, E y F en orden.':'Sigue las notas de la canción, una por una.')}</p>
     </section>
-    <div class="lesson-controls"><button class="btn secondary" id="hearTarget">🔊 ESCUCHAR NOTA</button><button class="btn secondary" id="demoSequence">▶ ESCUCHAR FRAGMENTO</button>${activity.type==='song'?`<button class="btn ghost" id="togglePerform" aria-pressed="${activity.perform?'true':'false'}">${activity.perform?'PRÁCTICA':'ACTUACIÓN'}</button><button class="btn ghost" id="toggleRecord" aria-pressed="${activity.recording?'true':'false'}">${activity.recording?'DETENER TOMA':'GRABAR TOMA'}</button>`:''}<button class="btn ghost" id="toggleFall" aria-pressed="${noteView()==='fall'?'true':'false'}">${noteView()==='fall'?'PENTAGRAMA':'NOTAS QUE CAEN'}</button><button class="btn ghost" id="toggleLoop" aria-pressed="${activity.loopEnabled}">⟳ ${activity.loopEnabled?'QUITAR BUCLE':'REPETIR 4 NOTAS'}</button>${micToggleButton()}<button class="btn ghost" data-nav="diagnose">DIAGNÓSTICO</button><button class="btn ghost" data-nav="calibrate">PROBAR DO</button><button class="btn ghost" id="enableMidi">🎹 MIDI</button></div>
+    <div class="lesson-controls"><button class="btn secondary" id="hearTarget">🔊 ESCUCHAR NOTA</button><button class="btn secondary" id="demoSequence">▶ ESCUCHAR FRAGMENTO</button>${activity.type==='song'?`<button class="btn ghost" id="togglePerform" aria-pressed="${activity.perform?'true':'false'}">${activity.perform?'PRÁCTICA':'ACTUACIÓN'}</button><button class="btn ghost" id="toggleRecord" aria-pressed="${activity.recording?'true':'false'}">${activity.recording?'DETENER TOMA':'GRABAR TOMA'}</button>`:''}<button class="btn ghost" id="toggleFall" aria-pressed="${noteView()==='fall'?'true':'false'}">${noteView()==='fall'?'PENTAGRAMA':'NOTAS QUE CAEN'}</button><button class="btn ghost" id="toggleLoop" aria-pressed="${activity.loopEnabled}">⟳ ${activity.loopEnabled?'QUITAR BUCLE':'REPETIR 4 NOTAS'}</button>${(activity.type==='song'||activity.type==='lesson')?'<button class="btn ghost" id="shareActivity">COMPARTIR ENLACE</button>':''}${micToggleButton()}<button class="btn ghost" data-nav="diagnose">DIAGNÓSTICO</button><button class="btn ghost" data-nav="calibrate">PROBAR DO</button><button class="btn ghost" id="enableMidi">🎹 MIDI</button></div>
     <div class="source-status" id="sourceStatus">Teclado del ordenador: C D E F G A B. Si la nota esperada es aguda, esa letra la toca. Mayús+letra fuerza la octava 5 y 8 es Do agudo. La pantalla, el micrófono y MIDI también valen.</div>
     ${activity.chooseHand?handChooser():''}${activity.placeHands?placeHandsStep():''}`;
   }
@@ -3172,6 +3172,8 @@
     if(e.target.closest('#composerRecord')){if(composerRun&&composerRun.recording) finishComposerRecord(); else startComposerRecord();return}
     if(e.target.closest('#composerPlay')){if(composerRun&&composerRun.recording){finishComposerRecord();return}if(composerRun&&composerRun.playing){stopComposerPlayback();navigate('composer');return}startComposerPlayback();return}
     if(e.target.closest('#composerExport')){downloadComposerMidi();return}
+    if(e.target.closest('#composerShare')){const project=composerProject();const hash=project?Music.encodeShare('sketch', project):'';if(!hash){toast('Ese enlace no se puede abrir.');return}copyShare(hash);return}
+    if(e.target.closest('#shareActivity')){if(!activity||(activity.type!=='song'&&activity.type!=='lesson'))return;const hash=Music.encodeShare(activity.type, activity.id);if(!hash){toast('Ese enlace no se puede abrir.');return}copyShare(hash);return}
     if(e.target.closest('#composerDelete')){const project=composerProject();if(!project)return;state.projects=(state.projects||[]).filter(item=>item.id!==project.id);composerOpen='';save();navigate('composer');return}
     const dropLayer=e.target.closest('[data-composer-drop]');if(dropLayer){const project=composerProject();if(!project)return;project.layers.splice(Number(dropLayer.dataset.composerDrop),1);rememberComposer(project);navigate('composer');return}
     const ear=e.target.closest('[data-ear]');if(ear){if(ear.dataset.ear==='hub'){earMode='hub';navigate('musicianship');}else startEar(ear.dataset.ear);return}
@@ -3489,7 +3491,31 @@
       if(route==='play'||route==='profile'||route==='family') navigate(route);
     });
   }
+  function copyShare(hash){
+    const url=location.origin+location.pathname+location.search+'#'+hash;
+    // Avoid triggering the `hashchange` handler that would immediately re-open the shared activity.
+    history.replaceState(null,'',location.pathname+location.search+'#'+hash);
+    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(url).catch(()=>{});
+    toast('Enlace copiado.');
+  }
+  function openShare(){
+    if(!location.hash||location.hash==='#') return;
+    const parsed=Music.decodeShare(location.hash);
+    history.replaceState(null,'', location.pathname+location.search);
+    if(!parsed.ok){toast('Ese enlace no se puede abrir.');return;}
+    if(parsed.kind==='song'){startActivity('song', parsed.id);return;}
+    if(parsed.kind==='lesson'){startActivity('lesson', parsed.id);return;}
+    if((state.projects||[]).length>=8){toast('Ya tienes 8 bocetos.');return;}
+    const id='c'+Math.random().toString(36).slice(2,8);
+    state.projects=(state.projects||[]).concat([{...parsed.project, id}]);
+    save();
+    composerOpen=id;
+    navigate('composer');
+    toast('Boceto guardado.');
+  }
   syncHeader();navigate('home');document.documentElement.classList.add('sonata-interactiva');
+  openShare();
+  window.addEventListener('hashchange', openShare);
   (function setupInstall(){
     const box=document.getElementById('installHint');
     if(!box) return;
