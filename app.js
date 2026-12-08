@@ -1451,7 +1451,7 @@
       }
       const info=document.querySelector('.lesson-header p');
       if(info&&activity.notes.length) info.textContent=`Nota ${activity.index+1} de ${activity.notes.length}`;
-      updateFingerGuide();updateScore();beginPracticeClock();startMetronome();scheduleRest();armPerform();startFalling();playDuetForCurrent();playBackingForStep();if(!inTime())playLeadMelody();paintChordSymbol();
+      updateFingerGuide();updateScore();beginPracticeClock();startMetronome();scheduleRest();armPerform();startFalling();playDuetForCurrent();playBackingForStep();paintChordSymbol();
     }
     else endPracticeClock();
     armChestClock();
@@ -1589,23 +1589,25 @@
     if(node) node.textContent=symbol;
   }
   function scheduleLeadNote(name, delay){
-    leadTimers.push(setTimeout(()=>playTone(name, 0), Math.max(0, delay)));
+    leadTimers.push(setTimeout(()=>playTone(name, 160), Math.max(0, delay)));
   }
   function playLeadMelody(){
     if(!playingChords()) return;
     const song=getSong(activity.id);
     if(!song) return;
     if(inTime()&&activity.origin!=null){
-      if(activity.leadClock===activity.origin) return;
+      const shift=activity.beatShift||0;
+      const stamp=`${activity.origin}:${shift}`;
+      if(activity.leadClock===stamp) return;
       clearLeadMelody();
-      activity.leadClock=activity.origin;
+      activity.leadClock=stamp;
       activity.leadBar=-1;
       const meter=activity.meter||4;
       const bars=Music.leadChartNotes(song)||[];
       const now=performance.now();
       bars.forEach((_, bar)=>{
         Music.leadMelody(song, bar).forEach(item=>{
-          const when=activity.origin+((bar*meter)+item.offset)*beatMs();
+          const when=activity.origin+((bar*meter)+item.offset+shift)*beatMs();
           if(when-now<-80) return;
           scheduleLeadNote(item.name, when-now);
         });
@@ -1829,6 +1831,7 @@
         activity.index=activity.loopStart;
         activity.duetIndex=-1;
         activity.leadBar=-1;
+        activity.leadClock=0;
         clearLeadMelody();
         activity.expectedBeat-=loopBeats;
         activity.beatShift=(activity.beatShift||0)+loopBeats;
@@ -2076,7 +2079,6 @@
       paintBeat(state.waitMode?'Espera':state.rhythmOff?'Sin ritmo':'—', false);
       if(activity){activity.origin=null;activity.counting=false;activity.leadClock=0;}
       clearLeadMelody();
-      if(activity&&!inTime()&&playingChords()) playLeadMelody();
       return;
     }
     activity.origin=null;
