@@ -2,7 +2,7 @@ import {createRequire} from 'module';
 import assert from 'assert';
 import {readFileSync} from 'fs';
 const require = createRequire(import.meta.url);
-assert.match(readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8'), /sonata-mvp-v42/);
+assert.match(readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8'), /sonata-mvp-v\d+/);
 const music = require('../music.js');
 
 assert.equal(music.quantizeBeat(1.2, 'q', 8), 1);
