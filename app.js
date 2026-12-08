@@ -63,7 +63,13 @@
     {id:'streak7',icon:'🔥',name:'Semana seguida',detail:'Consigue una racha de 7 días.',earned:()=>state.streak>=7},
     {id:'songs3',icon:'🎶',name:'Tres canciones',detail:'Termina tres canciones.',earned:()=>Object.keys(state.songScores).length>=3},
     {id:'perfectsong',icon:'⭐',name:'Canción perfecta',detail:'Consigue tres estrellas en una canción.',earned:()=>Object.values(state.songScores).some(stars=>stars>=3)},
-    {id:'library',icon:'📄',name:'Tu partitura',detail:'Importa una canción.',earned:()=>state.userSongs.length>=1}
+    {id:'library',icon:'📄',name:'Tu partitura',detail:'Importa una canción.',earned:()=>state.userSongs.length>=1},
+    {id:'minute',icon:'⏱️',name:'Primer minuto',detail:'Termina el primer minuto o una lección.',earned:()=>!!state.welcomeDone||completedCount()>=1},
+    {id:'gymstar',icon:'🤚',name:'Primera técnica',detail:'Consigue estrellas en un ejercicio del gimnasio.',earned:()=>Object.keys(state.gym||{}).length>=1},
+    {id:'bothhands',icon:'🙌',name:'Dos manos',detail:'Completa la lección de las dos manos.',earned:()=>!!(state.completed&&state.completed.l14)},
+    {id:'staffread',icon:'🎼',name:'Lector de pentagrama',detail:'Completa la lección de lectura en el pentagrama.',earned:()=>!!(state.completed&&state.completed.l9)},
+    {id:'advanced',icon:'🎩',name:'Arreglo avanzado',detail:'Termina una canción de nivel avanzado.',earned:()=>SONGS.some(song=>song.grade==='avanzado'&&(state.songScores[song.id]||0)>=1)},
+    {id:'hour',icon:'⏳',name:'Una hora',detail:'Acumula 60 minutos de práctica.',earned:()=>Music.practiceMinutes(state.practiceLog,'2000-01-01','9999-12-31')>=60}
   ];
   const defaultState = () => ({xp:0,coins:0,completed:{},chests:{},songScores:{},ownedSkins:['classic'],equippedSkin:'classic',equippedBadge:'',email:'',invites:[],lastDay:'',streak:0,practiceDays:[],dailyCoinDate:'',missionStats:{daily:{},weekly:{}},claimedMissions:{},micChoice:'unknown',centsTolerance:45,micDebug:false,...Music.sanitizeProgress({})});
   function normalizeOwnedSkins(list){
@@ -635,6 +641,47 @@
     d.setDate(d.getDate()+days);
     return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   }
+  function weeklyReportCard(){
+    const report=Music.weekReport(state, dailyKey());
+    if(!report.minutes && !report.sessions) return `<section class="plan-card"><div class="eyebrow">ESTA SEMANA</div><h2>Informe semanal</h2><p>Todavía no hay práctica esta semana. Termina un ejercicio y el informe se llena.</p></section>`;
+    const accuracy=report.accuracy==null?'—':`${report.accuracy}%`;
+    return `<section class="plan-card"><div class="eyebrow">ESTA SEMANA</div><h2>Informe semanal</h2><p><strong>${report.minutes}</strong> <span>minutos esta semana</span> · <strong>${report.sessions}</strong> <span>sesiones esta semana</span> · <span>Precisión</span> <strong>${accuracy}</strong></p><p>Del ${report.start} al ${report.end}.</p></section>`;
+  }
+  function skillRadar(){
+    const scores=Music.skillScores(state);
+    const order=['reading','rhythm','accuracy','technique'];
+    const labels={reading:'Lectura', rhythm:'Ritmo', accuracy:'Precisión', technique:'Técnica'};
+    const cx=120, cy=108, radius=68;
+    const angles=[-Math.PI/2, 0, Math.PI/2, Math.PI];
+    const point=(index, scale)=>{
+      const angle=angles[index];
+      return [cx+Math.cos(angle)*radius*scale, cy+Math.sin(angle)*radius*scale];
+    };
+    const ring=scale=>order.map((_,index)=>point(index, scale).map(n=>n.toFixed(1)).join(',')).join(' ');
+    const shape=order.map((key,index)=>point(index, Math.max(0.06, (scores[key]||0)/100)).map(n=>n.toFixed(1)).join(',')).join(' ');
+    const names=order.map((key,index)=>{
+      const [x,y]=point(index, 1.28);
+      return `<text x="${x.toFixed(1)}" y="${(y-6).toFixed(1)}" text-anchor="middle" font-size="11" fill="#365b75">${labels[key]}</text><text x="${x.toFixed(1)}" y="${(y+8).toFixed(1)}" text-anchor="middle" font-size="11" fill="#1686d9">${scores[key]}</text>`;
+    }).join('');
+    return `<div class="chart-block"><b>Radar de habilidades</b><svg class="skill-radar" viewBox="0 0 240 220" role="img" aria-label="Radar de lectura, ritmo, precisión y técnica"><polygon points="${ring(1)}" fill="none" stroke="#d5e4ef" stroke-width="1"/><polygon points="${ring(0.5)}" fill="none" stroke="#d5e4ef" stroke-width="1"/><polygon points="${shape}" fill="#1686d933" stroke="#1686d9" stroke-width="2"/>${names}</svg></div>`;
+  }
+  function milestoneList(){
+    const minutes=Music.practiceMinutes(state.practiceLog,'2000-01-01','9999-12-31');
+    const items=[
+      {name:'Primer minuto', now:state.welcomeDone||completedCount()?1:0, goal:1},
+      {name:'Diez lecciones', now:completedCount(), goal:10},
+      {name:'Una hora de práctica', now:minutes, goal:60},
+      {name:'Racha de siete días', now:state.streak||0, goal:7},
+      {name:'Cinco canciones', now:Object.keys(state.songScores||{}).length, goal:5},
+      {name:'Tres ejercicios de técnica', now:Object.keys(state.gym||{}).length, goal:3}
+    ];
+    const rows=items.map(item=>{
+      const shown=Math.min(item.goal, item.now);
+      const pct=Math.min(100, Math.round(shown/item.goal*100));
+      return `<article class="lesson-row ${shown>=item.goal?'completed':''}"><div class="lesson-copy"><b>${item.name}</b><small><span>${shown} de ${item.goal}</span></small><div class="goal-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${item.goal}" aria-valuenow="${shown}"><span style="width:${pct}%"></span></div></div></article>`;
+    }).join('');
+    return `<div class="chart-block"><b>Hitos</b><div class="lesson-list">${rows}</div></div>`;
+  }
   function minutesChart(days){
     const values=[];
     for(let i=days-1;i>=0;i--){
@@ -763,6 +810,9 @@
   }
   function profile(){return `${heading('Tu perfil','Tu progreso y los ajustes de Sonata.')}${profileSwitcher()}<div class="profile-card"><h2>👤 Tu cuenta (modo prueba)</h2><p>Escribe un correo para simular una cuenta. No se envía ningún mensaje ni se verifica la propiedad de la dirección: todavía no hay inicio de sesión real. El correo no desbloquea lecciones ni canciones.</p><form id="emailForm" class="field-row"><input type="email" id="emailInput" required autocomplete="email" placeholder="tu@email.com" value="${clean(state.email)}" aria-label="Correo de cuenta"><button class="btn" type="submit">GUARDAR</button></form><span class="badge">Plan principiante · Gratis</span></div>
       <div class="profile-card" id="statsCard"><h2>📊 Tus estadísticas</h2><p><strong>${completedCount()}</strong> <span>lecciones completas</span> · <strong>${state.xp}</strong> XP · <strong>${state.coins}</strong> ${coinIcon(14)} <span>monedas</span> · <strong>${Object.keys(state.songScores).length}</strong> <span>canciones terminadas</span></p>
+        ${weeklyReportCard()}
+        ${skillRadar()}
+        ${milestoneList()}
         ${minutesChart(statsSpan)}
         <div class="stats-switch"><button class="btn ${statsSpan===7?'':'secondary'}" data-stats-span="7">Últimos 7 días</button><button class="btn ${statsSpan===30?'':'secondary'}" data-stats-span="30">Últimos 30 días</button></div>
         ${trendChart()}
@@ -2120,6 +2170,11 @@
     activity.awardedCoins=awardedCoins;
     activity.awardedXP=awardedXP;activity.newChest=newChest;
     const rhythm=activity.timed?Math.round(activity.onTime/activity.timed*100):null;
+    if(!state.sessionDays||typeof state.sessionDays!=='object') state.sessionDays={};
+    const day=state.sessionDays[today]&&typeof state.sessionDays[today]==='object'?state.sessionDays[today]:{sessions:0,accuracySum:0,accuracyCount:0};
+    day.sessions+=1;
+    if(typeof accuracy==='number'&&Number.isFinite(accuracy)){day.accuracySum+=accuracy;day.accuracyCount+=1;}
+    state.sessionDays[today]=day;
     state.sessionHistory.push({date:today,accuracy,rhythm:rhythm==null?null:rhythm,id:activity.id});
     state.sessionHistory=state.sessionHistory.slice(-30);
     endPracticeClock();
