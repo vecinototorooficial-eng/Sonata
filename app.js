@@ -1550,7 +1550,6 @@
     if(activity.duetIndex===activity.index) return;
     const step=activity.notes[activity.index];
     if(!step) return;
-    activity.duetIndex=activity.index;
     if(step.rest) return;
     const focus=activity.handFocus||'both';
     const extra=Music.duetNotes(step, focus);
@@ -1564,7 +1563,10 @@
       }
     }
     const mine=focus==='both'?Music.stepPitches(step):Music.focusedPitches(step, focus);
-    if(inTime()||!mine.length) extra.concat(bass).forEach(soundDuet);
+    // Mark duetIndex only when we actually sound the duet part.
+    const shouldSound=inTime()||!mine.length;
+    if(shouldSound) activity.duetIndex=activity.index;
+    if(shouldSound) extra.concat(bass).forEach(soundDuet);
     if(!(extra.length&&!mine.length)) return;
     const wait=inTime()&&activity.origin!=null
       ? Math.max(80, activity.origin+(timelineBeat()+Music.beats(step.dur))*beatMs()-performance.now())
@@ -1896,7 +1898,21 @@
       if(chordNotes.length>1) rememberTake(chordNotes, true);
       else rememberTake(note, true);
     }else rememberTake(note, true);
-    if(state.duet&&!inTime()) Music.duetNotes(done, activity.handFocus||'right').forEach(soundDuet);
+    if(state.duet&&!inTime()&&activity.duetIndex!==activity.index){
+      const duetFocus=activity.handFocus||'right';
+      const extra=Music.duetNotes(done, duetFocus);
+      let bass=[];
+      if(!extra.length&&!state.backing&&duetFocus!=='left'){
+        const meter=activity.meter||4;
+        const beat=activity.expectedBeat;
+        if(Math.abs(beat-Math.round(beat))<0.05&&Math.round(beat)%meter===0){
+          const found=Music.backingEvents(getSong(activity.id)||{meter, genre:'clásica'}, beat).find(ev=>ev.kind==='bass');
+          bass=found?found.notes.slice():[];
+        }
+      }
+      extra.concat(bass).forEach(soundDuet);
+      activity.duetIndex=activity.index;
+    }
     const timing=gradeTiming();
     if(activity.missLog) activity.missLog=activity.missLog.filter(i=>i!==activity.index);
     activity.stepMissed=false;
