@@ -781,6 +781,7 @@
   }
   let draftAvatar='🎹';
   function adoptProfile(id, options){
+    coachIntent='';
     if(!state.library||!state.library[id]) return;
     if(!options||!options.skipSync) syncLibrary();
     const roster=state.roster, library=state.library;
@@ -1721,6 +1722,8 @@
     if(name!==next.name){
       handsRun.wrong[which]=(handsRun.wrong[which]||0)+1;
       if(word) word.textContent=which==='left'?'Esa no es la nota de la izquierda.':'Esa no es la nota de la derecha.';
+      paintHands();
+      if(handsRun.events.every(ev=>ev.mark)) finishHands();
       return;
     }
     if(!fromInstrument) playTone(name, 180);
@@ -2168,6 +2171,9 @@
     if(banner) banner.hidden=navigator.onLine!==false;
   }
   function navigate(next){
+    if(coachIntent==='hands'&&next!=='hands') coachIntent='';
+    else if(coachIntent==='rhythm'&&next!=='rhythm') coachIntent='';
+    else if((coachIntent==='sight'||coachIntent==='notes'||coachIntent==='scale')&&(next!=='play'||(activity&&activity.type!=='sight'&&activity.type!=='coach'))) coachIntent='';
     if(next!=='practice') cancelLatencyMeasure();
     clearTakePlayback();
     clearRhythmTimers();
@@ -2212,6 +2218,7 @@
     if(next==='improv') paintImprovKeys();
     if(next==='hands') paintHands();
     armChestClock();
+    focusOpenDialog();
   }
   function playBackingTone(name){
     if(improvRun){
@@ -3285,6 +3292,7 @@
     overlay.innerHTML=`<div class="mic-card" role="dialog" aria-modal="true" aria-label="Activar el micrófono"><div class="eyebrow">TU PIANO</div><h2>¿Podemos escuchar tu piano?</h2><p>Sonata avanza las lecciones y las canciones con las notas que tocas en un piano acústico o digital. El audio se queda en este dispositivo: no lo enviamos a ningún servidor.</p><p>Si prefieres, puedes tocar en la pantalla o con las letras del ordenador.</p><button class="btn" data-mic-ask>🎤 ACTIVAR MICRÓFONO</button><button class="btn ghost" id="micSkip">SEGUIR CON EL TECLADO</button></div>`;
     overlay.classList.add('show');
     overlay.setAttribute('aria-hidden','false');
+    focusOpenDialog();
   }
   function showMicHelp(kind){
     const overlay=document.getElementById('micOverlay');
@@ -3294,6 +3302,11 @@
     overlay.innerHTML=`<div class="mic-card" role="dialog" aria-modal="true" aria-label="Permiso del micrófono"><h2>No pudimos usar el micrófono</h2><p>${micHelpCopy(kind)}</p><button class="btn" data-mic-ask>🎤 ACTIVAR MICRÓFONO</button><button class="btn ghost" id="micSkip">SEGUIR CON EL TECLADO</button></div>`;
     overlay.classList.add('show');
     overlay.setAttribute('aria-hidden','false');
+    focusOpenDialog();
+  }
+  function focusOpenDialog(){
+    const button=document.querySelector('#micOverlay.show button, #handChooser button, #handsReady, #rewardOverlay.show button');
+    if(button) button.focus();
   }
   let listenStateSource='',listenNoteSource='';
   function paintMicStatus(){
@@ -3788,7 +3801,7 @@
     if(e.target.closest('#clearSongFilters')){libraryQuery='';libraryGrade='';libraryGenre='';libraryHand='';libraryFav=false;navigate('songs');return}
     if(e.target.closest('#shareResult')){shareResult();return}
     if(e.target.closest('#fakeCheckout')){toast('Todavía no se realizan pagos en el MVP.');return}
-    if(e.target.closest('#resetProgress')){const ask='¿Quieres borrar el progreso de este perfil en este dispositivo?';if(confirm(window.SonataI18n?window.SonataI18n.translate(ask):ask)){const id=state.activeProfile;const fresh=hydrateLearner({});Object.assign(fresh,{micChoice:state.micChoice,centsTolerance:state.centsTolerance,micDebug:state.micDebug,bpm:state.bpm,metroClick:state.metroClick,rhythmOff:state.rhythmOff,dailyGoal:state.dailyGoal,streakFreeze:state.streakFreeze,dailyChestGate:state.dailyChestGate,waitMode:state.waitMode,tempoScale:state.tempoScale,loopGoal:state.loopGoal,loopAutoTempo:state.loopAutoTempo,noteNames:state.noteNames,noteNamesChosen:state.noteNamesChosen,backing:state.backing,duet:state.duet,reminders:state.reminders,latencyMs:state.latencyMs,midiId:state.midiId});fresh.activeProfile=id;fresh.roster=state.roster;fresh.library=state.library;state=fresh;save();navigate('home');toast('Progreso de prueba borrado.')}return}
+    if(e.target.closest('#resetProgress')){const ask='¿Quieres borrar el progreso de este perfil en este dispositivo?';if(confirm(window.SonataI18n?window.SonataI18n.translate(ask):ask)){const id=state.activeProfile;const fresh=hydrateLearner({});Object.assign(fresh,{micChoice:state.micChoice,centsTolerance:state.centsTolerance,micDebug:state.micDebug,bpm:state.bpm,metroClick:state.metroClick,rhythmOff:state.rhythmOff,dailyGoal:state.dailyGoal,streakFreeze:state.streakFreeze,dailyChestGate:state.dailyChestGate,waitMode:state.waitMode,tempoScale:state.tempoScale,loopGoal:state.loopGoal,loopAutoTempo:state.loopAutoTempo,noteNames:state.noteNames,noteNamesChosen:state.noteNamesChosen,backing:state.backing,duet:state.duet,reminders:state.reminders,latencyMs:state.latencyMs,midiId:state.midiId});fresh.activeProfile=id;fresh.roster=state.roster;fresh.library=state.library;state=fresh;coachIntent='';save();navigate('home');toast('Progreso de prueba borrado.')}return}
     const profileButton=e.target.closest('[data-profile]');if(profileButton&&profileButton.dataset.profile!==state.activeProfile){adoptProfile(profileButton.dataset.profile);navigate('profile');return}
     const avatarButton=e.target.closest('[data-new-avatar]');if(avatarButton){draftAvatar=avatarButton.dataset.newAvatar;document.querySelectorAll('[data-new-avatar]').forEach(btn=>{const on=btn.dataset.newAvatar===draftAvatar;btn.classList.toggle('selected', on);btn.setAttribute('aria-pressed', on?'true':'false');});return}
     const removeProfile=e.target.closest('[data-delete-profile]');if(removeProfile){const ask='¿Quitar este perfil de este dispositivo?';if(confirm(window.SonataI18n?window.SonataI18n.translate(ask):ask)){const id=removeProfile.dataset.deleteProfile;if(!id||(state.roster||[]).length<2)return;const removingActive=state.activeProfile===id;if(!removingActive)syncLibrary();state.roster=state.roster.filter(person=>person.id!==id);delete state.library[id];if(removingActive)adoptProfile(state.roster[0].id,{skipSync:true});else save();navigate('family');toast('Perfil quitado.');}return}
@@ -4090,7 +4103,6 @@
     });
   })();
   if(state.micChoice==='unknown') showOnboarding();
-  ensurePitch().catch(()=>{});
   function resumeMicFromGesture(event){
     const overlay=document.getElementById('micOverlay');
     const inOverlay=!!(overlay && overlay.classList.contains('show') && event && event.target && overlay.contains(event.target));
