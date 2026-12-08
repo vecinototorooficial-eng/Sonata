@@ -3305,7 +3305,10 @@
     focusOpenDialog();
   }
   function focusOpenDialog(){
-    const button=document.querySelector('#micOverlay.show button, #handChooser button, #handsReady, #rewardOverlay.show button');
+    const button=document.querySelector('#micOverlay.show button')
+      || document.querySelector('#rewardOverlay.show button')
+      || document.querySelector('#handChooser button')
+      || document.querySelector('#handsReady');
     if(button) button.focus();
   }
   let listenStateSource='',listenNoteSource='';
