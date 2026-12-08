@@ -277,7 +277,7 @@
       midiId: String(source.midiId||'').replace(/[<>]/g,'').trim().slice(0, 120),
       welcomeDone: source.welcomeDone===true,
       sessionDay: dateOk(source.sessionDay) ? source.sessionDay : '',
-      sessionSteps: ['warm','skill','song','review','gym'].filter(id=>Array.isArray(source.sessionSteps)&&source.sessionSteps.includes(id)),
+      sessionSteps: ['warm','skill','song','review','gym','coach'].filter(id=>Array.isArray(source.sessionSteps)&&source.sessionSteps.includes(id)),
       sightLevel: Math.min(8, Math.max(1, Math.round(Number(source.sightLevel)||1))),
       rhythmLevel: Math.min(8, Math.max(1, Math.round(Number(source.rhythmLevel)||1))),
       handsLevel: Math.min(8, Math.max(1, Math.round(Number(source.handsLevel)||1))),
@@ -963,6 +963,23 @@
     const dt=new Date(y||2026, (m||1)-1, d||1);
     dt.setDate(dt.getDate()+days);
     return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+  }
+  function coachDrill(progress){
+    const saved=progress&&typeof progress==='object'?progress:{};
+    const missed=Object.entries(saved.missedNotes||{})
+      .filter(([name,count])=>FREQ[name]&&Number(count)>=3)
+      .sort((a,b)=>Number(b[1])-Number(a[1]));
+    if(missed.length) return {id:'notes', minutes:5, notes:missed.slice(0,3).map(([name])=>name)};
+    const recent=(Array.isArray(saved.sessionHistory)?saved.sessionHistory:[]).slice(-12);
+    const average=id=>{
+      const rows=recent.filter(row=>row&&row.id===id&&finiteNumber(row.accuracy));
+      if(!rows.length) return null;
+      return rows.reduce((sum,row)=>sum+row.accuracy,0)/rows.length;
+    };
+    if(average('hands')!=null&&average('hands')<70) return {id:'hands', minutes:5, notes:[]};
+    if(average('rhythm')!=null&&average('rhythm')<70) return {id:'rhythm', minutes:5, notes:[]};
+    if(average('sight')!=null&&average('sight')<70) return {id:'sight', minutes:5, notes:[]};
+    return {id:'scale', minutes:5, notes:['Do','Re','Mi','Fa','Sol']};
   }
   function planSlices(minutes){
     const goal=Number(minutes)||10;
@@ -1757,7 +1774,7 @@
     NOTES:FREQ, LETTER, TREBLE_Y, BASS_Y, BEATS, LINES, LESSONS, SONGS, TECHNIQUE, COURSES, CHEST_RANGES,
     solfege, isBass, beats, effectiveBpm, bumpTempo, focusedPitches, normalizeEvent, normalizeScore, stepPitches, leadPitch, stepHand,
     planSlices, suggestLevel, reviewDue, scheduleReview, addDays, GOAL_SONGS, upcomingWindow,
-    songGenre, songHand, filterSongs, parseMidi, parseMusicXml, practiceMinutes, backingEvents, leadSymbol, leadChartNotes, leadMelody, duetNotes, courseStepDone, latencyFromTaps, latencyTapIndex, weekReport, skillScores, midiEvent, midiNoteName,
+    songGenre, songHand, filterSongs, parseMidi, parseMusicXml, practiceMinutes, backingEvents, leadSymbol, leadChartNotes, leadMelody, duetNotes, courseStepDone, latencyFromTaps, latencyTapIndex, weekReport, skillScores, coachDrill, midiEvent, midiNoteName,
     earHighLow, earInterval, earChord, echoPattern, sightPhrase, sightPlan, sightExercise, nextSightLevel,
     rhythmPlan, rhythmPattern, rhythmDelta, rhythmLateLimit, rhythmClose, nextRhythmLevel,
     handsPlan, handsPattern, nextHandsLevel,
