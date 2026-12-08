@@ -1135,6 +1135,7 @@
   "Esa no es la nota de la derecha.": "That is not the right-hand note.",
   "Manos listas.": "Hands ready.",
   "Ejercicio de 5 minutos": "5-minute drill",
+  "¡Ejercicio de 5 minutos listo!": "5-minute drill done!",
   "5 min · las notas que más fallas": "5 min · the notes you miss most",
   "5 min · manos con ritmos distintos": "5 min · hands with different rhythms",
   "5 min · el pulso": "5 min · the beat",
