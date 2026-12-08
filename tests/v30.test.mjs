@@ -1,5 +1,6 @@
 import {createRequire} from 'module';
 import assert from 'assert';
+import fs from 'fs';
 const require = createRequire(import.meta.url);
 const music = require('../music.js');
 
@@ -45,4 +46,9 @@ assert.deepEqual(migrated.favourites, ['ode']);
 assert.deepEqual(migrated.gym, {});
 assert.equal(music.bumpTempo(70), 75);
 assert.equal(music.bumpTempo(100), 100);
+const app = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+const gymStart = app.slice(app.indexOf('function startGym'), app.indexOf('function gymPage'));
+assert.match(gymStart, /stopInputs\(\{mic:false\}\)/);
+assert.match(gymStart, /openMicForPractice\(\)/);
+assert.doesNotMatch(gymStart, /stopInputs\(\);/);
 console.log('v30 tests ok');
