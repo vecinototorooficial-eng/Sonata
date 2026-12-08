@@ -1518,10 +1518,10 @@
   }
   function spawnBacking(beat){
     if(!state.backing||!activity||Number(beat)<0||playingChords()) return;
+    const song=getSong(activity.id)||{meter:activity.meter||4, genre:activity.type==='song'?'tradicional':'original'};
     const ctx=ensureAudio();
     if(!ctx) return;
     muteMic(140);
-    const song=getSong(activity.id)||{meter:activity.meter||4, genre:activity.type==='song'?'tradicional':'original'};
     const t=ctx.currentTime+0.01;
     Music.backingEvents(song, beat, state.backingStyle).forEach(ev=>{
       if(ev.kind==='bass') ev.notes.forEach(name=>synthNote(name, t, 0.34, 'triangle', 0.06));
@@ -1699,10 +1699,10 @@
     activity.correct=0;
     activity.mistakes=0;
     activity.attempts=0;
-    // Duet auto-advance depends on duetIndex/duetTimer; clear it when restarting the run.
-    if(state.duet){clearDuet();activity.duetIndex=-1;}
     clearLeadMelody();
     activity.leadBar=-1;
+    // Duet auto-advance depends on duetIndex/duetTimer; clear it when restarting the run.
+    if(state.duet){clearDuet();activity.duetIndex=-1;}
     activity.onTime=0;
     activity.timed=0;
     activity.collected=[];
