@@ -151,7 +151,7 @@
       return !!saved && JSON.stringify(saved.ownedSkins)!==JSON.stringify(state.ownedSkins);
     }catch{return false}
   }
-  let route='home',activity=null,rhythmRun=null,audioContext=null,micStream=null,micContext=null,micSource=null,micNode=null,micRaf=null,micTracker=null,ignoreMicUntil=0,micOpening=null,micPending=null,micOpeningEpoch=0,micEpoch=0;
+  let route='home',activity=null,rhythmRun=null,composerRun=null,composerOpen='',audioContext=null,micStream=null,micContext=null,micSource=null,micNode=null,micRaf=null,micTracker=null,ignoreMicUntil=0,micOpening=null,micPending=null,micOpeningEpoch=0,micEpoch=0;
   const Mic=window.SonataMic;
   const micSession=Mic.createSession();
   function applyMicChoice(){
@@ -531,6 +531,7 @@
       <section class="plan-card"><div class="eyebrow">MÚSICOS</div><h2>Oído, teoría y lectura</h2><p>Juegos cortos de oído, lecciones de teoría y frases al azar. Suman XP y no borran tu progreso.</p><button class="btn" data-nav="musicianship">PRACTICAR EL OÍDO</button></section>
       ${sightCard()}
       ${rhythmCard()}
+      ${composerCard()}
       ${section('Continuar aprendiendo','Ver curso','path')}
       <section class="hero"><div class="hero-art"><div class="sheet"><span>♫</span></div></div><div class="hero-copy"><div class="eyebrow">UNIDAD ${l.unit} · ${l.unit===1?'FUNDAMENTOS':'NIVEL INTERMEDIO'}</div><h2>${clean(l.title)}</h2><p><span>${clean(l.subtitle)}</span>. <span>Practica nota a nota y consigue estrellas.</span></p><button class="btn" data-lesson="${l.id}">${isLocked(l)?'VER SONATA COMPLETO':finish===LESSONS.length?'REPETIR LECCIÓN':'CONTINUAR →'}</button></div></section>
       <section class="stats"><div class="stat"><div class="s-icon">✦</div><div><b>${state.xp} XP</b><small>Experiencia</small></div></div><div class="stat"><div class="s-icon">🔥</div><div><b>${state.streak} ${state.streak===1?'día':'días'}</b><small>Racha de práctica</small></div></div><div class="stat"><div class="s-icon">🎵</div><div><b>${finish} de ${LESSONS.length}</b><small>Lecciones</small></div></div></section>
@@ -1048,6 +1049,129 @@
     const word=document.getElementById('rhythmWord');
     if(word) word.textContent='¡Ritmo listo!';
     paintRhythmCells(99);
+  }
+  function composerCard(){
+    const count=(state.projects||[]).length;
+    return `<section class="plan-card"><div class="eyebrow">COMPOSITOR</div><h2>Boceto libre</h2><p>Graba capas en bucle, cuantiza y exporta un MIDI. Se guarda en este dispositivo.</p><p><span>${count} ${count===1?'boceto':'bocetos'}</span></p><button class="btn" data-nav="composer">ABRIR EL COMPOSITOR</button></section>`;
+  }
+  function composerProject(){return (state.projects||[]).find(item=>item.id===composerOpen)||null;}
+  function stopComposerPlayback(){
+    if(!composerRun) return;
+    (composerRun.timers||[]).forEach(id=>clearTimeout(id));
+    composerRun.timers=[];
+    composerRun.playing=false;
+    composerRun.recording=false;
+  }
+  function composerPage(){
+    stopComposerPlayback();
+    const project=composerProject();
+    if(!project){
+      const rows=(state.projects||[]).map(item=>`<article class="lesson-row"><div class="lesson-copy"><b>${clean(item.title)}</b><small><span>${item.layers.length} ${item.layers.length===1?'capa':'capas'}</span> · <span>${item.bpm} BPM</span></small></div><button class="btn" data-composer-open="${item.id}">ABRIR</button></article>`).join('');
+      return `${heading('Boceto libre','Graba capas en bucle, cuantiza y exporta un MIDI. Se guarda en este dispositivo.')}<button class="btn" id="composerNew">Nuevo boceto</button><div class="lesson-list">${rows||'<p class="empty">Sin notas todavía.</p>'}</div>`;
+    }
+    composerRun={recording:false, playing:false, timers:[], origin:0, draft:[], last:0};
+    const layers=project.layers.map((layer,index)=>{
+      const count=layer.notes.length;
+      return `<li><span>Capa</span> <span>${index+1}</span> · <span>${count} ${count===1?'nota':'notas'}</span> <button class="btn ghost" data-composer-drop="${index}">Quitar capa</button></li>`;
+    }).join('');
+    return `${heading(project.title,'El micrófono graba la primera capa. Las siguientes usan el teclado o MIDI para no grabar el altavoz.')}
+      <section class="rhythm-card"><label class="cents-label" for="composerTitle">Título</label><input id="composerTitle" maxlength="40" value="${clean(project.title)}">
+      <label class="cents-label">Tempo <b id="composerBpmRead">${project.bpm}</b></label><input id="composerBpm" type="range" min="40" max="160" step="1" value="${project.bpm}" aria-label="BPM">
+      <label class="cents-label" for="composerBars">Compases</label><select id="composerBars"><option value="2" ${project.bars===2?'selected':''}>2 compases</option><option value="4" ${project.bars===4?'selected':''}>4 compases</option></select>
+      <label class="cents-label" for="composerQuantize">Cuantizar</label><select id="composerQuantize"><option value="off" ${project.quantize==='off'?'selected':''}>Sin cuantizar</option><option value="q" ${project.quantize==='q'?'selected':''}>Negras</option><option value="e" ${project.quantize==='e'?'selected':''}>Corcheas</option></select>
+      <ul class="missed-list">${layers||'<li>Sin notas todavía.</li>'}</ul>
+      <p id="composerStatus">${project.layers.length?`<span>${project.layers.length} ${project.layers.length===1?'capa':'capas'}</span>`:'Sin notas todavía.'}</p>
+      <div class="lesson-controls"><button class="btn" id="composerRecord">Grabar capa</button><button class="btn secondary" id="composerPlay">Reproducir</button><button class="btn ghost" id="composerExport">Exportar MIDI</button></div>
+      <button class="btn ghost" id="composerDelete">Quitar boceto</button> <button class="btn ghost" id="composerList">Bocetos</button></section>`;
+  }
+  function rememberComposer(project){
+    state.projects=(state.projects||[]).map(item=>item.id===project.id?project:item);
+    save();
+  }
+  function scheduleComposer(loopAgain){
+    const project=composerProject();
+    if(!project||!composerRun) return;
+    const beatMs=60000/project.bpm;
+    const loopMs=project.bars*4*beatMs;
+    if(!loopAgain) composerRun.origin=performance.now();
+    project.layers.forEach(layer=>layer.notes.forEach(note=>{
+      composerRun.timers.push(setTimeout(()=>playTone(note.name, composerRun.recording?0:160), Math.max(0, note.beat*beatMs)));
+    }));
+    for(let beat=0; beat<project.bars*4; beat++){
+      composerRun.timers.push(setTimeout(()=>playClick(beat%4===0, true), beat*beatMs));
+    }
+    composerRun.timers.push(setTimeout(()=>scheduleComposer(true), loopMs));
+  }
+  function startComposerPlayback(){
+    const project=composerProject();
+    if(!project||!composerRun) return;
+    stopComposerPlayback();
+    composerRun={recording:false, playing:true, timers:[], origin:performance.now(), draft:[], last:0};
+    scheduleComposer(false);
+    const status=document.getElementById('composerStatus');
+    if(status) status.textContent='Reproducir';
+  }
+  function startComposerRecord(){
+    const project=composerProject();
+    if(!project||!composerRun) return;
+    if(project.layers.length>=4){toast('Ya tienes 4 capas.');return;}
+    stopComposerPlayback();
+    composerRun={recording:true, playing:true, timers:[], origin:performance.now(), draft:[], last:0};
+    scheduleComposer(false);
+    openMicForPractice();
+    const status=document.getElementById('composerStatus');
+    if(status) status.textContent='Grabar capa';
+    const button=document.getElementById('composerRecord');
+    if(button) button.textContent='Detener';
+  }
+  function finishComposerRecord(){
+    const project=composerProject();
+    if(!project||!composerRun) return;
+    const loop=project.bars*4;
+    const notes=composerRun.draft.map(note=>{
+      const beat=Music.quantizeBeat(note.beat, project.quantize, loop);
+      let beats=project.quantize==='e'?0.5:1;
+      if(beat+beats>loop) beats=Math.max(0.5, loop-beat);
+      return {name:note.name, beat, beats};
+    });
+    stopComposerPlayback();
+    if(notes.length){
+      project.layers.push({notes});
+      rememberComposer(project);
+      toast('Boceto guardado.');
+    }
+    navigate('composer');
+  }
+  function composerNote(name, fromMic){
+    const project=composerProject();
+    if(!project||!composerRun||!composerRun.recording) return;
+    if(fromMic&&project.layers.length) return;
+    if(!Music.midiFromName(name)) return;
+    const now=performance.now();
+    if(now-composerRun.last<90||composerRun.draft.length>=64) return;
+    const beatMs=60000/project.bpm;
+    const loop=project.bars*4;
+    const beat=((now-composerRun.origin)/beatMs)%loop;
+    composerRun.last=now;
+    composerRun.draft.push({name, beat, beats:1});
+    playTone(name, 0);
+    const status=document.getElementById('composerStatus');
+    if(status) status.textContent=`${composerRun.draft.length} notas`;
+  }
+  function downloadComposerMidi(){
+    const project=composerProject();
+    if(!project||!project.layers.length){toast('Sin notas todavía.');return;}
+    const bytes=Music.encodeMidi(project);
+    const blob=new Blob([bytes],{type:'audio/midi'});
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement('a');
+    link.href=url;
+    const safe=project.title.replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').slice(0,40)||'sonata';
+    link.download=safe+'.mid';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 1000);
   }
   // Guía ilustrativa para principiantes; no sustituye la digitación de una partitura revisada.
   // Pulgar=1 en las dos manos. En la derecha el 1 cae en la nota más grave de la posición; en la izquierda, en la más aguda.
@@ -1612,12 +1736,13 @@
     if(next!=='practice') cancelLatencyMeasure();
     clearTakePlayback();
     clearRhythmTimers();
+    stopComposerPlayback();
     if(next!=='placement') stopPlacePulse();
     const micNav=Mic.noteNavigation(micSession, next);
     if(micNav==='stop') stopInputs();
     else if(micNav==='resume-context') resumeKnownContexts();
     route=next;
-    const pages={home,path,songs,rewards,shop,missions,profile,family:familyPage,premium:paywall,play:playPage,result:resultPage,calibrate:calibratePage,diagnose:diagnosePage,placement:placementPage,musicianship:musicianshipPage,gym:gymPage,courses:coursesPage,course:coursePage,practice:practicePage,rhythm:rhythmPage};
+    const pages={home,path,songs,rewards,shop,missions,profile,family:familyPage,premium:paywall,play:playPage,result:resultPage,calibrate:calibratePage,diagnose:diagnosePage,placement:placementPage,musicianship:musicianshipPage,gym:gymPage,courses:coursesPage,course:coursePage,practice:practicePage,rhythm:rhythmPage,composer:composerPage};
     listenStateSource='';listenNoteSource='';
     if(next==='play'&&activity) skipOtherHand();
     main.innerHTML=(pages[next]||home)();
@@ -1646,7 +1771,7 @@
       updateFingerGuide();updateScore();beginPracticeClock();startMetronome();scheduleRest();armPerform();startFalling();playDuetForCurrent();playBackingForStep();paintChordSymbol();
     }
     else endPracticeClock();
-    if(next==='rhythm') openMicForPractice();
+    if(next==='rhythm'||next==='composer') openMicForPractice();
     armChestClock();
   }
   function playTone(note, muteMs){
@@ -2589,6 +2714,7 @@
     if(message.type!=='note') return;
     if(route==='rhythm'){rhythmHit(performance.now(), true);return;}
     const name=Music.midiNoteName(data1);
+    if(route==='composer'){if(name) composerNote(name, false);return;}
     if(name) handleNote(name,'midi');
   }
   function chooseMidiInput(id){
@@ -2811,7 +2937,7 @@
       Mic.tick(micSession, heardAt);
       if(heardAt<ignoreMicUntil||(micSession.ignoreUntil&&heardAt<micSession.ignoreUntil)){micTracker.reset();paintListen(window.SonataPitch.rms(buffer),null,null,null);return;}
       Mic.noteFrame(micSession, heardAt);
-      if(route!=='play'&&route!=='calibrate'&&route!=='diagnose'&&route!=='musicianship'&&route!=='rhythm'){paintListen(window.SonataPitch.rms(buffer),null,null,null);return;}
+      if(route!=='play'&&route!=='calibrate'&&route!=='diagnose'&&route!=='musicianship'&&route!=='rhythm'&&route!=='composer'){paintListen(window.SonataPitch.rms(buffer),null,null,null);return;}
       const frame=micTracker.push(buffer,micContext.sampleRate);
       paintListen(frame.level,frame.note,frame.frequency,frame.confidence);
       if(route==='diagnose') noteDiagnostic(frame);
@@ -2820,6 +2946,7 @@
       else if(route==='play') handleNote(frame.emit,'micrófono');
       else if(route==='musicianship') musicianshipNote(frame.emit);
       else if(route==='rhythm') rhythmHit(heardAt, true);
+      else if(route==='composer') composerNote(frame.emit, true);
     };
     listen();
     paintListen(0,null);
@@ -2992,6 +3119,14 @@
     if(e.target.closest('#startSight')){startSight();return}
     if(e.target.closest('#rhythmStart')){startRhythmRound();return}
     if(e.target.closest('#rhythmTap')){rhythmHit(performance.now());return}
+    if(e.target.closest('#composerNew')){const id='c'+Math.random().toString(36).slice(2,8);state.projects=(state.projects||[]).concat([{id, title:'Boceto', bpm:state.bpm||80, bars:4, quantize:'e', layers:[]}]);save();composerOpen=id;navigate('composer');return}
+    const openComposer=e.target.closest('[data-composer-open]');if(openComposer){composerOpen=openComposer.dataset.composerOpen;navigate('composer');return}
+    if(e.target.closest('#composerList')){composerOpen='';navigate('composer');return}
+    if(e.target.closest('#composerRecord')){if(composerRun&&composerRun.recording) finishComposerRecord(); else startComposerRecord();return}
+    if(e.target.closest('#composerPlay')){if(composerRun&&composerRun.recording){finishComposerRecord();return}if(composerRun&&composerRun.playing){stopComposerPlayback();navigate('composer');return}startComposerPlayback();return}
+    if(e.target.closest('#composerExport')){downloadComposerMidi();return}
+    if(e.target.closest('#composerDelete')){const project=composerProject();if(!project)return;state.projects=(state.projects||[]).filter(item=>item.id!==project.id);composerOpen='';save();navigate('composer');return}
+    const dropLayer=e.target.closest('[data-composer-drop]');if(dropLayer){const project=composerProject();if(!project)return;project.layers.splice(Number(dropLayer.dataset.composerDrop),1);rememberComposer(project);navigate('composer');return}
     const ear=e.target.closest('[data-ear]');if(ear){if(ear.dataset.ear==='hub'){earMode='hub';navigate('musicianship');}else startEar(ear.dataset.ear);return}
     const earAnswer=e.target.closest('[data-ear-answer]');if(earAnswer){answerEar(earAnswer.dataset.earAnswer);return}
     const theory=e.target.closest('[data-theory]');if(theory){openTheory(theory.dataset.theory);return}
@@ -3151,6 +3286,10 @@
       if(read) read.textContent=String(state.latencyMs);
       save();
     }
+    if(e.target.id==='composerBpm'){
+      const project=composerProject();
+      if(project){project.bpm=Math.min(160,Math.max(40,Number(e.target.value)||80));const read=document.getElementById('composerBpmRead');if(read)read.textContent=String(project.bpm);rememberComposer(project);}
+    }
     if(e.target.id==='songSearch'){
       libraryQuery=e.target.value;
       const grid=document.getElementById('songGrid');
@@ -3160,6 +3299,9 @@
     }
   });
   document.addEventListener('change',e=>{
+    if(e.target.id==='composerTitle'){const project=composerProject();if(project){project.title=String(e.target.value||'').replace(/[<>]/g,'').trim().slice(0,40)||'Boceto';rememberComposer(project);}return}
+    if(e.target.id==='composerBars'){const project=composerProject();if(project){project.bars=e.target.value==='2'?2:4;rememberComposer(project);navigate('composer');}return}
+    if(e.target.id==='composerQuantize'){const project=composerProject();if(project){project.quantize=e.target.value==='q'?'q':e.target.value==='e'?'e':'off';rememberComposer(project);}return}
     if(e.target.id==='noteNames'){state.noteNames=e.target.value==='letter'?'letter':'solfege';state.noteNamesChosen=true;save();if(route==='play')navigate('play');else navigate('profile');return}
     if(e.target.id==='micDebug'){state.micDebug=!!e.target.checked;save();return}
     if(e.target.id==='metroClick'){state.metroClick=!!e.target.checked;save();return}
@@ -3239,6 +3381,12 @@
       if(noteFromComputerKey(e)){e.preventDefault();rhythmHit(performance.now());return;}
       const focused=document.activeElement?.id;
       if(e.code==='Space'&&focused!=='rhythmTap'&&focused!=='rhythmStart'){e.preventDefault();rhythmHit(performance.now());}
+      return;
+    }
+    if(route==='composer'){
+      if(e.repeat||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) return;
+      const played=noteFromComputerKey(e);
+      if(played){e.preventDefault();composerNote(played, false);}
       return;
     }
     if((route!=='play'&&route!=='musicianship')||e.repeat||['INPUT','TEXTAREA'].includes(document.activeElement?.tagName))return;

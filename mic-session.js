@@ -1,7 +1,7 @@
 /* Decide when the microphone should listen, pause, or be asked for again. No audio hardware. */
 (() => {
   'use strict';
-  const LISTENING_ROUTES = {play:true, calibrate:true, diagnose:true, musicianship:true, rhythm:true};
+  const LISTENING_ROUTES = {play:true, calibrate:true, diagnose:true, musicianship:true, rhythm:true, composer:true};
   const SILENCE_MS = 2000;
 
   function createSession(){

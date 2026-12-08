@@ -258,7 +258,8 @@
       sessionDay: dateOk(source.sessionDay) ? source.sessionDay : '',
       sessionSteps: ['warm','skill','song','review','gym'].filter(id=>Array.isArray(source.sessionSteps)&&source.sessionSteps.includes(id)),
       sightLevel: Math.min(8, Math.max(1, Math.round(Number(source.sightLevel)||1))),
-      rhythmLevel: Math.min(8, Math.max(1, Math.round(Number(source.rhythmLevel)||1)))
+      rhythmLevel: Math.min(8, Math.max(1, Math.round(Number(source.rhythmLevel)||1))),
+      projects: sanitizeProjects(source.projects)
     };
   }
   function sanitizeGym(value){
@@ -1426,6 +1427,100 @@
     return false;
   }
 
+  function quantizeBeat(beat, grid, loopBeats){
+    const loop=Math.max(1, Number(loopBeats)||16);
+    const wrapped=((Number(beat)||0)%loop+loop)%loop;
+    const step=grid==='q'?1:grid==='e'?0.5:0.25;
+    const snapped=Math.round(wrapped/step)*step;
+    return Math.round((snapped%loop)*4)/4;
+  }
+  function midiFromName(name){
+    const text=String(name||'');
+    const high=text.endsWith('5');
+    const low=text.endsWith('3');
+    const base=high||low?text.slice(0,-1):text;
+    const index=SOLFEGE.indexOf(base);
+    if(index<0) return null;
+    const octave=low?3:high?5:4;
+    return (octave+1)*12+WHITE[index];
+  }
+  function sanitizeProjects(list){
+    if(!Array.isArray(list)) return [];
+    const out=[];
+    list.forEach(project=>{
+      if(!project||typeof project!=='object') return;
+      const id=String(project.id||'').replace(/[^a-z0-9]/g,'').slice(0,12);
+      if(!id) return;
+      const title=String(project.title||'Boceto').replace(/[<>]/g,'').trim().slice(0,40)||'Boceto';
+      const bpm=Math.min(160, Math.max(40, Math.round(Number(project.bpm)||80)));
+      const bars=project.bars===2?2:4;
+      const quantize=project.quantize==='q'?'q':project.quantize==='e'?'e':'off';
+      const loop=bars*4;
+      const layers=[];
+      (Array.isArray(project.layers)?project.layers:[]).slice(0,4).forEach(layer=>{
+        const notes=[];
+        (Array.isArray(layer&&layer.notes)?layer.notes:[]).slice(0,64).forEach(note=>{
+          const name=String(note&&note.name||'');
+          if(!FREQ[name]||midiFromName(name)==null) return;
+          let beat=quantizeBeat(note.beat, quantize, loop);
+          if(beat<0||beat>=loop) beat=0;
+          let beats=Math.min(4, Math.max(0.5, Math.round((Number(note.beats)||1)*2)/2));
+          if(beat+beats>loop) beats=Math.max(0.5, loop-beat);
+          notes.push({name, beat, beats});
+        });
+        if(notes.length) layers.push({notes});
+      });
+      out.push({id, title, bpm, bars, quantize, layers});
+    });
+    return out.slice(0,8);
+  }
+  function writeVLQ(value){
+    let n=Math.max(0, value|0);
+    const bytes=[n&0x7f];
+    n>>=7;
+    while(n>0){
+      bytes.push((n&0x7f)|0x80);
+      n>>=7;
+    }
+    return bytes.reverse();
+  }
+  function encodeMidi(project){
+    const clean=sanitizeProjects([project])[0];
+    if(!clean) return new Uint8Array();
+    const division=480;
+    const tempo=Math.round(60000000/clean.bpm);
+    const title=clean.title.split('').map(ch=>ch.charCodeAt(0)).filter(code=>code>=32&&code<=255).slice(0,40);
+    const label=title.length?title:[...'Sonata'].map(ch=>ch.charCodeAt(0));
+    const timed=[
+      {tick:0, data:[0xff,0x51,0x03,(tempo>>16)&0xff,(tempo>>8)&0xff,tempo&0xff]},
+      {tick:0, data:[0xff,0x58,0x04,4,2,24,8]},
+      {tick:0, data:[0xff,0x03,label.length].concat(label)}
+    ];
+    clean.layers.forEach(layer=>{
+      layer.notes.forEach(note=>{
+        const num=midiFromName(note.name);
+        if(num==null) return;
+        const start=Math.round(note.beat*division);
+        const end=Math.max(start+division/4, Math.round((note.beat+note.beats)*division));
+        timed.push({tick:start, data:[0x90, num, 80]});
+        timed.push({tick:end, data:[0x80, num, 0]});
+      });
+    });
+    const endTick=clean.bars*4*division;
+    timed.push({tick:endTick, data:[0xff,0x2f,0x00]});
+    timed.sort((a,b)=>a.tick-b.tick||a.data[0]-b.data[0]);
+    const track=[];
+    let last=0;
+    timed.forEach(item=>{
+      writeVLQ(item.tick-last).forEach(byte=>track.push(byte));
+      last=item.tick;
+      item.data.forEach(byte=>track.push(byte));
+    });
+    const header=[0x4d,0x54,0x68,0x64,0,0,0,6,0,0,0,1,(division>>8)&0xff,division&0xff];
+    const length=track.length;
+    const chunk=[0x4d,0x54,0x72,0x6b,(length>>24)&0xff,(length>>16)&0xff,(length>>8)&0xff,length&0xff].concat(track);
+    return Uint8Array.from(header.concat(chunk));
+  }
   const api = {
     NOTES:FREQ, LETTER, TREBLE_Y, BASS_Y, BEATS, LINES, LESSONS, SONGS, TECHNIQUE, COURSES, CHEST_RANGES,
     solfege, isBass, beats, effectiveBpm, bumpTempo, focusedPitches, normalizeEvent, normalizeScore, stepPitches, leadPitch, stepHand,
@@ -1433,6 +1528,7 @@
     songGenre, songHand, filterSongs, parseMidi, parseMusicXml, practiceMinutes, backingEvents, leadSymbol, leadChartNotes, leadMelody, duetNotes, courseStepDone, latencyFromTaps, latencyTapIndex, weekReport, skillScores, midiEvent, midiNoteName,
     earHighLow, earInterval, earChord, echoPattern, sightPhrase, sightPlan, sightExercise, nextSightLevel,
     rhythmPlan, rhythmPattern, rhythmDelta, rhythmLateLimit, rhythmClose, nextRhythmLevel,
+    quantizeBeat, sanitizeProjects, encodeMidi, midiFromName,
     judgeTiming, prevDate, chestTier, rollChestReward, claimDecision, sanitizeProgress, attachProfiles, PROFILE_AVATARS, sanitizeTakes, takeOverlay,
     drawCurrent, glyph, validateCatalog, cosmeticSet
   };
