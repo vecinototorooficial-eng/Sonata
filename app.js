@@ -151,7 +151,7 @@
       return !!saved && JSON.stringify(saved.ownedSkins)!==JSON.stringify(state.ownedSkins);
     }catch{return false}
   }
-  let route='home',activity=null,rhythmRun=null,composerRun=null,composerOpen='',audioContext=null,micStream=null,micContext=null,micSource=null,micNode=null,micRaf=null,micTracker=null,ignoreMicUntil=0,micOpening=null,micPending=null,micOpeningEpoch=0,micEpoch=0;
+  let route='home',activity=null,rhythmRun=null,composerRun=null,improvRun=null,improvSummary='',composerOpen='',audioContext=null,micStream=null,micContext=null,micSource=null,micNode=null,micRaf=null,micTracker=null,ignoreMicUntil=0,micOpening=null,micPending=null,micOpeningEpoch=0,micEpoch=0;
   const Mic=window.SonataMic;
   const micSession=Mic.createSession();
   function applyMicChoice(){
@@ -532,6 +532,7 @@
       ${sightCard()}
       ${rhythmCard()}
       ${composerCard()}
+      ${improvCard()}
       ${section('Continuar aprendiendo','Ver curso','path')}
       <section class="hero"><div class="hero-art"><div class="sheet"><span>♫</span></div></div><div class="hero-copy"><div class="eyebrow">UNIDAD ${l.unit} · ${l.unit===1?'FUNDAMENTOS':'NIVEL INTERMEDIO'}</div><h2>${clean(l.title)}</h2><p><span>${clean(l.subtitle)}</span>. <span>Practica nota a nota y consigue estrellas.</span></p><button class="btn" data-lesson="${l.id}">${isLocked(l)?'VER SONATA COMPLETO':finish===LESSONS.length?'REPETIR LECCIÓN':'CONTINUAR →'}</button></div></section>
       <section class="stats"><div class="stat"><div class="s-icon">✦</div><div><b>${state.xp} XP</b><small>Experiencia</small></div></div><div class="stat"><div class="s-icon">🔥</div><div><b>${state.streak} ${state.streak===1?'día':'días'}</b><small>Racha de práctica</small></div></div><div class="stat"><div class="s-icon">🎵</div><div><b>${finish} de ${LESSONS.length}</b><small>Lecciones</small></div></div></section>
@@ -1387,6 +1388,160 @@
     const trebleHigh=keyboardRow(['Re5','Mi5','Fa5','Sol5'], 'right', []);
     return `<div class="composer-keyboard-guide"><span>Toque para grabar: cada tecla añade notas al boceto.</span></div>${bass}${trebleLow}${trebleHigh}`;
   }
+  function improvCard(){
+    const groove=Music.improvGroove(state.improvGroove);
+    return `<section class="plan-card"><div class="eyebrow">IMPROVISAR</div><h2>Improvisar</h2><p>Un blues o una pentatónica de dominio público, solo con teclas blancas. Las teclas verdes son seguras. La puntuación mira la escala y el pulso, sin cortar la música.</p><p><span>${groove.name}</span></p><button class="btn" data-nav="improv">ABRIR IMPROVISACIÓN</button></section>`;
+  }
+  function clearImprov(){
+    if(!improvRun) return;
+    (improvRun.timers||[]).forEach(id=>clearTimeout(id));
+    improvRun.timers=[];
+    improvRun.live=false;
+    improvRun.playingTake=false;
+  }
+  function improvKeyboard(){
+    const bass=keyboardRow(['Do3','Re3','Mi3','Fa3','Sol3','La3','Si3','Do'], 'left', []);
+    const middle=keyboardRow(['Do','Re','Mi','Fa','Sol','La','Si','Do5'], 'right', []);
+    const high=keyboardRow(['Re5','Mi5','Fa5','Sol5'], 'right', []);
+    return `<div id="improvKeys">${bass}${middle}${high}</div>`;
+  }
+  function paintImprovKeys(){
+    document.querySelectorAll('#improvKeys [data-note]').forEach(key=>{
+      key.classList.toggle('is-safe', Music.improvInScale(state.improvGroove, key.dataset.note));
+    });
+  }
+  function paintImprovScore(){
+    const node=document.getElementById('improvScore');
+    if(!node||!improvRun) return;
+    const score=Music.improvScore(improvRun.notes);
+    node.textContent=`En la escala: ${score.scale} de ${score.total}. A tiempo: ${score.beat} de ${score.total}.`;
+  }
+  function improvPage(){
+    clearImprov();
+    const groove=Music.improvGroove(state.improvGroove);
+    const options=Music.improvList().map(item=>`<option value="${item.id}" ${item.id===groove.id?'selected':''}>${item.name}</option>`).join('');
+    const takes=(state.improvTakes||[]).map(take=>`<li><span>${Music.improvGroove(take.groove).name}</span> · <span>${take.events.length} ${take.events.length===1?'nota':'notas'}</span> <button class="btn ghost" data-improv-play="${take.id}">ESCUCHAR</button></li>`).join('');
+    const summary=improvSummary?`<p id="improvResult">${improvSummary}</p>`:'<p id="improvResult"></p>';
+    improvSummary='';
+    return `${heading('Improvisar','Escucha el bajo y los acordes. Toca encima con el teclado, MIDI o el micrófono.')}
+      <section class="rhythm-card"><label class="cents-label" for="improvGroove">Estilo</label><select id="improvGroove">${options}</select>
+      <p>Las teclas verdes son las notas seguras. Puedes tocar las demás.</p>
+      <p>Latencia guardada: ${state.latencyMs||0} ms.</p>
+      ${improvKeyboard()}
+      <div class="rhythm-judge"><b id="improvBeat" aria-live="polite">1</b> <b id="improvWord">Preparado</b></div>
+      <p id="improvScore">En la escala: 0 de 0. A tiempo: 0 de 0.</p>
+      ${summary}
+      <div class="lesson-controls"><button class="btn" id="improvStart">EMPIEZA EL GROOVE</button><button class="btn secondary" id="improvStop">PARAR</button><button class="btn ghost" id="improvRecord" aria-pressed="false">GRABAR</button></div>
+      <ul class="missed-list">${takes||'<li>No hay tomas todavía.</li>'}</ul>
+      <button class="btn ghost" data-nav="home">Volver al inicio</button></section>`;
+  }
+  function scheduleImprov(){
+    if(!improvRun||!improvRun.live) return;
+    const groove=Music.improvGroove(improvRun.groove);
+    const beatMs=improvRun.beatMs;
+    const loopBeats=groove.bars*groove.meter;
+    const loopMs=loopBeats*beatMs;
+    const now=performance.now();
+    const elapsed=now-improvRun.origin;
+    const loopIndex=elapsed>=0?Math.floor(elapsed/loopMs):0;
+    const loopStart=improvRun.origin+loopIndex*loopMs;
+    for(let beat=0; beat<loopBeats; beat++){
+      const delay=loopStart+beat*beatMs-now;
+      if(delay<0) continue;
+      const events=Music.improvBeatEvents(groove.id, beat);
+      improvRun.timers.push(setTimeout(()=>{
+        if(!improvRun||!improvRun.live) return;
+        events.forEach(ev=>ev.notes.forEach(name=>playTone(name, 140)));
+        const mark=document.getElementById('improvBeat');
+        if(mark) mark.textContent=String((beat%groove.meter)+1);
+      }, delay));
+    }
+    improvRun.timers.push(setTimeout(()=>scheduleImprov(), Math.max(0, loopStart+loopMs-now)));
+  }
+  function startImprov(){
+    if(route!=='improv') return;
+    clearImprov();
+    const groove=Music.improvGroove(state.improvGroove);
+    const beatMs=60000/Music.effectiveBpm(state.bpm, state.tempoScale);
+    const now=performance.now();
+    improvRun={live:true, recording:false, playingTake:false, timers:[], notes:[], lastByName:{}, groove:groove.id, beatMs, origin:now+groove.meter*beatMs};
+    const word=document.getElementById('improvWord');
+    for(let i=0;i<groove.meter;i++){
+      improvRun.timers.push(setTimeout(()=>{
+        const countNote=Music.improvBeatEvents(groove.id, 0)[0].notes[0];
+        playTone(countNote, 100);
+        if(word) word.textContent=`Cuenta ${groove.meter-i}`;
+      }, i*beatMs));
+    }
+    scheduleImprov();
+    paintImprovKeys();
+    openMicForPractice();
+  }
+  function improvNote(name, fromMic, applyLatency){
+    if(!improvRun||!improvRun.live||route!=='improv') return;
+    if(!Music.midiFromName(name)) return;
+    const now=performance.now();
+    const lastByName=improvRun.lastByName||(improvRun.lastByName={});
+    if(now-(lastByName[name]||0)<90) return;
+    lastByName[name]=now;
+    if(!fromMic) playTone(name, 180);
+    const latency=applyLatency?Math.min(250, Math.max(0, state.latencyMs||0)):0;
+    const when=now-latency;
+    const loop=Music.improvGroove(improvRun.groove).bars*Music.improvGroove(improvRun.groove).meter;
+    let beat=(when-improvRun.origin)/improvRun.beatMs;
+    if(!Number.isFinite(beat)||beat<0) beat=0;
+    const wrapped=beat%loop;
+    const timing=Music.judgeTiming(wrapped-Math.round(wrapped));
+    const inScale=Music.improvInScale(improvRun.groove, name);
+    improvRun.notes.push({name, inScale, timing, t:Math.max(0, Math.round(when-improvRun.origin))});
+    if(improvRun.notes.length>180) improvRun.notes.shift();
+    paintImprovScore();
+    const word=document.getElementById('improvWord');
+    if(word) word.textContent=inScale?(timing==='on'?'En la escala y a tiempo.':timing==='early'?'En la escala, un poco pronto.':'En la escala, un poco tarde.'):'Esa nota está fuera de la escala.';
+  }
+  function finishImprov(){
+    if(!improvRun||!improvRun.live){clearImprov();return;}
+    const notes=improvRun.notes.slice();
+    const recording=improvRun.recording;
+    const groove=improvRun.groove;
+    const bpm=Math.round(Music.effectiveBpm(state.bpm, state.tempoScale));
+    clearImprov();
+    const score=Music.improvScore(notes);
+    if(recording&&notes.length){
+      state.improvTakes=(state.improvTakes||[]).concat([{id:'i'+Math.random().toString(36).slice(2,8), at:new Date().toISOString(), groove, bpm, events:notes.map(note=>({note:note.name, t:note.t, inScale:note.inScale, timing:note.timing}))}]).slice(-5);
+      toast('La toma se guardó en este dispositivo.');
+    }
+    if(notes.length>=4){
+      state.xp+=score.loose>=70?12:6;
+      const today=dailyKey();
+      if(!state.practiceDays.includes(today)) state.practiceDays.push(today);
+      updateStreak();
+      trackMissionProgress('improv');
+      if(state.dailyCoinDate!==today){state.coins+=40;state.dailyCoinDate=today;}
+      if(!state.sessionDays||typeof state.sessionDays!=='object') state.sessionDays={};
+      const day=state.sessionDays[today]&&typeof state.sessionDays[today]==='object'?state.sessionDays[today]:{sessions:0,accuracySum:0,accuracyCount:0};
+      day.sessions+=1;
+      day.accuracySum+=score.loose;
+      day.accuracyCount+=1;
+      state.sessionDays[today]=day;
+      state.sessionHistory=(state.sessionHistory||[]).concat([{date:today, accuracy:score.loose, rhythm:Math.round(score.beat/Math.max(1,score.total)*100), id:'improv'}]).slice(-30);
+      endPracticeClock();
+    }
+    improvSummary=notes.length?`Improvisación lista. En la escala: ${score.scale} de ${score.total}. A tiempo: ${score.beat} de ${score.total}.`:'';
+    save();
+    if(route==='improv') navigate('improv');
+  }
+  function playImprovTake(id){
+    const take=(state.improvTakes||[]).find(item=>item.id===id);
+    if(!take) return;
+    clearImprov();
+    improvRun={live:false, recording:false, playingTake:true, timers:[], notes:[], lastByName:{}, groove:take.groove, beatMs:60000/take.bpm, origin:performance.now()};
+    take.events.forEach(ev=>{
+      improvRun.timers.push(setTimeout(()=>{if(improvRun&&improvRun.playingTake) playTone(ev.note, 160);}, ev.t));
+    });
+    const word=document.getElementById('improvWord');
+    if(word) word.textContent='Escuchando la toma.';
+  }
   function keyboard(){
     const birthday=activity?.type==='song'&&getSong(activity.id)?.keyboard==='birthday';
     const pitches=activity.notes.flatMap(step=>Music.stepPitches(step));
@@ -1792,12 +1947,13 @@
     clearTakePlayback();
     clearRhythmTimers();
     stopComposerPlayback();
+    clearImprov();
     if(next!=='placement') stopPlacePulse();
     const micNav=Mic.noteNavigation(micSession, next);
     if(micNav==='stop') stopInputs();
     else if(micNav==='resume-context') resumeKnownContexts();
     route=next;
-    const pages={home,path,songs,rewards,shop,missions,profile,family:familyPage,premium:paywall,play:playPage,result:resultPage,calibrate:calibratePage,diagnose:diagnosePage,placement:placementPage,musicianship:musicianshipPage,gym:gymPage,courses:coursesPage,course:coursePage,practice:practicePage,rhythm:rhythmPage,composer:composerPage};
+    const pages={home,path,songs,rewards,shop,missions,profile,family:familyPage,premium:paywall,play:playPage,result:resultPage,calibrate:calibratePage,diagnose:diagnosePage,placement:placementPage,musicianship:musicianshipPage,gym:gymPage,courses:coursesPage,course:coursePage,practice:practicePage,rhythm:rhythmPage,composer:composerPage,improv:improvPage};
     listenStateSource='';listenNoteSource='';
     if(next==='play'&&activity) skipOtherHand();
     main.innerHTML=(pages[next]||home)();
@@ -1826,7 +1982,8 @@
       updateFingerGuide();updateScore();beginPracticeClock();startMetronome();scheduleRest();armPerform();startFalling();playDuetForCurrent();playBackingForStep();paintChordSymbol();
     }
     else endPracticeClock();
-    if(next==='rhythm'||next==='composer') openMicForPractice();
+    if(next==='rhythm'||next==='composer'||next==='improv') openMicForPractice();
+    if(next==='improv') paintImprovKeys();
     armChestClock();
   }
   function playTone(note, muteMs){
@@ -2772,6 +2929,7 @@
     if(route==='rhythm'){rhythmHit(performance.now(), true);return;}
     const name=Music.midiNoteName(data1);
     if(route==='composer'){if(name) composerNote(name, false, true);return;}
+    if(route==='improv'){if(name) improvNote(name, false, true);return;}
     if(name) handleNote(name,'midi');
   }
   function chooseMidiInput(id){
@@ -2994,7 +3152,7 @@
       Mic.tick(micSession, heardAt);
       if(heardAt<ignoreMicUntil||(micSession.ignoreUntil&&heardAt<micSession.ignoreUntil)){micTracker.reset();paintListen(window.SonataPitch.rms(buffer),null,null,null);return;}
       Mic.noteFrame(micSession, heardAt);
-      if(route!=='play'&&route!=='calibrate'&&route!=='diagnose'&&route!=='musicianship'&&route!=='rhythm'&&route!=='composer'){paintListen(window.SonataPitch.rms(buffer),null,null,null);return;}
+      if(route!=='play'&&route!=='calibrate'&&route!=='diagnose'&&route!=='musicianship'&&route!=='rhythm'&&route!=='composer'&&route!=='improv'){paintListen(window.SonataPitch.rms(buffer),null,null,null);return;}
       const frame=micTracker.push(buffer,micContext.sampleRate);
       paintListen(frame.level,frame.note,frame.frequency,frame.confidence);
       if(route==='diagnose') noteDiagnostic(frame);
@@ -3004,6 +3162,7 @@
       else if(route==='musicianship') musicianshipNote(frame.emit);
       else if(route==='rhythm') rhythmHit(heardAt, true);
       else if(route==='composer') composerNote(frame.emit, true, true);
+      else if(route==='improv') improvNote(frame.emit, true, true);
     };
     listen();
     paintListen(0,null);
@@ -3175,6 +3334,16 @@
     const nav=e.target.closest('[data-nav]');if(nav){if(nav.dataset.nav==='musicianship') earMode='hub'; navigate(nav.dataset.nav);return}
     if(e.target.closest('#startSight')){startSight();return}
     if(e.target.closest('#rhythmStart')){startRhythmRound();return}
+    if(e.target.closest('#improvStart')){startImprov();return}
+    if(e.target.closest('#improvStop')){finishImprov();return}
+    if(e.target.closest('#improvRecord')){
+      if(!improvRun||!improvRun.live){toast('Empieza el acompañamiento antes de grabar.');return}
+      improvRun.recording=!improvRun.recording;
+      const button=document.getElementById('improvRecord');
+      if(button){button.textContent=improvRun.recording?'DETENER GRABACIÓN':'GRABAR';button.setAttribute('aria-pressed',improvRun.recording?'true':'false');}
+      return;
+    }
+    const improvTake=e.target.closest('[data-improv-play]');if(improvTake){playImprovTake(improvTake.dataset.improvPlay);return}
     if(e.target.closest('#rhythmTap')){rhythmHit(performance.now());return}
     if(e.target.closest('#composerNew')){if((state.projects||[]).length>=8){toast('Ya tienes 8 bocetos.');return}const id='c'+Math.random().toString(36).slice(2,8);state.projects=(state.projects||[]).concat([{id, title:'Boceto', bpm:state.bpm||80, bars:4, quantize:'e', layers:[]}]);save();composerOpen=id;navigate('composer');return}
     const openComposer=e.target.closest('[data-composer-open]');if(openComposer){composerOpen=openComposer.dataset.composerOpen;navigate('composer');return}
@@ -3250,6 +3419,7 @@
     const note=e.target.closest('[data-note]:not(html)');if(note){
       if(route==='musicianship'){musicianshipNote(note.dataset.note);return}
       if(route==='composer'){composerNote(note.dataset.note, false, false);return}
+      if(route==='improv'){improvNote(note.dataset.note, false, false);return}
       handleNote(note.dataset.note);return
     }
     if(e.target.closest('#leaveLesson')){if(activity?.recording)saveTake();navigate(activity?.type==='song'||activity?.type==='mistakes'?'songs':activity?.type==='lesson'?'path':'home');return}
@@ -3424,6 +3594,15 @@
       });
       return;
     }
+    if(e.target.id==='improvGroove'){
+      state.improvGroove=Music.improvGroove(e.target.value).id;
+      save();
+      const wasLive=!!(improvRun&&improvRun.live);
+      clearImprov();
+      navigate('improv');
+      if(wasLive) startImprov();
+      return;
+    }
     if(e.target.id==='songGrade'){libraryGrade=e.target.value;navigate('songs');return}
     if(e.target.id==='songGenre'){libraryGenre=e.target.value;navigate('songs');return}
     if(e.target.id==='songHand'){libraryHand=e.target.value;navigate('songs');return}
@@ -3478,6 +3657,12 @@
       if(e.repeat||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) return;
       const note=noteFromComputerKey(e);
       if(note){e.preventDefault();composerNote(note, false);}
+      return;
+    }
+    if(route==='improv'){
+      if(e.repeat||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) return;
+      const note=noteFromComputerKey(e);
+      if(note){e.preventDefault();improvNote(note, false, false);}
       return;
     }
     if((route!=='play'&&route!=='musicianship')||e.repeat||['INPUT','TEXTAREA'].includes(document.activeElement?.tagName))return;
