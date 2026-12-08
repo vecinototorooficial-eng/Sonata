@@ -87,6 +87,12 @@
       if(!Number.isFinite(at)) continue;
       const next=Number.isFinite(Number(times[index+1]))?Number(times[index+1]):at+700;
       if(when<at-200 || when>=next-80) continue;
+      // If the tap is late relative to the previous pulse, don't assign it to a future pulse
+      // that's still too far away (prevents shifting the tap to the next pair).
+      if(index>0){
+        const prev=Number(times[index-1]);
+        if(Number.isFinite(prev)&&when>prev+500&&when<at&&at-when>80) continue;
+      }
       const abs=Math.abs(when-at);
       if(abs<bestAbs || (abs===bestAbs && at>bestAt)){
         best=index;

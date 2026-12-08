@@ -717,7 +717,7 @@
         <input id="centsTolerance" type="range" min="20" max="80" step="5" value="${state.centsTolerance||45}" aria-label="Tolerancia en cents">
         <label class="debug-label"><input id="micDebug" type="checkbox" ${state.micDebug?'checked':''}><span>Mostrar frecuencia y confianza</span></label>
       </section>
-      <button class="btn ghost" data-nav="profile">Volver al perfil</button>`;
+      <button class="btn ghost" data-nav="${activity?'play':'profile'}">${activity?'Volver a la lección':'Volver al perfil'}</button>`;
   }
   function profile(){return `${heading('Tu perfil','Tu progreso y los ajustes de Sonata.')}${profileSwitcher()}<div class="profile-card"><h2>👤 Tu cuenta (modo prueba)</h2><p>Escribe un correo para simular una cuenta. No se envía ningún mensaje ni se verifica la propiedad de la dirección: todavía no hay inicio de sesión real. El correo no desbloquea lecciones ni canciones.</p><form id="emailForm" class="field-row"><input type="email" id="emailInput" required autocomplete="email" placeholder="tu@email.com" value="${clean(state.email)}" aria-label="Correo de cuenta"><button class="btn" type="submit">GUARDAR</button></form><span class="badge">Plan principiante · Gratis</span></div>
       <div class="profile-card" id="statsCard"><h2>📊 Tus estadísticas</h2><p><strong>${completedCount()}</strong> <span>lecciones completas</span> · <strong>${state.xp}</strong> XP · <strong>${state.coins}</strong> ${coinIcon(14)} <span>monedas</span> · <strong>${Object.keys(state.songScores).length}</strong> <span>canciones terminadas</span></p>
@@ -1306,6 +1306,7 @@
     if(next!=='practice') cancelLatencyMeasure();
     clearTakePlayback();
     if(next!=='placement') stopPlacePulse();
+    if(route==='play'&&next==='practice'&&activity&&activity.type==='song'&&(activity.recording||(activity.recordEvents&&activity.recordEvents.length))){saveTake();}
     const micNav=Mic.noteNavigation(micSession, next);
     if(micNav==='stop') stopInputs();
     else if(micNav==='resume-context') resumeKnownContexts();
@@ -2118,6 +2119,8 @@
     if(node) node.textContent=sustainDown?'Pedal pulsado':'Pedal suelto';
     const status=document.getElementById('sourceStatus');
     if(status&&midiInput) status.textContent=`MIDI activo: ${midiInput.name||'piano conectado'} · ${sustainDown?'Pedal pulsado':'Pedal suelto'}`;
+    const label=document.getElementById('midiDeviceName');
+    if(label) label.textContent=midiInput?clean(midiInput.name||'Piano MIDI'):'Sin piano MIDI';
   }
   function onMidiMessage(event){
     const [status,data1,data2]=event.data||[];
@@ -2145,12 +2148,10 @@
       midiAccess=await navigator.requestMIDIAccess();
       midiAccess.onstatechange=()=>{
         chooseMidiInput(state.midiId);
-        if(route==='practice'&&!latencyTimer) navigate('practice');
       };
-      if(![...midiAccess.inputs.values()].length){toast('Conecta un piano MIDI y vuelve a probar.');if(route==='practice'&&!latencyTimer)navigate('practice');return;}
+      if(![...midiAccess.inputs.values()].length){toast('Conecta un piano MIDI y vuelve a probar.');return;}
       chooseMidiInput(state.midiId);
       toast('Piano MIDI conectado.');
-      if(route==='practice'&&!latencyTimer) navigate('practice');
     }catch(e){toast('No se pudo conectar el piano MIDI.')}
   }
   function cancelLatencyMeasure(){
