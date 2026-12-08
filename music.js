@@ -320,7 +320,7 @@
     if(!Array.isArray(list)) return [];
     const out=[];
     list.forEach(id=>{
-      if(typeof id==='string' && /^[a-z0-9]+$/.test(id) && !out.includes(id)) out.push(id);
+      if(typeof id==='string' && /^[a-z0-9]+(?:-[a-z0-9]+)?$/.test(id) && !out.includes(id)) out.push(id);
     });
     return out.slice(0, limit);
   }
@@ -617,7 +617,7 @@
     const out={};
     if(!views||typeof views!=='object') return out;
     for(const [id, mode] of Object.entries(views)){
-      if(!/^[a-z0-9]+$/.test(id)) continue;
+      if(!/^[a-z0-9]+(?:-[a-z0-9]+)?$/.test(id)) continue;
       if(mode==='fall'||mode==='staff') out[id]=mode;
     }
     return out;

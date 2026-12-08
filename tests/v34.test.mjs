@@ -30,4 +30,12 @@ assert.equal(migrated.xp, 9);
 assert.deepEqual(migrated.favourites, ['ode']);
 const advanced = music.filterSongs(music.SONGS, {grade: 'avanzado', query: 'palillos'});
 assert.ok(advanced.some(song => song.id === 'palillos-a'));
+const lists = music.sanitizeProgress({
+  favourites: ['palillos-m', 'ode', '../x', 'palillos-a'],
+  recentSongs: ['danubio-a'],
+  songViews: {'cancan-m': 'fall', 'bad id': 'staff', animador: 'staff'}
+});
+assert.deepEqual(lists.favourites, ['palillos-m', 'ode', 'palillos-a']);
+assert.deepEqual(lists.recentSongs, ['danubio-a']);
+assert.deepEqual(lists.songViews, {'cancan-m': 'fall', animador: 'staff'});
 console.log('v34 tests ok');
