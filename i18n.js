@@ -349,6 +349,7 @@
   "Permiso del micrófono: missing": "Microphone permission: missing",
   "Permiso del micrófono: busy": "Microphone permission: busy",
   "No se pudo reabrir el micrófono": "The microphone could not be opened again",
+  "El micrófono está listo. Pulsa otra vez para activarlo.": "The microphone is ready. Tap again to turn it on.",
   "Nivel del micrófono": "Microphone level",
   "Sin micrófono puedes usar la pantalla o las letras C D E F G A B.": "Without a microphone you can use the screen or the letters C D E F G A B.",
   "Prueba el micrófono": "Test the microphone",

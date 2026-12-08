@@ -94,9 +94,26 @@ const blocked = listening();
 Mic.noteBlocked(blocked, 'denied');
 assert.equal(Mic.statusLabel(blocked, 1000), 'blocked');
 assert.equal(Mic.copyKey('blocked'), 'Micrófono bloqueado');
-assert.equal(Mic.onGesture(blocked, 'keydown'), 'reacquire');
-blocked.helpShown = false;
-assert.equal(Mic.onGesture(blocked, 'pointerdown'), 'show-blocked');
+assert.equal(Mic.onGesture(blocked, 'keydown'), 'none');
+assert.equal(Mic.onGesture(blocked, 'pointerdown'), 'none');
+
+const away = listening();
+Mic.noteTrackEnded(away);
+away.route = 'home';
+assert.equal(Mic.onGesture(away, 'pointerdown'), 'none');
+assert.equal(Mic.onGesture(away, 'keydown'), 'none');
+
+const other = listening();
+assert.equal(Mic.syncChoice(other, 'skipped'), 'stop');
+assert.equal(other.wanted, false);
+assert.equal(other.phase, 'off');
+const kept = listening();
+assert.equal(Mic.syncChoice(kept, 'granted'), 'keep');
+assert.equal(kept.wanted, true);
+const denied = listening();
+assert.equal(Mic.syncChoice(denied, 'denied'), 'stop');
+assert.equal(denied.wanted, false);
+assert.equal(Mic.onGesture(denied), 'none');
 
 const fresh = Mic.createSession();
 assert.equal(Mic.onGesture(fresh, 'keydown'), 'none');

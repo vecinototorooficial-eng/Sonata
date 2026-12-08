@@ -162,10 +162,32 @@
     return 'resume-context';
   }
 
-  function onGesture(session){
-    if(session.phase==='blocked' || session.permission==='denied' || session.permission==='insecure' || session.permission==='unsupported'){
-      return session.helpShown?'reacquire':'show-blocked';
+  function syncChoice(session, choice){
+    const next=choice==='granted'||choice==='denied'||choice==='skipped'?choice:'unknown';
+    session.helpShown=false;
+    session.resumePending=false;
+    session.reacquirePending=false;
+    session.permission=next;
+    session.wanted=next==='granted';
+    if(next==='denied'){
+      session.phase='blocked';
+      session.blockedKind='denied';
+      session.wanted=false;
+      return 'stop';
     }
+    if(next==='granted'){
+      const live=session.trackLive && !session.trackMuted && session.contextState==='running';
+      session.phase=live?'listening':'paused';
+      if(!live) session.reacquirePending=true;
+      return live?'keep':'wait-gesture';
+    }
+    session.phase='off';
+    return 'stop';
+  }
+
+  function onGesture(session){
+    if(!listeningRoute(session.route)) return 'none';
+    if(session.phase==='blocked' || session.permission==='denied' || session.permission==='insecure' || session.permission==='unsupported') return 'none';
     if(!session.wanted) return 'none';
     if(!session.pitchReady) return 'load-pitch';
     if(!session.trackLive || session.trackMuted || session.reacquirePending) return 'reacquire';
@@ -235,7 +257,7 @@
   const api={
     createSession, LISTENING_ROUTES, SILENCE_MS, listeningRoute, statusLabel, copyKey, log,
     noteContext, noteVisibility, notePageShow, noteFocus, noteTrackEnded, noteTrackMuted, noteDeviceChange,
-    noteFrame, muteFor, tick, watchdog, onGesture, noteNavigation, noteStopped, noteGranted, noteBlocked
+    noteFrame, muteFor, tick, watchdog, onGesture, noteNavigation, noteStopped, noteGranted, noteBlocked, syncChoice
   };
   if(typeof window!=='undefined') window.SonataMic=api;
   if(typeof module!=='undefined') module.exports=api;
