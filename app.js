@@ -2176,7 +2176,11 @@
     if(typeof accuracy==='number'&&Number.isFinite(accuracy)){day.accuracySum+=accuracy;day.accuracyCount+=1;}
     state.sessionDays[today]=day;
     state.sessionHistory.push({date:today,accuracy,rhythm:rhythm==null?null:rhythm,id:activity.id});
-    state.sessionHistory=state.sessionHistory.slice(-30);
+    const weekStart=Music.addDays(today, -6);
+    const keepFromWeek=state.sessionHistory.filter(row=>row && row.date && row.date>=weekStart);
+    const remaining=state.sessionHistory.filter(row=>row && row.date && row.date<weekStart);
+    if(keepFromWeek.length>=30) state.sessionHistory=keepFromWeek;
+    else state.sessionHistory=remaining.slice(-(30-keepFromWeek.length)).concat(keepFromWeek);
     endPracticeClock();
     if(activity.recording||(activity.recordEvents&&activity.recordEvents.length)) saveTake();
     save();stopInputs();navigate('result');
