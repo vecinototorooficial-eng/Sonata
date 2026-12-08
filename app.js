@@ -1596,7 +1596,7 @@
     clearHands();
     const pattern=Music.handsPattern(state.handsLevel||1);
     handsRun={pattern, events:pattern.events.map(ev=>({...ev})), live:false, origin:0, beatMs:60000/Music.effectiveBpm(state.bpm, state.tempoScale), timers:[], raf:0, done:false, wrong:{right:0,left:0}};
-    const lane=hand=>handsRun.events.map((ev,index)=>ev.hand===hand?`<div class="rhythm-cell is-tap" data-hands-cell="${index}" style="flex:${ev.beats}"></div>`:'').join('');
+    const lane=hand=>handsRun.events.map((ev,index)=>ev.hand===hand?`<div class="rhythm-cell is-tap" data-hands-cell="${index}" style="flex:${ev.beats}"><span>${noteName(ev.name)}</span></div>`:'').join('');
     return `${heading('Dos manos','Cada mano sigue su ritmo. La precisión se cuenta por separado.')}
       <section class="rhythm-card"><p><span>Nivel</span> <span>${pattern.level} de 8</span> · <span>${pattern.label}</span></p><p>Latencia guardada: ${state.latencyMs||0} ms.</p>
       <p><span>Mano derecha</span></p><div class="rhythm-track" id="handsRight">${lane('right')}</div>
@@ -1615,6 +1615,11 @@
       const ev=handsRun.events[Number(cell.dataset.handsCell)];
       if(!ev||!ev.mark) return;
       cell.classList.add('is-'+ev.mark);
+    });
+    document.querySelectorAll('.practice-keyboard [data-note]').forEach(key=>{
+      const which=key.closest('[data-hand]')&&key.closest('[data-hand]').dataset.hand;
+      const next=handsRun.events.find(ev=>ev.hand===which&&!ev.mark);
+      key.classList.toggle('is-safe', !!(next&&next.name===key.dataset.note));
     });
     const line=hand=>{
       const notes=handsRun.events.filter(ev=>ev.hand===hand);
@@ -2167,6 +2172,7 @@
     else endPracticeClock();
     if(next==='rhythm'||next==='composer'||next==='improv'||next==='hands') openMicForPractice();
     if(next==='improv') paintImprovKeys();
+    if(next==='hands') paintHands();
     armChestClock();
   }
   function playBackingTone(name){
