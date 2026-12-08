@@ -233,6 +233,8 @@
       dailyChestStreak: Math.max(0, Math.floor(Number(source.dailyChestStreak)||0)),
       dailyChestGate: source.dailyChestGate!==false,
       backing: source.backing===true,
+      backingStyle: source.backingStyle==='broken'?'broken':source.backingStyle==='waltz'?'waltz':'block',
+      leadRole: source.leadRole==='chords'?'chords':'melody',
       duet: source.duet===true,
       skinBonusDays: Math.max(0, Math.floor(Number(source.skinBonusDays)||0)),
       learnGoal: ['pop','classical','reading','fun'].includes(source.learnGoal) ? source.learnGoal : '',
@@ -1086,8 +1088,55 @@
 
   const BACKING_ROOTS=['Do3','Fa3','Sol3','Do3'];
   const BACKING_CHORDS=[['Do','Mi','Sol'],['Fa','La','Do5'],['Sol','Si','Re5'],['Do','Mi','Sol']];
-  function backingEvents(song, beat){
-    const meter=Math.min(6, Math.max(2, Math.round(Number(song&&song.meter)||4)));
+  const LEAD_TRIADS={
+    Do:{root:'Do3', tones:['Do','Mi','Sol']},
+    Fa:{root:'Fa3', tones:['Fa','La','Do5']},
+    Sol:{root:'Sol3', tones:['Sol','Si','Re5']},
+    Lam:{root:'La3', tones:['La','Do5','Mi5']}
+  };
+  const LEAD={
+    twinkle:['Do','Do','Fa','Do','Do','Do','Do','Do','Do','Do','Fa','Do'],
+    ode:['Do','Sol','Do','Do','Do','Sol','Do','Do'],
+    frere:['Do','Do','Do','Do','Do','Do','Do','Do'],
+    london:['Do','Do','Sol','Do','Do','Do','Sol','Do']
+  };
+  function leadMeter(song){return Math.min(6, Math.max(2, Math.round(Number(song&&song.meter)||4)));}
+  function leadSymbol(song, beat){
+    const chart=song&&LEAD[song.id];
+    if(!chart||!chart.length) return '';
+    const meter=leadMeter(song);
+    const bar=Math.max(0, Math.floor(Number(beat)/meter));
+    return chart[Math.min(chart.length-1, bar)]||'';
+  }
+  function leadChartNotes(song){
+    const chart=song&&LEAD[song.id];
+    if(!chart) return null;
+    const meter=leadMeter(song);
+    const dur=meter>=4?'w':meter===3?'t':'h';
+    return chart.map(symbol=>{
+      const triad=LEAD_TRIADS[symbol]||LEAD_TRIADS.Do;
+      return {right:triad.tones.slice(), left:[triad.root], dur, chord:symbol};
+    });
+  }
+  function leadMelody(song, bar){
+    const chart=song&&LEAD[song.id];
+    if(!chart) return [];
+    const meter=leadMeter(song);
+    const start=Math.max(0, bar|0)*meter;
+    const end=start+meter;
+    let beat=0;
+    const out=[];
+    normalizeScore(song.notes).forEach(step=>{
+      const at=beat;
+      beat+=beats(step.dur);
+      if(at<start||at>=end||step.rest) return;
+      const name=leadPitch(step);
+      if(name) out.push({name, offset:at-start});
+    });
+    return out;
+  }
+  function legacyBacking(song, beat){
+    const meter=leadMeter(song);
     const whole=Number.isFinite(Number(beat))?Number(beat):0;
     const beatInt=Math.floor(whole);
     const isWholeBeat=Math.abs(whole-beatInt)<1e-9;
@@ -1103,6 +1152,38 @@
         if(pos===Math.floor(meter/2)) events.push({kind:'snare'});
         if(pos!==0) events.push({kind:'hat'});
       }
+    }
+    return events;
+  }
+  function backingEvents(song, beat, style){
+    const charted=!!(song&&LEAD[song.id]);
+    const named=style==='block'||style==='broken'||style==='waltz';
+    if(!charted||!named) return legacyBacking(song, beat);
+    const meter=leadMeter(song);
+    const whole=Number.isFinite(Number(beat))?Number(beat):0;
+    const beatInt=Math.floor(whole);
+    if(Math.abs(whole-beatInt)>1e-9) return [];
+    const pos=((beatInt % meter)+meter)%meter;
+    const symbol=leadSymbol(song, beat)||['Do','Fa','Sol','Do'][Math.abs(Math.floor(beatInt/meter))%4];
+    const triad=LEAD_TRIADS[symbol]||LEAD_TRIADS.Do;
+    const events=[];
+    if(style==='broken'){
+      const tone=pos===0?triad.root:triad.tones[(pos-1)%triad.tones.length];
+      events.push({kind:pos===0?'bass':'chord', notes:[tone]});
+      return events;
+    }
+    if(style==='waltz'){
+      if(pos%3===0) events.push({kind:'bass', notes:[triad.root]});
+      else events.push({kind:'chord', notes:triad.tones.slice()});
+      return events;
+    }
+    if(pos===0) events.push({kind:'bass', notes:[triad.root]});
+    if(pos===0||pos===Math.floor(meter/2)) events.push({kind:'chord', notes:triad.tones.slice()});
+    const classical=songGenre(song)==='clásica'||songGenre(song)==='original';
+    if(!classical){
+      if(pos===0) events.push({kind:'kick'});
+      if(pos===Math.floor(meter/2)) events.push({kind:'snare'});
+      if(pos!==0) events.push({kind:'hat'});
     }
     return events;
   }
@@ -1269,7 +1350,7 @@
     NOTES:FREQ, LETTER, TREBLE_Y, BASS_Y, BEATS, LINES, LESSONS, SONGS, TECHNIQUE, COURSES, CHEST_RANGES,
     solfege, isBass, beats, effectiveBpm, bumpTempo, focusedPitches, normalizeEvent, normalizeScore, stepPitches, leadPitch, stepHand,
     planSlices, suggestLevel, reviewDue, scheduleReview, addDays, GOAL_SONGS, upcomingWindow,
-    songGenre, songHand, filterSongs, parseMidi, parseMusicXml, practiceMinutes, backingEvents, duetNotes, courseStepDone, latencyFromTaps, latencyTapIndex, weekReport, skillScores, midiEvent, midiNoteName,
+    songGenre, songHand, filterSongs, parseMidi, parseMusicXml, practiceMinutes, backingEvents, leadSymbol, leadChartNotes, leadMelody, duetNotes, courseStepDone, latencyFromTaps, latencyTapIndex, weekReport, skillScores, midiEvent, midiNoteName,
     earHighLow, earInterval, earChord, echoPattern, sightPhrase, sightPlan, sightExercise, nextSightLevel,
     judgeTiming, prevDate, chestTier, rollChestReward, claimDecision, sanitizeProgress, attachProfiles, PROFILE_AVATARS, sanitizeTakes, takeOverlay,
     drawCurrent, glyph, validateCatalog
