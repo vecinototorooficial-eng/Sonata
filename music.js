@@ -475,7 +475,7 @@
     {id:'blues-do', name:'Blues en Do', kind:'blues', bars:12, meter:4, scale:['La','Do','Re','Mi','Sol'], barsChords:['Do','Do','Do','Do','Fa','Fa','Do','Do','Sol','Fa','Do','Sol']},
     {id:'blues-la', name:'Blues en La', kind:'blues', bars:12, meter:4, scale:['La','Do','Re','Mi','Sol'], barsChords:['La','La','La','La','Re','Re','La','La','Mi','Re','La','Mi']},
     {id:'penta-do', name:'Pentatónica de Do', kind:'pentatonic', bars:4, meter:4, scale:['Do','Re','Mi','Sol','La'], barsChords:['Do','Do','Do','Do']},
-    {id:'penta-sol', name:'Pentatónica de Sol', kind:'pentatonic', bars:4, meter:4, scale:['Sol','La','Si','Re','Do'], barsChords:['Sol','Sol','Sol','Sol']},
+    {id:'penta-sol', name:'Pentatónica de Sol', kind:'pentatonic', bars:4, meter:4, scale:['Sol','La','Si','Re','Mi'], barsChords:['Sol','Sol','Sol','Sol']},
     {id:'penta-fa', name:'Pentatónica de Fa', kind:'pentatonic', bars:4, meter:4, scale:['Fa','Sol','La','Do','Re'], barsChords:['Fa','Fa','Fa','Fa']},
     {id:'penta-re', name:'Pentatónica de Re', kind:'pentatonic', bars:4, meter:4, scale:['Re','Fa','Sol','La','Do'], barsChords:['Re','Re','Re','Re']},
     {id:'penta-mi', name:'Pentatónica de Mi', kind:'pentatonic', bars:4, meter:4, scale:['Mi','Sol','La','Si','Re'], barsChords:['Mi','Mi','Mi','Mi']}
