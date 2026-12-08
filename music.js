@@ -1430,12 +1430,7 @@
   function quantizeBeat(beat, grid, loopBeats){
     const loop=Math.max(1, Number(loopBeats)||16);
     const wrapped=((Number(beat)||0)%loop+loop)%loop;
-    if(grid!=='q'&&grid!=='e'){
-      let value=Math.round(wrapped*100)/100;
-      if(value>=loop) value=Math.round((loop-0.01)*100)/100;
-      return value;
-    }
-    const step=grid==='q'?1:0.5;
+    const step=grid==='q'?1:grid==='e'?0.5:0.25;
     const snapped=Math.round(wrapped/step)*step;
     return Math.round((snapped%loop)*4)/4;
   }
@@ -1467,19 +1462,17 @@
         (Array.isArray(layer&&layer.notes)?layer.notes:[]).slice(0,64).forEach(note=>{
           const name=String(note&&note.name||'');
           if(!FREQ[name]||midiFromName(name)==null) return;
-          let beat=((Number(note.beat)||0)%loop+loop)%loop;
-          beat=Math.round(beat*100)/100;
-          if(beat>=loop) beat=0;
-          let beats=Math.min(4, Math.max(0.05, Number(note.beats)||1));
-          if(beat+beats>loop) beats=Math.round((loop-beat)*100)/100;
-          if(beats<=0) return;
+          let beat=quantizeBeat(note.beat, quantize, loop);
+          if(beat<0||beat>=loop) beat=0;
+          let beats=Math.min(4, Math.max(0.5, Math.round((Number(note.beats)||1)*2)/2));
+          if(beat+beats>loop) beats=Math.max(0.5, loop-beat);
           notes.push({name, beat, beats});
         });
         if(notes.length) layers.push({notes});
       });
       out.push({id, title, bpm, bars, quantize, layers});
     });
-    return out.slice(-8);
+    return out.slice(0,8);
   }
   function writeVLQ(value){
     let n=Math.max(0, value|0);
@@ -1498,38 +1491,50 @@
     const tempo=Math.round(60000000/clean.bpm);
     const title=clean.title.split('').map(ch=>ch.charCodeAt(0)).filter(code=>code>=32&&code<=255).slice(0,40);
     const label=title.length?title:[...'Sonata'].map(ch=>ch.charCodeAt(0));
+    const endTick=clean.bars*4*division;
     const timed=[
       {tick:0, data:[0xff,0x51,0x03,(tempo>>16)&0xff,(tempo>>8)&0xff,tempo&0xff]},
       {tick:0, data:[0xff,0x58,0x04,4,2,24,8]},
       {tick:0, data:[0xff,0x03,label.length].concat(label)}
     ];
-    const byPitch=new Map();
-    clean.layers.forEach(layer=>layer.notes.forEach(note=>{
-      const num=midiFromName(note.name);
-      if(num==null) return;
-      const list=byPitch.get(num)||[];
-      list.push([note.beat, note.beat+note.beats]);
-      byPitch.set(num, list);
-    }));
-    let lastNote=0;
-    byPitch.forEach((list, num)=>{
-      list.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
-      let start=list[0][0], end=list[0][1];
-      const merged=[];
-      for(let i=1;i<list.length;i++){
-        if(list[i][0]<end-0.001) end=Math.max(end, list[i][1]);
-        else {merged.push([start, end]); start=list[i][0]; end=list[i][1];}
-      }
-      merged.push([start, end]);
-      merged.forEach(pair=>{
-        const on=Math.round(pair[0]*division);
-        const off=Math.max(on+1, Math.round(pair[1]*division));
-        timed.push({tick:on, data:[0x90, num, 80]});
-        timed.push({tick:off, data:[0x80, num, 0]});
-        lastNote=Math.max(lastNote, off);
+    const notesByNum=new Map();
+    clean.layers.forEach(layer=>{
+      layer.notes.forEach(note=>{
+        const num=midiFromName(note.name);
+        if(num==null) return;
+        const start=Math.round(note.beat*division);
+        const minEnd=start+division/4;
+        const endCandidate=Math.round((note.beat+note.beats)*division);
+        const end=Math.min(endTick, Math.max(minEnd, endCandidate));
+        if(end<=start) return;
+        const arr=notesByNum.get(num)||[];
+        arr.push({start, end});
+        notesByNum.set(num, arr);
       });
     });
-    const endTick=Math.max(clean.bars*4*division, lastNote);
+
+    // MIDI note-offs (same pitch/channel) cut off any overlapping notes for that pitch.
+    // To keep repeated notes/unisons intact, extend each overlapping interval to the
+    // maximum end time of its connected overlap component.
+    Array.from(notesByNum.entries()).forEach(([num, arr])=>{
+      arr.sort((a,b)=>a.start-b.start||a.end-b.end);
+      for(let i=0; i<arr.length; i++){
+        let compEnd=arr[i].end;
+        let j=i;
+        while(j+1<arr.length && arr[j+1].start<compEnd){
+          j++;
+          compEnd=Math.max(compEnd, arr[j].end);
+        }
+        for(let k=i; k<=j; k++){
+          arr[k].effectiveEnd=compEnd;
+        }
+        i=j;
+      }
+      arr.forEach(note=>{
+        timed.push({tick:note.start, data:[0x90, num, 80]});
+        timed.push({tick:note.effectiveEnd, data:[0x80, num, 0]});
+      });
+    });
     timed.push({tick:endTick, data:[0xff,0x2f,0x00]});
     timed.sort((a,b)=>a.tick-b.tick||a.data[0]-b.data[0]);
     const track=[];
