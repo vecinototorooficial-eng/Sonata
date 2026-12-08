@@ -3501,11 +3501,20 @@
   function openShare(){
     if(!location.hash||location.hash==='#') return;
     const parsed=Music.decodeShare(location.hash);
-    history.replaceState(null,'', location.pathname+location.search);
     if(!parsed.ok){toast('Ese enlace no se puede abrir.');return;}
-    if(parsed.kind==='song'){startActivity('song', parsed.id);return;}
-    if(parsed.kind==='lesson'){startActivity('lesson', parsed.id);return;}
+    if(parsed.kind==='song'){
+      // Imported songs are stored only locally (in `state.userSongs`), so the link can decode on
+      // any device but may not resolve to an actual song.
+      if(!getSong(parsed.id)){toast('Ese enlace no se puede abrir.');return;}
+      history.replaceState(null,'', location.pathname+location.search);
+      startActivity('song', parsed.id);return;
+    }
+    if(parsed.kind==='lesson'){
+      history.replaceState(null,'', location.pathname+location.search);
+      startActivity('lesson', parsed.id);return;
+    }
     if((state.projects||[]).length>=8){toast('Ya tienes 8 bocetos.');return;}
+    history.replaceState(null,'', location.pathname+location.search);
     const id='c'+Math.random().toString(36).slice(2,8);
     state.projects=(state.projects||[]).concat([{...parsed.project, id}]);
     save();
