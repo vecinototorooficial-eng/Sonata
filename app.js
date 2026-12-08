@@ -1087,6 +1087,7 @@
       <div class="composer-keyboard-block">${composerKeyboard()}</div>
       <ul class="missed-list">${layers||'<li>Sin notas todavía.</li>'}</ul>
       <p id="composerStatus">${project.layers.length?`<span>${project.layers.length} ${project.layers.length===1?'capa':'capas'}</span>`:'Sin notas todavía.'}</p>
+      <b id="composerBeat" aria-live="polite">1</b>
       <div class="lesson-controls"><button class="btn" id="composerRecord">Grabar capa</button><button class="btn secondary" id="composerPlay">Reproducir</button><button class="btn ghost" id="composerExport">Exportar MIDI</button></div>
       <button class="btn ghost" id="composerDelete">Quitar boceto</button> <button class="btn ghost" id="composerList">Bocetos</button></section>`;
     if(preservedRecording||preservedPlaying) scheduleComposer(false);
@@ -1119,7 +1120,11 @@
       const desired=loopStart+beat*beatMs;
       const delay=desired-now;
       if(delay<0) continue;
-      composerRun.timers.push(setTimeout(()=>playClick(beat%4===0, true), delay));
+      composerRun.timers.push(setTimeout(()=>{
+        const mark=document.getElementById('composerBeat');
+        if(mark) mark.textContent=String((beat%4)+1);
+        if(!composerRun.recording) playClick(beat%4===0, true);
+      }, delay));
     }
     const nextLoopStart=loopStart+loopMs;
     const nextDelay=Math.max(0, nextLoopStart-now);
@@ -1179,10 +1184,11 @@
     const loop=project.bars*4;
     const latencyMs=applyLatency?Number(state.latencyMs)||0:0;
     const adjustedNow=applyLatency?now-latencyMs:now;
-    const beat=((adjustedNow-composerRun.origin)/beatMs)%loop;
+    const elapsed=(adjustedNow-composerRun.origin)/beatMs;
+    const beat=elapsed<0?0:((elapsed%loop)+loop)%loop;
     lastByName[name]=now;
     composerRun.draft.push({name, beat, beats:1});
-    playTone(name, 0);
+    if(!fromMic) playTone(name, 180);
     const status=document.getElementById('composerStatus');
     if(status) status.textContent=`${composerRun.draft.length} notas`;
   }
@@ -3156,7 +3162,7 @@
     if(e.target.closest('#startSight')){startSight();return}
     if(e.target.closest('#rhythmStart')){startRhythmRound();return}
     if(e.target.closest('#rhythmTap')){rhythmHit(performance.now());return}
-    if(e.target.closest('#composerNew')){const id='c'+Math.random().toString(36).slice(2,8);state.projects=(state.projects||[]).concat([{id, title:'Boceto', bpm:state.bpm||80, bars:4, quantize:'e', layers:[]}]);save();composerOpen=id;navigate('composer');return}
+    if(e.target.closest('#composerNew')){if((state.projects||[]).length>=8){toast('Ya tienes 8 bocetos.');return}const id='c'+Math.random().toString(36).slice(2,8);state.projects=(state.projects||[]).concat([{id, title:'Boceto', bpm:state.bpm||80, bars:4, quantize:'e', layers:[]}]);save();composerOpen=id;navigate('composer');return}
     const openComposer=e.target.closest('[data-composer-open]');if(openComposer){composerOpen=openComposer.dataset.composerOpen;navigate('composer');return}
     if(e.target.closest('#composerList')){composerOpen='';navigate('composer');return}
     if(e.target.closest('#composerRecord')){if(composerRun&&composerRun.recording) finishComposerRecord(); else startComposerRecord();return}
