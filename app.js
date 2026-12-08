@@ -1589,7 +1589,8 @@
     if(node) node.textContent=symbol;
   }
   function scheduleLeadNote(name, delay){
-    leadTimers.push(setTimeout(()=>playTone(name, 160), Math.max(0, delay)));
+    // Mute mic briefly so Sonata's own melody doesn't get detected as user input.
+    leadTimers.push(setTimeout(()=>playTone(name, 180), Math.max(0, delay)));
   }
   function playLeadMelody(){
     if(!playingChords()) return;
@@ -1607,6 +1608,7 @@
       const now=performance.now();
       bars.forEach((_, bar)=>{
         Music.leadMelody(song, bar).forEach(item=>{
+          // beatShift keeps the logical chart aligned while the wall-clock keeps running (loops/tempo).
           const when=activity.origin+((bar*meter)+item.offset+shift)*beatMs();
           if(when-now<-80) return;
           scheduleLeadNote(item.name, when-now);
@@ -1833,6 +1835,7 @@
         activity.leadBar=-1;
         activity.leadClock=0;
         clearLeadMelody();
+        activity.leadClock=0; // allow playLeadMelody() to rebuild timed timers for the loop
         activity.expectedBeat-=loopBeats;
         activity.beatShift=(activity.beatShift||0)+loopBeats;
       }
@@ -2079,6 +2082,9 @@
       paintBeat(state.waitMode?'Espera':state.rhythmOff?'Sin ritmo':'—', false);
       if(activity){activity.origin=null;activity.counting=false;activity.leadClock=0;}
       clearLeadMelody();
+      // In wait mode, start the lead melody only when the chord hit occurs (acceptStep),
+      // not immediately when the play screen opens.
+      if(state.rhythmOff&&activity&&!inTime()&&playingChords()) playLeadMelody();
       return;
     }
     activity.origin=null;
