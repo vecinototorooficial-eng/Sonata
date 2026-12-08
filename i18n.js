@@ -1090,7 +1090,17 @@
   "Lectura a primera vista": "Sight-reading",
   "Lee cada nota y tócala. Cuentan el micrófono, MIDI y el teclado. Si la precisión es alta, el siguiente ejercicio sube de nivel.": "Read each note and play it. The microphone, MIDI and the keyboard all count. A high accuracy score raises the next exercise.",
   "¡Lectura lista!": "Reading done!",
-  "Siguiente nivel": "Next level"
+  "Siguiente nivel": "Next level",
+  "Cifrado": "Lead sheet",
+  "Estilo": "Style",
+  "Bloque": "Block",
+  "Arpegio": "Broken",
+  "Vals": "Waltz",
+  "Parte": "Part",
+  "Yo toco la melodía": "I play the melody",
+  "Yo toco los acordes": "I play the chords",
+  "Estilo del acompañamiento": "Accompaniment style",
+  "Quién toca la melodía": "Who plays the melody"
 };
   const regexes = [
     [new RegExp("^¡Hola de nuevo! 👋$"),"Welcome back! 👋"],
