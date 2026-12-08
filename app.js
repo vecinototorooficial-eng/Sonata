@@ -2681,6 +2681,10 @@
       if(route==='play') startMetronome();
     }
     if(e.target.id==='latencyRange'){
+      if(latencyTimer) {
+        cancelLatencyMeasure();
+        const tap=document.getElementById('latencyTap');if(tap) tap.hidden=true;
+      }
       state.latencyMs=Math.min(250, Math.max(0, Math.round(Number(e.target.value)/10)*10));
       const read=document.getElementById('latencyRead');
       if(read) read.textContent=String(state.latencyMs);
@@ -2704,6 +2708,10 @@
     if(e.target.id==='loopAuto'||e.target.id==='loopAutoPlay'){state.loopAutoTempo=!!e.target.checked;save();return}
     if(e.target.id==='rhythmOff'||e.target.id==='rhythmOffPlay'){state.rhythmOff=!!e.target.checked;save();if(route==='play'){startMetronome();scheduleRest();}if(e.target.id==='rhythmOff'&&route==='profile')navigate('profile');return}
     if(e.target.id==='latencyRange'){
+      if(latencyTimer) {
+        cancelLatencyMeasure();
+        const tap=document.getElementById('latencyTap');if(tap) tap.hidden=true;
+      }
       state.latencyMs=Math.min(250, Math.max(0, Math.round(Number(e.target.value)/10)*10));
       const read=document.getElementById('latencyRead');
       if(read) read.textContent=String(state.latencyMs);
