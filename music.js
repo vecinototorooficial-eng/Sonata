@@ -1547,20 +1547,32 @@
     Array.from(notesByNum.entries()).forEach(([num, arr])=>{
       arr.sort((a,b)=>a.start-b.start||a.end-b.end);
       let compStart=arr[0].start, compEnd=arr[0].end;
-      const MERGE_EPS=1e-6;
+      // 0.05 beats is the shortest stored note. A smaller overlap is rounding, not a held note.
+      const TINY=24;
+      const emit=(start,end)=>{
+        if(end<=start) return;
+        timed.push({tick:start, data:[0x90, num, 80]});
+        timed.push({tick:end, data:[0x80, num, 0]});
+      };
       for(let i=1;i<arr.length;i++){
-        const {start, end}=arr[i];
-        // Merge only on real overlap; touching notes should remain separate.
-        if(start<compEnd-MERGE_EPS) compEnd=Math.max(compEnd, end);
-        else {
-          timed.push({tick:compStart, data:[0x90, num, 80]});
-          timed.push({tick:compEnd, data:[0x80, num, 0]});
-          compStart=start;
-          compEnd=end;
+        let {start, end}=arr[i];
+        // A tick or two of overlap is rounding, not one held note. Keep both attacks.
+        if(start<compEnd-TINY){
+          compEnd=Math.max(compEnd, end);
+          continue;
         }
+        if(start<compEnd){
+          if(start>compStart) compEnd=start;
+          else{
+            compEnd=compStart+1;
+            if(start<compEnd) start=compEnd;
+          }
+        }
+        emit(compStart, compEnd);
+        compStart=start;
+        compEnd=Math.max(end, start+1);
       }
-      timed.push({tick:compStart, data:[0x90, num, 80]});
-      timed.push({tick:compEnd, data:[0x80, num, 0]});
+      emit(compStart, compEnd);
     });
     timed.push({tick:endTick, data:[0xff,0x2f,0x00]});
     timed.sort((a,b)=>a.tick-b.tick||a.data[0]-b.data[0]);
@@ -1592,8 +1604,6 @@
   }
   function shareIdOk(id, kind){
     if(!/^[a-z0-9]+(?:-[a-z0-9]+)?$/.test(id)) return false;
-    // Imported user songs use ids like `u...` and are not part of the public catalog.
-    if(kind==='song'&&/^u[a-z0-9]+$/.test(id)) return true;
     const list=kind==='song'?SONGS:LESSONS;
     return list.some(item=>item.id===id);
   }
@@ -1601,6 +1611,13 @@
     if(kind==='song'||kind==='lesson'){
       const id=String(value||'');
       return shareIdOk(id, kind)?`v1.${kind}.${id}`:'';
+    }
+    if(kind==='import'){
+      const clean=sanitizeUserSongs([value])[0];
+      if(!clean) return '';
+      const packed=bytesToB64Url(JSON.stringify({title:clean.title, notes:clean.notes, meter:clean.meter, grade:clean.grade}));
+      const hash=`v1.import.${packed}`;
+      return hash.length>1800?'':hash;
     }
     if(kind!=='sketch') return '';
     const clean=sanitizeProjects([value])[0];
@@ -1618,6 +1635,21 @@
       const id=parts.slice(2).join('.');
       if(!shareIdOk(id, kind)) return {ok:false};
       return {ok:true, kind, id};
+    }
+    if(kind==='import'){
+      try{
+        const payload=parts.slice(2).join('.');
+        if(payload.length>1790) return {ok:false};
+        const json=b64UrlToText(payload);
+        if(json.length>12000) return {ok:false};
+        const raw=JSON.parse(json);
+        if(!raw||typeof raw!=='object'||Array.isArray(raw)) return {ok:false};
+        const clean=sanitizeUserSongs([{id:'u0', title:raw.title, notes:raw.notes, meter:raw.meter, grade:raw.grade}])[0];
+        if(!clean) return {ok:false};
+        return {ok:true, kind, song:{title:clean.title, notes:clean.notes, meter:clean.meter, grade:clean.grade, genre:'propia', emoji:'📄'}};
+      }catch(e){
+        return {ok:false};
+      }
     }
     if(kind!=='sketch') return {ok:false};
     try{

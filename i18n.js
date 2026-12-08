@@ -1130,6 +1130,8 @@
   "Sin notas todavía.": "No notes yet.",
   "El micrófono graba la primera capa. Las siguientes usan el teclado o MIDI para no grabar el altavoz.": "The microphone records the first layer. Later layers use the keyboard or MIDI so the speaker is not recorded.",
   "Boceto guardado.": "Sketch saved.",
+  "Ya tienes 40 canciones importadas.": "You already have 40 imported songs.",
+  "Canción compartida guardada.": "Shared song saved.",
   "Boceto": "Sketch",
   "Bocetos": "Sketches",
   "Ya tienes 4 capas.": "You already have 4 layers.",
