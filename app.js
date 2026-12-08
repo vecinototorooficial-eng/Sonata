@@ -109,8 +109,12 @@
       return merged;
     } catch {return blankProfiles(defaultState())}
   }
+  function settleWelcome(learner){
+    if(learner && !learner.welcomeDone && ((learner.xp||0)>0 || Object.keys(learner.completed||{}).length>0)) learner.welcomeDone=true;
+    return learner;
+  }
   let state=loadState();
-  if(!state.welcomeDone && ((state.xp||0)>0 || Object.keys(state.completed||{}).length>0)) state.welcomeDone=true;
+  settleWelcome(state);
   // If the user hasn't manually chosen note names, keep them in sync with the UI language.
   try{
     if(state.noteNamesChosen!==true){
@@ -675,7 +679,7 @@
     if(!state.library||!state.library[id]) return;
     if(!options||!options.skipSync) syncLibrary();
     const roster=state.roster, library=state.library;
-    const next=hydrateLearner(library[id]||{});
+    const next=settleWelcome(hydrateLearner(library[id]||{}));
     next.activeProfile=id;
     next.roster=roster;
     next.library=library;
@@ -2072,6 +2076,10 @@
     const stars=accuracy>=95?3:accuracy>=75?2:1;
     let awardedXP=0,newChest=false;
     const today=dailyKey();
+    const skillNow=nextPlanLesson();
+    const warmNow=skillNow?warmPlanLesson(skillNow):null;
+    const songNow=todaySong();
+    const drillNow=techniqueOfDay();
     if(activity.type==='welcome'){
       if(!state.welcomeDone){awardedXP=30;state.xp+=awardedXP;state.welcomeDone=true;}
     }else if(activity.type==='lesson'){
@@ -2090,9 +2098,11 @@
     }
     if(activity.type==='warmup') markSession('warm');
     else if(activity.type==='review') markSession('review');
-    else if(activity.type==='gym' && techniqueOfDay() && activity.id===techniqueOfDay().id) markSession('gym');
-    else if(activity.type==='lesson' && nextPlanLesson() && activity.id===nextPlanLesson().id) markSession('skill');
-    else if(activity.type==='song' && todaySong() && activity.id===todaySong().id) markSession('song');
+    else if(activity.type==='gym' && drillNow && activity.id===drillNow.id) markSession('gym');
+    else if(activity.type==='lesson'){
+      if(warmNow && activity.id===warmNow.id) markSession('warm');
+      if(skillNow && activity.id===skillNow.id) markSession('skill');
+    }else if(activity.type==='song' && songNow && activity.id===songNow.id) markSession('song');
     if(!state.practiceDays.includes(today))state.practiceDays.push(today);
     updateStreak();
     trackMissionProgress(activity.type);
