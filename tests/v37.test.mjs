@@ -50,6 +50,13 @@ assert.equal(heard(7, 'left'), 5);
 assert.equal(heard(7, 'right'), 5);
 assert.equal(heard(8, 'left'), 8);
 assert.equal(heard(8, 'right'), 8);
+for (const name of ['Mi', 'Fa']) {
+  const svg = music.drawCurrent({left:[name], right:[], dur:'q', rest:false});
+  const box = svg.match(/viewBox="([^"]+)"/)[1].split(/\s+/).map(Number);
+  const top = music.BASS_Y[name] - 12;
+  assert.ok(box[1] <= top, `${name} notehead above viewBox ${box[1]}`);
+  assert.ok(box[1] + box[3] >= music.BASS_Y.Do3 + 8);
+}
 
 assert.equal(music.nextSightLevel(1, 95), 2);
 assert.equal(music.nextSightLevel(3, 70), 3);

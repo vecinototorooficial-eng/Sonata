@@ -1078,9 +1078,7 @@
       return `<svg class="music-staff-svg grand" viewBox="0 0 360 250" role="img" aria-label="Pentagrama grande">${staffLines(28,340,0)}<text x="34" y="86" font-size="58" font-family="Georgia,serif" fill="#50758c">𝄞</text>${glyph(treble,190,0,'#1686d9')}${staffLines(28,340,120)}<text x="34" y="206" font-size="52" font-family="Georgia,serif" fill="#50758c">𝄢</text>${glyph(bass,190,120,'#1686d9')}<line x1="24" y1="34" x2="24" y2="210" stroke="#8eacbd" stroke-width="2"/></svg>`;
     }
     if(bassOnly){
-      // Bass notes can extend above the top of the small viewBox (e.g. left-hand "Fa" at y=-1).
-      // Provide a small negative minY so the notehead and ledger lines stay visible.
-      return `<svg class="music-staff-svg" viewBox="-12 0 360 130" role="img" aria-label="Partitura en clave de fa">${staffLines(24,336,0)}<text x="32" y="96" font-size="54" font-family="Georgia,serif" fill="#50758c">𝄢</text>${glyph(step,186,0,'#1686d9')}</svg>`;
+      return `<svg class="music-staff-svg" viewBox="0 -18 360 148" role="img" aria-label="Partitura en clave de fa">${staffLines(24,336,0)}<text x="32" y="96" font-size="54" font-family="Georgia,serif" fill="#50758c">𝄢</text>${glyph(step,186,0,'#1686d9')}</svg>`;
     }
     const event = step && step.rest ? step : (step || {right:['Do'], left:[], dur:'q', rest:false});
     return `<svg class="music-staff-svg" viewBox="0 0 360 130" role="img" aria-label="Partitura en clave de sol">${staffLines(24,336,0)}<text x="34" y="88" font-size="60" font-family="Georgia,serif" fill="#50758c">𝄞</text>${glyph(event,186,0,'#1686d9')}</svg>`;
