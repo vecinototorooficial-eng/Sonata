@@ -12,7 +12,7 @@
     Do5:'C', Re5:'D', Mi5:'E', Fa5:'F', Sol5:'G'
   };
   const TREBLE_Y = {Do:104, Re:97, Mi:90, Fa:83, Sol:76, La:69, Si:62, Do5:55, Re5:48, Mi5:41, Fa5:34, Sol5:27};
-  const BASS_Y = {Do3:69, Re3:62, Mi3:55, Fa3:48, Sol3:41, La3:34, Si3:27, Do:20};
+  const BASS_Y = {Do3:69, Re3:62, Mi3:55, Fa3:48, Sol3:41, La3:34, Si3:27, Do:20, Re:13, Mi:6, Fa:-1};
   const BEATS = {e:0.5, q:1, h:2, t:3, w:4};
   const LINES = [34, 48, 62, 76, 90];
 
