@@ -1430,6 +1430,7 @@
   function quantizeBeat(beat, grid, loopBeats){
     const loop=Math.max(1, Number(loopBeats)||16);
     const wrapped=((Number(beat)||0)%loop+loop)%loop;
+    if(grid==='off') return Math.floor(wrapped*100+1e-6)/100;
     const step=grid==='q'?1:grid==='e'?0.5:0.25;
     const snapped=Math.round(wrapped/step)*step;
     return Math.round((snapped%loop)*4)/4;
@@ -1462,17 +1463,17 @@
         (Array.isArray(layer&&layer.notes)?layer.notes:[]).slice(0,64).forEach(note=>{
           const name=String(note&&note.name||'');
           if(!FREQ[name]||midiFromName(name)==null) return;
-          let beat=quantizeBeat(note.beat, quantize, loop);
-          if(beat<0||beat>=loop) beat=0;
-          let beats=Math.min(4, Math.max(0.5, Math.round((Number(note.beats)||1)*2)/2));
-          if(beat+beats>loop) beats=Math.max(0.5, loop-beat);
+          let beat=((Number(note.beat)||0)%loop+loop)%loop;
+          beat=Math.round(beat*1000)/1000;
+          let beats=Math.min(4, Math.max(0.01, Math.round((Number(note.beats)||1)*2)/2));
+          if(beat+beats>loop) beats=Math.max(0.01, loop-beat);
           notes.push({name, beat, beats});
         });
         if(notes.length) layers.push({notes});
       });
       out.push({id, title, bpm, bars, quantize, layers});
     });
-    return out.slice(0,8);
+    return out.slice(-8);
   }
   function writeVLQ(value){
     let n=Math.max(0, value|0);
@@ -1525,15 +1526,12 @@
           j++;
           compEnd=Math.max(compEnd, arr[j].end);
         }
-        for(let k=i; k<=j; k++){
-          arr[k].effectiveEnd=compEnd;
-        }
+        // Emit a single sustained note per connected overlap component.
+        // This prevents later note-offs on the same MIDI pitch from cutting the earlier note.
+        timed.push({tick:arr[i].start, data:[0x90, num, 80]});
+        timed.push({tick:compEnd, data:[0x80, num, 0]});
         i=j;
       }
-      arr.forEach(note=>{
-        timed.push({tick:note.start, data:[0x90, num, 80]});
-        timed.push({tick:note.effectiveEnd, data:[0x80, num, 0]});
-      });
     });
     timed.push({tick:endTick, data:[0xff,0x2f,0x00]});
     timed.sort((a,b)=>a.tick-b.tick||a.data[0]-b.data[0]);
