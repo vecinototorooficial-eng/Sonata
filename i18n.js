@@ -1104,7 +1104,27 @@
   "Mi parte": "My part",
   "Parte del dúo": "Duet part",
   "Yo toco el primo": "I play primo",
-  "Yo toco el secondo": "I play secondo"
+  "Yo toco el secondo": "I play secondo",
+  "Notas del pentagrama": "Staff notes",
+  "Cambia cómo se ven las notas. Se compran con monedas de la práctica y de los cofres.": "Change how the notes look. Buy them with coins from practice and from chests.",
+  "Festejo al terminar": "Finishing celebration",
+  "Elige el festejo que aparece al terminar un ejercicio.": "Choose the celebration that appears when you finish an exercise.",
+  "Redonda": "Round",
+  "La cabeza de nota redonda de siempre.": "The usual round note head.",
+  "Tinta": "Ink",
+  "Cabezas de nota más pequeñas y oscuras.": "Smaller, darker note heads.",
+  "Nota dorada": "Gold note",
+  "Las notas del pentagrama se ven en dorado.": "The staff notes appear in gold.",
+  "Confeti": "Confetti",
+  "El festejo original al terminar.": "The original celebration at the end.",
+  "Estrellas": "Stars",
+  "Una lluvia de estrellas al terminar.": "A shower of stars at the end.",
+  "Fuegos": "Fireworks",
+  "Fuegos artificiales al terminar.": "Fireworks at the end.",
+  "Melodía": "Melody",
+  "Notas musicales al terminar.": "Musical notes at the end.",
+  "Se compra con monedas": "Bought with coins",
+  "Las monedas son ficticias, salen de la práctica y de los cofres, y no se compran con dinero real. Cada perfil guarda sus objetos en este dispositivo.": "The coins are pretend, they come from practice and from chests, and they are not bought with real money. Each profile keeps its items on this device."
 };
   const regexes = [
     [new RegExp("^¡Hola de nuevo! 👋$"),"Welcome back! 👋"],

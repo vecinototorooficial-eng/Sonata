@@ -1259,6 +1259,15 @@
     return {rows, matched:rows.filter(row=>row.match).length, expected:expected.length};
   }
 
+  function cosmeticSet(savedIds, equipped, catalog, freeId){
+    const allowed=new Set(catalog);
+    const owned=[];
+    const add=id=>{if(allowed.has(id)&&!owned.includes(id)) owned.push(id);};
+    add(freeId);
+    if(Array.isArray(savedIds)) savedIds.forEach(add);
+    const wear=allowed.has(equipped)&&owned.includes(equipped)?equipped:freeId;
+    return {owned, equipped:wear};
+  }
   function validateCatalog(){
     const errors = [];
     const ids = new Set();
@@ -1355,7 +1364,7 @@
     songGenre, songHand, filterSongs, parseMidi, parseMusicXml, practiceMinutes, backingEvents, leadSymbol, leadChartNotes, leadMelody, duetNotes, courseStepDone, latencyFromTaps, latencyTapIndex, weekReport, skillScores, midiEvent, midiNoteName,
     earHighLow, earInterval, earChord, echoPattern, sightPhrase, sightPlan, sightExercise, nextSightLevel,
     judgeTiming, prevDate, chestTier, rollChestReward, claimDecision, sanitizeProgress, attachProfiles, PROFILE_AVATARS, sanitizeTakes, takeOverlay,
-    drawCurrent, glyph, validateCatalog
+    drawCurrent, glyph, validateCatalog, cosmeticSet
   };
   if(typeof window!=='undefined') window.SonataMusic = api;
   if(typeof module!=='undefined') module.exports = api;
