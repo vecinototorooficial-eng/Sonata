@@ -321,7 +321,7 @@
   }
   function markSession(step){
     const today=dailyKey();
-    const known=['warm','skill','song','review','gym'];
+    const known=['warm','skill','song','review','gym','coach'];
     if(!known.includes(step)) return;
     if(state.sessionDay!==today){state.sessionDay=today;state.sessionSteps=[];}
     if(!state.sessionSteps.includes(step)) state.sessionSteps.push(step);
@@ -344,15 +344,18 @@
       ? `<button class="plan-step" data-lesson="${warm.id}"><b>Calentamiento</b><small><span>${slices.warm} min</span> · <span>${clean(warm.title)}</span></small></button>`
       : `<button class="plan-step" data-warmup><b>Calentamiento</b><small><span>${slices.warm} min</span> · <span>Escala de Do</span></small></button>`;
     const drill=techniqueOfDay();
+    const coach=Music.coachDrill(state);
+    const coachText=coach.id==='notes'?'5 min · las notas que más fallas':coach.id==='hands'?'5 min · manos con ritmos distintos':coach.id==='rhythm'?'5 min · el pulso':coach.id==='sight'?'5 min · leer notas':'5 min · escala de Do';
     const done=sessionDoneToday();
     const steps=[
       {id:'warm', node:warmBtn},
       {id:'skill', node:`<button class="plan-step" data-lesson="${lesson.id}"><b>Habilidad nueva</b><small><span>${slices.skill} min</span> · <span>${clean(lesson.title)}</span></small></button>`},
       {id:'song', node:`<button class="plan-step" data-song="${song.id}"><b>Canción</b><small><span>${slices.song} min</span> · <span>${clean(song.title)}</span></small></button>`},
       {id:'review', node:`<button class="plan-step" data-review><b>Repaso</b><small><span>${slices.review} min</span> · <span>${due.length?due.slice(0,3).map(note=>LETTER[note]).join(' '):'notas flojas'}</span></small></button>`},
+      {id:'coach', node:`<button class="plan-step" data-coach><b>Ejercicio de 5 minutos</b><small><span>${coachText}</span></small></button>`},
       {id:'gym', node:`<button class="plan-step" data-gym="${drill.id}"><b>Técnica</b><small><span>2 min</span> · <span>${clean(drill.title)}</span></small></button>`}
     ];
-    if(steps.every(step=>done.includes(step.id))) return `<section class="plan-card"><div class="eyebrow">SESIÓN DE HOY</div><h2>Sesión de hoy lista</h2><p>Has hecho el calentamiento, la habilidad, la canción, el repaso y la técnica. Mañana hay otra.</p></section>`;
+    if(steps.every(step=>done.includes(step.id))) return `<section class="plan-card"><div class="eyebrow">SESIÓN DE HOY</div><h2>Sesión de hoy lista</h2><p>Has hecho el calentamiento, la habilidad, la canción, el repaso, el ejercicio de 5 minutos y la técnica. Mañana hay otra.</p></section>`;
     const next=steps.find(step=>!done.includes(step.id));
     const grid=steps.map(step=>step.node.replace('class="plan-step"', `class="plan-step${done.includes(step.id)?' done':''}${step.id===next.id?' current':''}"`)).join('');
     return `<section class="plan-card"><div class="eyebrow">SESIÓN DE HOY · ${done.length} de ${steps.length}</div><h2><span>${LEVEL_NAME[state.placement.level]||'Principiante'}</span> · <span>${GOAL_NAME[goal]||GOAL_NAME.fun}</span></h2><p>Sigue el paso marcado. Los demás pueden esperar.</p><div class="plan-grid">${grid}<button class="plan-step" data-nav="musicianship"><b>Oído y lectura</b><small>4 min · juegos y teoría</small></button></div></section>`;
@@ -440,6 +443,17 @@
   function startScaleWarmup(){
     stopInputs({mic:false});
     activity={type:'warmup',id:'scale',title:'Escala de Do',notes:Music.normalizeScore(['Do','Re','Mi','Fa','Sol']),index:0,correct:0,mistakes:0,attempts:0,source:'pantalla',finished:false,hand:'right',handFocus:'both',chooseHand:false,placeHands:false,waiting:false,loopStart:-1,loopEnd:-1,loopEnabled:false,loopClean:0,passMistakes:0,meter:4,pickup:0,fixedHand:'right',collected:[],expectedBeat:0,onTime:0,timed:0,origin:null,counting:false,perform:false,missLog:[],stepMissed:false,beatShift:0};
+    navigate('play');
+    openMicForPractice();
+  }
+  function startCoach(){
+    const drill=Music.coachDrill(state);
+    if(drill.id==='hands'){navigate('hands');return;}
+    if(drill.id==='rhythm'){navigate('rhythm');return;}
+    if(drill.id==='sight'){startSight();return;}
+    const notes=drill.id==='notes'?drill.notes.flatMap(note=>[note,note,note]):drill.notes;
+    stopInputs({mic:false});
+    activity={type:'coach',id:'coach',title:'Ejercicio de 5 minutos',notes:Music.normalizeScore(notes),index:0,correct:0,mistakes:0,attempts:0,source:'pantalla',finished:false,hand:'right',handFocus:'both',chooseHand:false,placeHands:false,waiting:false,loopStart:-1,loopEnd:-1,loopEnabled:false,loopClean:0,passMistakes:0,meter:4,pickup:0,fixedHand:notes.some(note=>String(note).endsWith('3'))?'':'right',collected:[],expectedBeat:0,onTime:0,timed:0,origin:null,counting:false,perform:false,missLog:[],stepMissed:false,beatShift:0};
     navigate('play');
     openMicForPractice();
   }
@@ -1051,6 +1065,7 @@
     day.accuracySum+=accuracy;
     day.accuracyCount+=1;
     state.sessionDays[today]=day;
+    if(Music.coachDrill(state).id==='rhythm') markSession('coach');
     state.sessionHistory.push({date:today,accuracy,rhythm:accuracy,id:'rhythm'});
     state.sessionHistory=state.sessionHistory.slice(-30);
     endPracticeClock();
@@ -1720,6 +1735,7 @@
     day.accuracySum+=gate;
     day.accuracyCount+=1;
     state.sessionDays[today]=day;
+    if(Music.coachDrill(state).id==='hands') markSession('coach');
     state.sessionHistory=(state.sessionHistory||[]).concat([{date:today, accuracy:gate, rhythm:gate, id:'hands'}]).slice(-30);
     endPracticeClock();
     save();
@@ -1822,6 +1838,7 @@
     const songNow=activity.type==='song'?getSong(activity.id):null;
     const symbol=step.chord||(songNow?Music.leadSymbol(songNow, activity.expectedBeat):'');
     const chordHint=Music.stepPitches(step).length>1?'<p class="chord-note">Con el micrófono basta la nota más grave del acorde. La detección es aproximada.</p>':'';
+    const coachHelp=activity.type==='coach'?'Toca estas notas. Son las que el plan ha elegido para hoy.':'';
     return `<div class="lesson-top"><button class="back-btn" id="leaveLesson" aria-label="Salir de la lección">‹</button><div style="flex:1"><div class="lesson-header"><div><h1>${clean(activity.title)}</h1><p>Nota ${activity.index+1} de ${activity.notes.length}</p></div><button id="handSettings" class="small-settings" aria-label="Cambiar mano">${modeLabel}</button></div>${progressBarActivity(percent)}</div></div>
     <section class="lesson-stage${noteView()==='fall'?' fall-view':''}" id="lessonStage">
       <div class="target-display">${symbol?`<div class="chord-symbol">${symbol}</div>`:''}<div class="note-label">${step.rest?'SILENCIO':'TOCA ESTA NOTA'}</div><div class="target-note" id="targetNote">${stepLabel(step)}</div></div>
@@ -1833,7 +1850,7 @@
       ${chordHint}
       <div class="stage-keys">${keyboard()}</div>
       ${scoreTimeline()}
-      <p class="lesson-help">${activity.type==='welcome'?'Toca la nota grande. Cuatro aciertos y el minuto es tuyo.':activity.type==='gym'?'Sigue el metrónomo. Si aciertas, la siguiente vuelta va un poco más rápido.':activity.type==='warmup'?'Recorre Do, Re, Mi, Fa y Sol para soltar los dedos.':activity.type==='review'?'Estas notas fallaron antes. Tócalas otra vez para espaciar el repaso.':activity.type==='sight'?'Lee cada nota y tócala. Cuentan el micrófono, MIDI y el teclado. Si la precisión es alta, el siguiente ejercicio sube de nivel.':activity.type==='lesson'?clean(getLesson(activity.id).tip):(getSong(activity.id)&&getSong(activity.id).keyboard==='birthday'?'Cumpleaños feliz: toca las letras G, A, B, C, D, E y F en orden.':'Sigue las notas de la canción, una por una.')}</p>
+      <p class="lesson-help">${coachHelp||(activity.type==='welcome'?'Toca la nota grande. Cuatro aciertos y el minuto es tuyo.':activity.type==='gym'?'Sigue el metrónomo. Si aciertas, la siguiente vuelta va un poco más rápido.':activity.type==='warmup'?'Recorre Do, Re, Mi, Fa y Sol para soltar los dedos.':activity.type==='review'?'Estas notas fallaron antes. Tócalas otra vez para espaciar el repaso.':activity.type==='sight'?'Lee cada nota y tócala. Cuentan el micrófono, MIDI y el teclado. Si la precisión es alta, el siguiente ejercicio sube de nivel.':activity.type==='lesson'?clean(getLesson(activity.id).tip):(getSong(activity.id)&&getSong(activity.id).keyboard==='birthday'?'Cumpleaños feliz: toca las letras G, A, B, C, D, E y F en orden.':'Sigue las notas de la canción, una por una.'))}</p>
     </section>
     <div class="lesson-controls"><button class="btn secondary" id="hearTarget">🔊 ESCUCHAR NOTA</button><button class="btn secondary" id="demoSequence">▶ ESCUCHAR FRAGMENTO</button>${activity.type==='song'?`<button class="btn ghost" id="togglePerform" aria-pressed="${activity.perform?'true':'false'}">${activity.perform?'PRÁCTICA':'ACTUACIÓN'}</button><button class="btn ghost" id="toggleRecord" aria-pressed="${activity.recording?'true':'false'}">${activity.recording?'DETENER TOMA':'GRABAR TOMA'}</button>`:''}<button class="btn ghost" id="toggleFall" aria-pressed="${noteView()==='fall'?'true':'false'}">${noteView()==='fall'?'PENTAGRAMA':'NOTAS QUE CAEN'}</button><button class="btn ghost" id="toggleLoop" aria-pressed="${activity.loopEnabled}">⟳ ${activity.loopEnabled?'QUITAR BUCLE':'REPETIR 4 NOTAS'}</button>${(activity.type==='song'||activity.type==='lesson')?'<button class="btn ghost" id="shareActivity">COMPARTIR ENLACE</button>':''}${micToggleButton()}<button class="btn ghost" data-nav="diagnose">DIAGNÓSTICO</button><button class="btn ghost" data-nav="calibrate">PROBAR DO</button><button class="btn ghost" id="enableMidi">🎹 MIDI</button></div>
     <div class="source-status" id="sourceStatus">Teclado del ordenador: C D E F G A B. Si la nota esperada es aguda, esa letra la toca. Mayús+letra fuerza la octava 5 y 8 es Do agudo. La pantalla, el micrófono y MIDI también valen.</div>
@@ -3040,6 +3057,8 @@
       state.xp+=awardedXP;
       state.sightLevel=Music.nextSightLevel(state.sightLevel, accuracy);
     }
+    if(activity.type==='coach') markSession('coach');
+    else if(activity.type==='sight' && Music.coachDrill(state).id==='sight') markSession('coach');
     if(activity.type==='warmup') markSession('warm');
     else if(activity.type==='review') markSession('review');
     else if(activity.type==='gym' && techniqueOfDay() && activity.id===techniqueOfDay().id) markSession('gym');
@@ -3622,6 +3641,7 @@
     const placeRead=e.target.closest('[data-place-read]');if(placeRead){placeReading=placeRead.dataset.placeRead;placeReadAt=0;placeReadMiss=0;placeScaleAt=0;placeScaleMiss=0;placePhase=placeReading==='no'?'scale':'read';navigate('placement');return}
     const goalChoice=e.target.closest('[data-goal-choice]');if(goalChoice){finishPlacement(goalChoice.dataset.goalChoice);return}
     if(e.target.closest('[data-review]')){startReview();return}
+    if(e.target.closest('[data-coach]')){startCoach();return}
     if(e.target.closest('[data-warmup]')){startScaleWarmup();return}
     const placeKey=route==='placement'&&e.target.closest('[data-note]:not(html)');
     if(placeKey){
