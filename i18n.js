@@ -1286,11 +1286,21 @@
     if(!needsPack(lang)||(window.SONATA_PACKS&&window.SONATA_PACKS[lang])) return Promise.resolve();
     if(packPromise) return packPromise;
     packPromise=new Promise(resolve=>{
-      const script=document.createElement('script');
-      script.src='./i18n-packs.js';
-      script.onload=()=>resolve();
-      script.onerror=()=>{packPromise=null;resolve();};
-      document.head.appendChild(script);
+      const scripts=['./i18n-packs.js','./i18n-landing.js'];
+      let remaining=scripts.length;
+      let hadError=false;
+      scripts.forEach(src=>{
+        const script=document.createElement('script');
+        script.src=src;
+        script.onload=()=>{
+          if(--remaining===0){if(hadError) packPromise=null;resolve();}
+        };
+        script.onerror=()=>{
+          hadError=true;
+          if(--remaining===0){packPromise=null;resolve();}
+        };
+        document.head.appendChild(script);
+      });
     });
     return packPromise;
   }
