@@ -1182,6 +1182,21 @@
       {kind:'lesson', id:'l9'}, {kind:'lesson', id:'l10'}, {kind:'song', id:'ode'}, {kind:'song', id:'quinta'}, {kind:'song', id:'cuna'}, {kind:'song', id:'minuet'}
     ]}
   ];
+  function midiEvent(status, data1, data2){
+    const command=Number(status)&0xf0;
+    if(command===0xb0&&Number(data1)===64) return {type:'sustain', down:Number(data2)>=64};
+    if(command===0x90&&Number(data2)>0) return {type:'note', note:Number(data1)};
+    return {type:'ignore'};
+  }
+  function midiNoteName(number){
+    const value=Number(number);
+    if(!Number.isInteger(value)) return null;
+    const octave=Math.floor(value/12)-1;
+    const key=['Do',null,'Re',null,'Mi','Fa',null,'Sol',null,'La',null,'Si'][value%12];
+    if(!key) return null;
+    const name=octave===3?key+'3':octave===4?key:octave===5?key+'5':null;
+    return name&&FREQ[name]?name:null;
+  }
   function skillScores(progress){
     const saved=progress&&typeof progress==='object'?progress:{};
     const history=Array.isArray(saved.sessionHistory)?saved.sessionHistory:[];
@@ -1211,7 +1226,7 @@
     NOTES:FREQ, LETTER, TREBLE_Y, BASS_Y, BEATS, LINES, LESSONS, SONGS, TECHNIQUE, COURSES, CHEST_RANGES,
     solfege, isBass, beats, effectiveBpm, bumpTempo, focusedPitches, normalizeEvent, normalizeScore, stepPitches, leadPitch, stepHand,
     planSlices, suggestLevel, reviewDue, scheduleReview, addDays, GOAL_SONGS, upcomingWindow,
-    songGenre, songHand, filterSongs, parseMidi, parseMusicXml, practiceMinutes, backingEvents, duetNotes, courseStepDone, latencyFromTaps, latencyTapIndex, weekReport, skillScores,
+    songGenre, songHand, filterSongs, parseMidi, parseMusicXml, practiceMinutes, backingEvents, duetNotes, courseStepDone, latencyFromTaps, latencyTapIndex, weekReport, skillScores, midiEvent, midiNoteName,
     earHighLow, earInterval, earChord, echoPattern, sightPhrase,
     judgeTiming, prevDate, chestTier, rollChestReward, claimDecision, sanitizeProgress, attachProfiles, PROFILE_AVATARS, sanitizeTakes, takeOverlay,
     drawCurrent, glyph, validateCatalog

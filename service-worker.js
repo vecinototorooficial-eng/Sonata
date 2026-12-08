@@ -1,5 +1,15 @@
-const CACHE = 'sonata-mvp-v35';
-const ASSETS = ['./','./index.html','./styles.css','./app.js','./pitch.js','./music.js','./mic-session.js','./i18n.js','./i18n-packs.js','./i18n-landing.js','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/maskable-512.png','./icons/mano-superpuesta.webp','./landing/','./landing/index.html','./landing/images/home.png','./landing/images/practice.png','./landing/images/songs.png','./privacy.html','./terms.html','./og.png','./sitemap.xml','./robots.txt'];
+const CACHE = 'sonata-mvp-v36';
+const ASSETS = ['./','./index.html','./styles.css','./app.js','./pitch.js','./music.js','./mic-session.js','./i18n.js','./i18n-packs.js','./i18n-landing.js','./manifest.webmanifest','./icons/favicon.png','./icons/icon-192.png','./icons/icon-512.png','./icons/maskable-512.png','./icons/mano-superpuesta.webp','./landing/','./landing/index.html','./landing/images/home.png','./landing/images/practice.png','./landing/images/songs.png','./privacy.html','./terms.html','./og.png','./sitemap.xml','./robots.txt'];
+const TIMEOUT_MS = 2500;
+function cached(req){
+  return caches.match(req).then(found=>{
+    if(found) return found;
+    const url=new URL(req.url);
+    if(/\/landing\/$/.test(url.pathname)) return caches.match('./landing/index.html');
+    if(req.mode==='navigate'||url.pathname.endsWith('/')) return caches.match('./index.html');
+    return undefined;
+  });
+}
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting()));
 });
@@ -9,13 +19,19 @@ self.addEventListener('activate',e=>{
 self.addEventListener('fetch',e=>{
   const req=e.request;
   if(req.method!=='GET'||new URL(req.url).origin!==self.location.origin)return;
-  e.respondWith(fetch(req).then(response=>{
-    if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(req,copy));}
-    return response;
-  }).catch(()=>caches.match(req).then(cached=>{
-    if(cached) return cached;
-    const url=new URL(req.url);
-    if(/\/landing\/$/.test(url.pathname)) return caches.match('./landing/index.html');
-    return caches.match('./index.html');
-  })));
+  e.respondWith(new Promise(resolve=>{
+    let done=false;
+    const timer=setTimeout(()=>{
+      cached(req).then(found=>{if(found&&!done){done=true;resolve(found);}});
+    }, TIMEOUT_MS);
+    fetch(req).then(response=>{
+      clearTimeout(timer);
+      if(response&&response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(req,copy));}
+      if(!done){done=true;resolve(response);}
+    }).catch(()=>{
+      clearTimeout(timer);
+      if(done) return;
+      cached(req).then(found=>{done=true;resolve(found||new Response('',{status:504,statusText:'offline'}));});
+    });
+  }));
 });

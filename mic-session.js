@@ -252,6 +252,14 @@
     }
   }
 
+  function classifyError(name, secure){
+    const secureContext=secure!==false;
+    if(name==='NotAllowedError'||name==='PermissionDeniedError'||(name==='SecurityError'&&!secureContext)) return name==='SecurityError'?'insecure':'denied';
+    if(name==='NotFoundError'||name==='DevicesNotFoundError') return 'missing';
+    if(name==='NotReadableError'||name==='TrackStartError'||name==='AbortError') return 'busy';
+    if(name==='SecurityError') return 'insecure';
+    return 'denied';
+  }
   function noteBlocked(session, kind){
     session.phase='blocked';
     session.blockedKind=kind||'denied';
@@ -264,7 +272,7 @@
   const api={
     createSession, LISTENING_ROUTES, SILENCE_MS, listeningRoute, statusLabel, copyKey, log,
     noteContext, noteVisibility, notePageShow, noteFocus, noteTrackEnded, noteTrackMuted, noteDeviceChange,
-    noteFrame, muteFor, tick, watchdog, onGesture, noteNavigation, noteStopped, noteGranted, noteBlocked, syncChoice, queueMicOpen
+    noteFrame, muteFor, tick, watchdog, onGesture, noteNavigation, noteStopped, noteGranted, noteBlocked, classifyError, syncChoice, queueMicOpen
   };
   if(typeof window!=='undefined') window.SonataMic=api;
   if(typeof module!=='undefined') module.exports=api;

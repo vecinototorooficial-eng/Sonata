@@ -1280,17 +1280,33 @@
     if(observer)observer.observe(document.getElementById('app'),{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTRS});
   }
   function requestPaint(){if(scheduled)return;scheduled=true;queueMicrotask(()=>{scheduled=false;paint()})}
+  let packPromise=null;
+  function needsPack(lang){return lang==='pt'||lang==='fr'||lang==='it'||lang==='de';}
+  function ensurePack(lang){
+    if(!needsPack(lang)||(window.SONATA_PACKS&&window.SONATA_PACKS[lang])) return Promise.resolve();
+    if(packPromise) return packPromise;
+    packPromise=new Promise(resolve=>{
+      const script=document.createElement('script');
+      script.src='./i18n-packs.js';
+      script.onload=()=>resolve();
+      script.onerror=()=>{packPromise=null;resolve();};
+      document.head.appendChild(script);
+    });
+    return packPromise;
+  }
   function setLanguage(value){
     language=LANGS.includes(value)?value:'en';
     try{localStorage.setItem(STORAGE,language)}catch{}
-    requestPaint();
-    listeners.forEach(fn=>{try{fn(language)}catch(e){}});
+    ensurePack(language).then(()=>{
+      requestPaint();
+      listeners.forEach(fn=>{try{fn(language)}catch(e){}});
+    });
   }
   function initialize(){
     const app=document.getElementById('app');if(!app)return;
     observer=new MutationObserver(requestPaint);
     document.getElementById('languageSelect')?.addEventListener('change',event=>setLanguage(event.target.value));
-    requestPaint();
+    ensurePack(language).then(requestPaint);
   }
   window.SonataI18n={translate,refresh:requestPaint,setLanguage,getLanguage:()=>language,setNoteNames(value){noteNames=value==='letter'?'letter':'solfege';requestPaint()},onLanguage(fn){listeners.add(fn)}};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initialize,{once:true});else initialize();
