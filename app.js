@@ -1451,7 +1451,7 @@
       const events=Music.improvBeatEvents(groove.id, beat);
       improvRun.timers.push(setTimeout(()=>{
         if(!improvRun||!improvRun.live) return;
-        events.forEach(ev=>ev.notes.forEach(name=>playTone(name, 140)));
+        events.forEach(ev=>ev.notes.forEach(name=>playBackingTone(name)));
         const mark=document.getElementById('improvBeat');
         if(mark) mark.textContent=String((beat%groove.meter)+1);
       }, delay));
@@ -1464,12 +1464,12 @@
     const groove=Music.improvGroove(state.improvGroove);
     const beatMs=60000/Music.effectiveBpm(state.bpm, state.tempoScale);
     const now=performance.now();
-    improvRun={live:true, recording:false, playingTake:false, timers:[], notes:[], lastByName:{}, groove:groove.id, beatMs, origin:now+groove.meter*beatMs};
+    improvRun={live:true, recording:false, playingTake:false, timers:[], notes:[], lastByName:{}, backingUntil:{}, groove:groove.id, beatMs, origin:now+groove.meter*beatMs};
     const word=document.getElementById('improvWord');
     for(let i=0;i<groove.meter;i++){
       improvRun.timers.push(setTimeout(()=>{
         const countNote=Music.improvBeatEvents(groove.id, 0)[0].notes[0];
-        playTone(countNote, 100);
+        playBackingTone(countNote);
         if(word) word.textContent=`Cuenta ${groove.meter-i}`;
       }, i*beatMs));
     }
@@ -1481,6 +1481,11 @@
     if(!improvRun||!improvRun.live||route!=='improv') return;
     if(!Music.midiFromName(name)) return;
     const now=performance.now();
+    if(fromMic){
+      const pc=String(name).replace(/[35]$/,'');
+      const until=improvRun.backingUntil&&improvRun.backingUntil[pc];
+      if(until&&now<until) return;
+    }
     const lastByName=improvRun.lastByName||(improvRun.lastByName={});
     if(now-(lastByName[name]||0)<90) return;
     lastByName[name]=now;
@@ -1985,6 +1990,28 @@
     if(next==='rhythm'||next==='composer'||next==='improv') openMicForPractice();
     if(next==='improv') paintImprovKeys();
     armChestClock();
+  }
+  function playBackingTone(name){
+    if(improvRun){
+      const pc=String(name||'').replace(/[35]$/,'');
+      improvRun.backingUntil=improvRun.backingUntil||{};
+      if(pc) improvRun.backingUntil[pc]=performance.now()+180;
+    }
+    try {
+      const Context=window.AudioContext||window.webkitAudioContext;
+      if(!Context) return;
+      audioContext ||= new Context();
+      resumeKnownContexts();
+      const osc=audioContext.createOscillator(), gain=audioContext.createGain();
+      osc.type='triangle';
+      osc.frequency.value=NOTES[name]||261.63;
+      gain.gain.value=.001;
+      osc.connect(gain); gain.connect(audioContext.destination);
+      const t=audioContext.currentTime;
+      gain.gain.exponentialRampToValueAtTime(.06, t+.01);
+      gain.gain.exponentialRampToValueAtTime(.001, t+.07);
+      osc.start(t); osc.stop(t+.08);
+    } catch(e) {console.warn('Audio no disponible',e)}
   }
   function playTone(note, muteMs){
     const ms=muteMs==null?750:muteMs;
