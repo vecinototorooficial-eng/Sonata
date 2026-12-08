@@ -305,7 +305,7 @@ html[data-note="goldnote"] .note-dot{fill:#e2a51a}
   body:has(.lesson-stage) .finger-training-copy small{display:none}
   body:has(.lesson-stage) .finger-training-copy b,body:has(.lesson-stage) .finger-training-copy span{font-size:10px;line-height:1.2}
   body:has(.lesson-stage) .lesson-controls{margin:6px auto 0;gap:4px}
-  body:has(.lesson-stage) .lesson-controls .btn{font-size:9px;padding:6px 7px}
+  body:has(.lesson-stage) .lesson-controls .btn{font-size:9px;padding:8px 10px;min-height:44px}
   body:has(.lesson-stage) .source-status{font-size:9px;margin-top:2px}
 }
 @media (min-width:1000px) and (max-height:860px){
