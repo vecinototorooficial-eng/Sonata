@@ -3183,7 +3183,17 @@
     if(e.target.closest('#composerPlay')){if(composerRun&&composerRun.recording){finishComposerRecord();return}if(composerRun&&composerRun.playing){stopComposerPlayback();navigate('composer');return}startComposerPlayback();return}
     if(e.target.closest('#composerExport')){downloadComposerMidi();return}
     if(e.target.closest('#composerShare')){const project=composerProject();const hash=project?Music.encodeShare('sketch', project):'';if(!hash){toast('Ese enlace no se puede abrir.');return}copyShare(hash);return}
-    if(e.target.closest('#shareActivity')){if(!activity||(activity.type!=='song'&&activity.type!=='lesson'))return;const hash=Music.encodeShare(activity.type, activity.id);if(!hash){toast('Ese enlace no se puede abrir.');return}copyShare(hash);return}
+    if(e.target.closest('#shareActivity')){
+      if(!activity||(activity.type!=='song'&&activity.type!=='lesson'))return;
+      let hash='';
+      if(activity.type==='song'){
+        const song=getSong(activity.id);
+        hash=song&&/^u[a-z0-9]+$/.test(song.id)?Music.encodeShare('import', song):Music.encodeShare('song', activity.id);
+      }else hash=Music.encodeShare('lesson', activity.id);
+      if(!hash){toast('Ese enlace no se puede abrir.');return}
+      copyShare(hash);
+      return;
+    }
     if(e.target.closest('#composerDelete')){const project=composerProject();if(!project)return;state.projects=(state.projects||[]).filter(item=>item.id!==project.id);composerOpen='';save();navigate('composer');return}
     const dropLayer=e.target.closest('[data-composer-drop]');if(dropLayer){const project=composerProject();if(!project)return;project.layers.splice(Number(dropLayer.dataset.composerDrop),1);rememberComposer(project);navigate('composer');return}
     const ear=e.target.closest('[data-ear]');if(ear){if(ear.dataset.ear==='hub'){earMode='hub';navigate('musicianship');}else startEar(ear.dataset.ear);return}
@@ -3440,7 +3450,14 @@
     }
     const need=(activity&&route==='play')?Music.focusedPitches(activity.notes[activity.index]||{}, activity.handFocus||'both'):[];
     const matches=need.filter(name=>LETTER[name]&&LETTER[name].toLowerCase()===letter);
-    if(event.shiftKey){const upper=matches.find(name=>name.endsWith('5'));return upper||UPPER_OCTAVE[letter]||lower;}
+    if(event.shiftKey){
+      const upper=matches.find(name=>name.endsWith('5'));
+      if(upper) return upper;
+      if(UPPER_OCTAVE[letter]) return UPPER_OCTAVE[letter];
+      // Lessons must not fall back to the lower octave. The composer has no higher A or B, so those keys record La and Si.
+      if(route==='play') return;
+      return lower;
+    }
     if(activity&&route==='play'){
       const pending=matches.find(name=>!(activity.collected||[]).includes(name));
       if(pending) return pending;
@@ -3515,8 +3532,21 @@
     const parsed=Music.decodeShare(location.hash);
     history.replaceState(null,'', location.pathname+location.search);
     if(!parsed.ok){toast('Ese enlace no se puede abrir.');return;}
-    if(parsed.kind==='song'){startActivity('song', parsed.id);return;}
-    if(parsed.kind==='lesson'){startActivity('lesson', parsed.id);return;}
+    if(parsed.kind==='song'||parsed.kind==='lesson'){
+      const found=parsed.kind==='song'?getSong(parsed.id):getLesson(parsed.id);
+      if(!found){toast('Ese enlace no se puede abrir.');return;}
+      startActivity(parsed.kind, parsed.id);
+      return;
+    }
+    if(parsed.kind==='import'){
+      if((state.userSongs||[]).length>=40){toast('Ya tienes 40 canciones importadas.');return;}
+      const id='u'+Math.random().toString(36).slice(2,8);
+      state.userSongs=(state.userSongs||[]).concat([{...parsed.song, id}]);
+      save();
+      startActivity('song', id);
+      toast('Canción compartida guardada.');
+      return;
+    }
     if((state.projects||[]).length>=8){toast('Ya tienes 8 bocetos.');return;}
     const id='c'+Math.random().toString(36).slice(2,8);
     state.projects=(state.projects||[]).concat([{...parsed.project, id}]);
