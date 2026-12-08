@@ -1430,7 +1430,8 @@
   function quantizeBeat(beat, grid, loopBeats){
     const loop=Math.max(1, Number(loopBeats)||16);
     const wrapped=((Number(beat)||0)%loop+loop)%loop;
-    const step=grid==='q'?1:grid==='e'?0.5:0.25;
+    if(grid!=='q'&&grid!=='e') return Math.round(wrapped*100)/100;
+    const step=grid==='q'?1:0.5;
     const snapped=Math.round(wrapped/step)*step;
     return Math.round((snapped%loop)*4)/4;
   }
@@ -1462,17 +1463,19 @@
         (Array.isArray(layer&&layer.notes)?layer.notes:[]).slice(0,64).forEach(note=>{
           const name=String(note&&note.name||'');
           if(!FREQ[name]||midiFromName(name)==null) return;
-          let beat=quantizeBeat(note.beat, quantize, loop);
-          if(beat<0||beat>=loop) beat=0;
-          let beats=Math.min(4, Math.max(0.5, Math.round((Number(note.beats)||1)*2)/2));
-          if(beat+beats>loop) beats=Math.max(0.5, loop-beat);
+          let beat=((Number(note.beat)||0)%loop+loop)%loop;
+          beat=Math.round(beat*100)/100;
+          if(beat>=loop) beat=0;
+          let beats=Math.min(4, Math.max(0.05, Number(note.beats)||1));
+          if(beat+beats>loop) beats=Math.round((loop-beat)*100)/100;
+          if(beats<=0) return;
           notes.push({name, beat, beats});
         });
         if(notes.length) layers.push({notes});
       });
       out.push({id, title, bpm, bars, quantize, layers});
     });
-    return out.slice(0,8);
+    return out.slice(-8);
   }
   function writeVLQ(value){
     let n=Math.max(0, value|0);
@@ -1496,17 +1499,33 @@
       {tick:0, data:[0xff,0x58,0x04,4,2,24,8]},
       {tick:0, data:[0xff,0x03,label.length].concat(label)}
     ];
-    clean.layers.forEach(layer=>{
-      layer.notes.forEach(note=>{
-        const num=midiFromName(note.name);
-        if(num==null) return;
-        const start=Math.round(note.beat*division);
-        const end=Math.max(start+division/4, Math.round((note.beat+note.beats)*division));
-        timed.push({tick:start, data:[0x90, num, 80]});
-        timed.push({tick:end, data:[0x80, num, 0]});
+    const byPitch=new Map();
+    clean.layers.forEach(layer=>layer.notes.forEach(note=>{
+      const num=midiFromName(note.name);
+      if(num==null) return;
+      const list=byPitch.get(num)||[];
+      list.push([note.beat, note.beat+note.beats]);
+      byPitch.set(num, list);
+    }));
+    let lastNote=0;
+    byPitch.forEach((list, num)=>{
+      list.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+      let start=list[0][0], end=list[0][1];
+      const merged=[];
+      for(let i=1;i<list.length;i++){
+        if(list[i][0]<=end+0.001) end=Math.max(end, list[i][1]);
+        else {merged.push([start, end]); start=list[i][0]; end=list[i][1];}
+      }
+      merged.push([start, end]);
+      merged.forEach(pair=>{
+        const on=Math.round(pair[0]*division);
+        const off=Math.max(on+1, Math.round(pair[1]*division));
+        timed.push({tick:on, data:[0x90, num, 80]});
+        timed.push({tick:off, data:[0x80, num, 0]});
+        lastNote=Math.max(lastNote, off);
       });
     });
-    const endTick=clean.bars*4*division;
+    const endTick=Math.max(clean.bars*4*division, lastNote);
     timed.push({tick:endTick, data:[0xff,0x2f,0x00]});
     timed.sort((a,b)=>a.tick-b.tick||a.data[0]-b.data[0]);
     const track=[];

@@ -1133,6 +1133,7 @@
   "Boceto": "Sketch",
   "Bocetos": "Sketches",
   "Ya tienes 4 capas.": "You already have 4 layers.",
+  "Ya tienes 8 bocetos.": "You already have 8 sketches.",
   "Lectura a primera vista": "Sight-reading",
   "Lee cada nota y tócala. Cuentan el micrófono, MIDI y el teclado. Si la precisión es alta, el siguiente ejercicio sube de nivel.": "Read each note and play it. The microphone, MIDI and the keyboard all count. A high accuracy score raises the next exercise.",
   "¡Lectura lista!": "Reading done!",

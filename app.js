@@ -1081,6 +1081,8 @@
       <label class="cents-label" for="composerQuantize">Cuantizar</label><select id="composerQuantize"><option value="off" ${project.quantize==='off'?'selected':''}>Sin cuantizar</option><option value="q" ${project.quantize==='q'?'selected':''}>Negras</option><option value="e" ${project.quantize==='e'?'selected':''}>Corcheas</option></select>
       <ul class="missed-list">${layers||'<li>Sin notas todavía.</li>'}</ul>
       <p id="composerStatus">${project.layers.length?`<span>${project.layers.length} ${project.layers.length===1?'capa':'capas'}</span>`:'Sin notas todavía.'}</p>
+      <b id="composerBeat" aria-live="polite">1</b>
+      ${keyboardRow(['Do','Re','Mi','Fa','Sol','La','Si','Do5'],'right')}
       <div class="lesson-controls"><button class="btn" id="composerRecord">Grabar capa</button><button class="btn secondary" id="composerPlay">Reproducir</button><button class="btn ghost" id="composerExport">Exportar MIDI</button></div>
       <button class="btn ghost" id="composerDelete">Quitar boceto</button> <button class="btn ghost" id="composerList">Bocetos</button></section>`;
   }
@@ -1088,26 +1090,39 @@
     state.projects=(state.projects||[]).map(item=>item.id===project.id?project:item);
     save();
   }
-  function scheduleComposer(loopAgain){
+  function armComposerLoop(index){
     const project=composerProject();
-    if(!project||!composerRun) return;
-    const beatMs=60000/project.bpm;
-    const loopMs=project.bars*4*beatMs;
-    if(!loopAgain) composerRun.origin=performance.now();
-    project.layers.forEach(layer=>layer.notes.forEach(note=>{
-      composerRun.timers.push(setTimeout(()=>playTone(note.name, composerRun.recording?0:160), Math.max(0, note.beat*beatMs)));
-    }));
-    for(let beat=0; beat<project.bars*4; beat++){
-      composerRun.timers.push(setTimeout(()=>playClick(beat%4===0, true), beat*beatMs));
-    }
-    composerRun.timers.push(setTimeout(()=>scheduleComposer(true), loopMs));
+    if(!project||!composerRun||!composerRun.playing) return;
+    const beatMs=60000/composerRun.bpm;
+    const loopBeats=project.bars*4;
+    const loopStart=composerRun.origin+index*loopBeats*beatMs;
+    const wait=loopStart-performance.now();
+    composerRun.timers.push(setTimeout(()=>{
+      if(!composerRun||!composerRun.playing) return;
+      project.layers.forEach(layer=>layer.notes.forEach(note=>{
+        composerRun.timers.push(setTimeout(()=>playTone(note.name, composerRun.recording?0:160), Math.max(0, note.beat*beatMs)));
+      }));
+      for(let beat=0; beat<loopBeats; beat++){
+        composerRun.timers.push(setTimeout(()=>{
+          const mark=document.getElementById('composerBeat');
+          if(mark) mark.textContent=String((beat%4)+1);
+          if(!composerRun.recording) playClick(beat%4===0, true);
+        }, beat*beatMs));
+      }
+      const next=composerRun.origin+(index+1)*loopBeats*beatMs;
+      composerRun.timers.push(setTimeout(()=>armComposerLoop(index+1), Math.max(0, next-performance.now())));
+    }, Math.max(0, wait)));
+  }
+  function beginComposer(recording){
+    const project=composerProject();
+    if(!project) return;
+    stopComposerPlayback();
+    composerRun={recording, playing:true, timers:[], origin:performance.now(), draft:[], heard:{}, bpm:project.bpm};
+    armComposerLoop(0);
   }
   function startComposerPlayback(){
-    const project=composerProject();
-    if(!project||!composerRun) return;
-    stopComposerPlayback();
-    composerRun={recording:false, playing:true, timers:[], origin:performance.now(), draft:[], last:0};
-    scheduleComposer(false);
+    if(!composerProject()||!composerRun) return;
+    beginComposer(false);
     const status=document.getElementById('composerStatus');
     if(status) status.textContent='Reproducir';
   }
@@ -1115,48 +1130,67 @@
     const project=composerProject();
     if(!project||!composerRun) return;
     if(project.layers.length>=4){toast('Ya tienes 4 capas.');return;}
-    stopComposerPlayback();
-    composerRun={recording:true, playing:true, timers:[], origin:performance.now(), draft:[], last:0};
-    scheduleComposer(false);
+    beginComposer(true);
     openMicForPractice();
     const status=document.getElementById('composerStatus');
     if(status) status.textContent='Grabar capa';
     const button=document.getElementById('composerRecord');
     if(button) button.textContent='Detener';
   }
-  function finishComposerRecord(){
+  function commitComposerDraft(){
     const project=composerProject();
     if(!project||!composerRun) return;
     const loop=project.bars*4;
     const notes=composerRun.draft.map(note=>{
       const beat=Music.quantizeBeat(note.beat, project.quantize, loop);
-      let beats=project.quantize==='e'?0.5:1;
-      if(beat+beats>loop) beats=Math.max(0.5, loop-beat);
+      let beats=project.quantize==='e'?0.5:project.quantize==='q'?1:0.5;
+      if(beat+beats>loop) beats=Math.round((loop-beat)*100)/100;
+      if(beats<=0) return null;
       return {name:note.name, beat, beats};
-    });
+    }).filter(Boolean);
     stopComposerPlayback();
     if(notes.length){
       project.layers.push({notes});
       rememberComposer(project);
       toast('Boceto guardado.');
     }
+  }
+  function finishComposerRecord(){
+    commitComposerDraft();
     navigate('composer');
   }
-  function composerNote(name, fromMic){
+  function fitComposerLoop(project){
+    const loop=project.bars*4;
+    project.layers.forEach(layer=>{
+      layer.notes=layer.notes.map(note=>{
+        let beat=((Number(note.beat)||0)%loop+loop)%loop;
+        beat=Math.round(beat*100)/100;
+        let beats=Number(note.beats)||0.5;
+        if(beat+beats>loop) beats=Math.round((loop-beat)*100)/100;
+        return beats>0?{name:note.name, beat, beats}:null;
+      }).filter(Boolean);
+    });
+    project.layers=project.layers.filter(layer=>layer.notes.length);
+  }
+  function composerNote(name, source){
     const project=composerProject();
     if(!project||!composerRun||!composerRun.recording) return;
+    const fromMic=source===true||source==='mic';
     if(fromMic&&project.layers.length) return;
     if(!Music.midiFromName(name)) return;
     const now=performance.now();
-    if(now-composerRun.last<90||composerRun.draft.length>=64) return;
-    const beatMs=60000/project.bpm;
+    const heard=composerRun.heard||{};
+    if(now-(heard[name]||0)<90||composerRun.draft.length>=64) return;
+    heard[name]=now;
+    composerRun.heard=heard;
+    const skew=fromMic||source==='midi'?(state.latencyMs||0):0;
+    const beatMs=60000/(composerRun.bpm||project.bpm);
     const loop=project.bars*4;
-    const beat=((now-composerRun.origin)/beatMs)%loop;
-    composerRun.last=now;
+    const beat=(((now-skew-composerRun.origin)/beatMs)%loop+loop)%loop;
     composerRun.draft.push({name, beat, beats:1});
     playTone(name, 0);
     const status=document.getElementById('composerStatus');
-    if(status) status.textContent=`${composerRun.draft.length} notas`;
+    if(status) status.textContent=`${composerRun.draft.length} ${composerRun.draft.length===1?'nota':'notas'}`;
   }
   function downloadComposerMidi(){
     const project=composerProject();
@@ -2714,7 +2748,7 @@
     if(message.type!=='note') return;
     if(route==='rhythm'){rhythmHit(performance.now(), true);return;}
     const name=Music.midiNoteName(data1);
-    if(route==='composer'){if(name) composerNote(name, false);return;}
+    if(route==='composer'){if(name) composerNote(name, 'midi');return;}
     if(name) handleNote(name,'midi');
   }
   function chooseMidiInput(id){
@@ -2946,7 +2980,7 @@
       else if(route==='play') handleNote(frame.emit,'micrófono');
       else if(route==='musicianship') musicianshipNote(frame.emit);
       else if(route==='rhythm') rhythmHit(heardAt, true);
-      else if(route==='composer') composerNote(frame.emit, true);
+      else if(route==='composer') composerNote(frame.emit, 'mic');
     };
     listen();
     paintListen(0,null);
@@ -3119,14 +3153,14 @@
     if(e.target.closest('#startSight')){startSight();return}
     if(e.target.closest('#rhythmStart')){startRhythmRound();return}
     if(e.target.closest('#rhythmTap')){rhythmHit(performance.now());return}
-    if(e.target.closest('#composerNew')){const id='c'+Math.random().toString(36).slice(2,8);state.projects=(state.projects||[]).concat([{id, title:'Boceto', bpm:state.bpm||80, bars:4, quantize:'e', layers:[]}]);save();composerOpen=id;navigate('composer');return}
+    if(e.target.closest('#composerNew')){if((state.projects||[]).length>=8){toast('Ya tienes 8 bocetos.');return}const id='c'+Math.random().toString(36).slice(2,8);state.projects=(state.projects||[]).concat([{id, title:'Boceto', bpm:state.bpm||80, bars:4, quantize:'e', layers:[]}]);save();composerOpen=id;navigate('composer');return}
     const openComposer=e.target.closest('[data-composer-open]');if(openComposer){composerOpen=openComposer.dataset.composerOpen;navigate('composer');return}
     if(e.target.closest('#composerList')){composerOpen='';navigate('composer');return}
     if(e.target.closest('#composerRecord')){if(composerRun&&composerRun.recording) finishComposerRecord(); else startComposerRecord();return}
     if(e.target.closest('#composerPlay')){if(composerRun&&composerRun.recording){finishComposerRecord();return}if(composerRun&&composerRun.playing){stopComposerPlayback();navigate('composer');return}startComposerPlayback();return}
     if(e.target.closest('#composerExport')){downloadComposerMidi();return}
     if(e.target.closest('#composerDelete')){const project=composerProject();if(!project)return;state.projects=(state.projects||[]).filter(item=>item.id!==project.id);composerOpen='';save();navigate('composer');return}
-    const dropLayer=e.target.closest('[data-composer-drop]');if(dropLayer){const project=composerProject();if(!project)return;project.layers.splice(Number(dropLayer.dataset.composerDrop),1);rememberComposer(project);navigate('composer');return}
+    const dropLayer=e.target.closest('[data-composer-drop]');if(dropLayer){const project=composerProject();if(!project)return;if(composerRun&&composerRun.recording) commitComposerDraft();const current=composerProject();if(!current)return;current.layers.splice(Number(dropLayer.dataset.composerDrop),1);rememberComposer(current);navigate('composer');return}
     const ear=e.target.closest('[data-ear]');if(ear){if(ear.dataset.ear==='hub'){earMode='hub';navigate('musicianship');}else startEar(ear.dataset.ear);return}
     const earAnswer=e.target.closest('[data-ear-answer]');if(earAnswer){answerEar(earAnswer.dataset.earAnswer);return}
     const theory=e.target.closest('[data-theory]');if(theory){openTheory(theory.dataset.theory);return}
@@ -3176,7 +3210,7 @@
       if(selected?.earned()){state.equippedBadge=selected.id;save();navigate(route);toast(`¡Insignia ${selected.name} equipada!`)}
       return;
     }
-    const note=e.target.closest('[data-note]');if(note){if(route==='musicianship') musicianshipNote(note.dataset.note); else handleNote(note.dataset.note);return}
+    const note=e.target.closest('[data-note]');if(note){if(route==='composer') composerNote(note.dataset.note,'key');else if(route==='musicianship') musicianshipNote(note.dataset.note); else handleNote(note.dataset.note);return}
     if(e.target.closest('#leaveLesson')){if(activity?.recording)saveTake();navigate(activity?.type==='song'||activity?.type==='mistakes'?'songs':activity?.type==='lesson'?'path':'home');return}
     if(e.target.closest('#toggleFall')){toggleFallView();return}
     if(e.target.closest('#togglePerform')){togglePerform();return}
@@ -3300,7 +3334,7 @@
   });
   document.addEventListener('change',e=>{
     if(e.target.id==='composerTitle'){const project=composerProject();if(project){project.title=String(e.target.value||'').replace(/[<>]/g,'').trim().slice(0,40)||'Boceto';rememberComposer(project);}return}
-    if(e.target.id==='composerBars'){const project=composerProject();if(project){project.bars=e.target.value==='2'?2:4;rememberComposer(project);navigate('composer');}return}
+    if(e.target.id==='composerBars'){if(composerRun&&composerRun.recording) commitComposerDraft();const project=composerProject();if(project){project.bars=e.target.value==='2'?2:4;fitComposerLoop(project);rememberComposer(project);navigate('composer');}return}
     if(e.target.id==='composerQuantize'){const project=composerProject();if(project){project.quantize=e.target.value==='q'?'q':e.target.value==='e'?'e':'off';rememberComposer(project);}return}
     if(e.target.id==='noteNames'){state.noteNames=e.target.value==='letter'?'letter':'solfege';state.noteNamesChosen=true;save();if(route==='play')navigate('play');else navigate('profile');return}
     if(e.target.id==='micDebug'){state.micDebug=!!e.target.checked;save();return}
@@ -3385,8 +3419,9 @@
     }
     if(route==='composer'){
       if(e.repeat||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) return;
-      const played=noteFromComputerKey(e);
-      if(played){e.preventDefault();composerNote(played, false);}
+      const letter=e.key.length===1?e.key.toLowerCase():'';
+      const base=LOWER_OCTAVE[letter];
+      if(base){e.preventDefault();composerNote(e.shiftKey&&UPPER_OCTAVE[letter]?UPPER_OCTAVE[letter]:base,'key');}
       return;
     }
     if((route!=='play'&&route!=='musicianship')||e.repeat||['INPUT','TEXTAREA'].includes(document.activeElement?.tagName))return;
