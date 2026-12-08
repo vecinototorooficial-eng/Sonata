@@ -30,6 +30,15 @@ assert.ok(both.notes.some(step => step.right.length) && both.notes.some(step => 
 assert.ok(both.notes.every(step => step.right.length + step.left.length === 1));
 assert.ok(pitches(both).every(name => names.has(name)));
 assert.ok(both.notes.every(step => step.dur === 'q' || step.dur === 'e'));
+for (let level = 1; level <= 8; level++) {
+  for (let seed = 1; seed <= 12; seed++) {
+    const exercise = music.sightExercise(level, seed);
+    exercise.notes.forEach(step => {
+      step.left.forEach(name => assert.ok(Object.prototype.hasOwnProperty.call(music.BASS_Y, name), name));
+      step.right.forEach(name => assert.ok(Object.prototype.hasOwnProperty.call(music.TREBLE_Y, name), name));
+    });
+  }
+}
 
 assert.equal(music.nextSightLevel(1, 95), 2);
 assert.equal(music.nextSightLevel(3, 70), 3);

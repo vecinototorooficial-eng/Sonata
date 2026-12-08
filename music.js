@@ -337,8 +337,8 @@
   ];
   const SIGHT_NOTES={
     do:{five:{right:['Do','Re','Mi','Fa','Sol'], left:['Do3','Re3','Mi3','Fa3','Sol3']}, octave:{right:['Do','Re','Mi','Fa','Sol','La','Si','Do5'], left:['Do3','Re3','Mi3','Fa3','Sol3','La3','Si3','Do']}},
-    sol:{five:{right:['Sol','La','Si','Do5','Re5'], left:['Sol3','La3','Si3','Do','Re']}, octave:{right:['Sol','La','Si','Do5','Re5','Mi5','Fa5','Sol5'], left:['Sol3','La3','Si3','Do','Re','Mi','Fa','Sol']}},
-    fa:{five:{right:['Fa','Sol','La','Si','Do5'], left:['Fa3','Sol3','La3','Si3','Do']}, octave:{right:['Fa','Sol','La','Si','Do5','Re5','Mi5','Fa5'], left:['Fa3','Sol3','La3','Si3','Do','Re','Mi','Fa']}}
+    sol:{five:{right:['Sol','La','Si','Do5','Re5'], left:['Sol3','La3','Si3','Do']}, octave:{right:['Sol','La','Si','Do5','Re5','Mi5','Fa5','Sol5'], left:['Sol3','La3','Si3','Do']}},
+    fa:{five:{right:['Fa','Sol','La','Si','Do5'], left:['Fa3','Sol3','La3','Si3','Do']}, octave:{right:['Fa','Sol','La','Si','Do5','Re5','Mi5','Fa5'], left:['Fa3','Sol3','La3','Si3','Do']}}
   };
   function sightPlan(level){
     const n=Math.min(8, Math.max(1, Math.round(Number(level)||1)));
