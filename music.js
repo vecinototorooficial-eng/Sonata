@@ -158,6 +158,25 @@
     const continueStreak = last === prevDate(today);
     return {ok:true, reason:'ready', streak: continueStreak ? (Number(input.streak)||0)+1 : 1};
   }
+  const SEASON_EVENTS=[
+    {id:'winter', months:[12,1,2], name:'Cofre de invierno', emoji:'❄️'},
+    {id:'spring', months:[3,4,5], name:'Cofre de primavera', emoji:'🌱'},
+    {id:'summer', months:[6,7,8], name:'Cofre de verano', emoji:'☀️'},
+    {id:'autumn', months:[9,10,11], name:'Cofre de otoño', emoji:'🍂'}
+  ];
+  function seasonEvent(iso){
+    const text=String(iso||'');
+    const match=text.match(/^(\d{4})-(0[1-9]|1[0-2])/);
+    const month=match?Number(match[2]):0;
+    const found=SEASON_EVENTS.find(item=>item.months.includes(month))||SEASON_EVENTS[0];
+    return {id:found.id, name:found.name, emoji:found.emoji, key:match?`${match[1]}-${match[2]}`:''};
+  }
+  function seasonReward(id, random){
+    const ranges={winter:{xp:[10,18], coins:[12,22]}, spring:{xp:[10,18], coins:[12,22]}, summer:{xp:[12,20], coins:[14,24]}, autumn:{xp:[10,18], coins:[12,22]}};
+    const range=ranges[id]||ranges.winter;
+    const roll=typeof random==='function'?random:Math.random;
+    return {xp:rollBetween(range.xp, roll), coins:rollBetween(range.coins, roll)};
+  }
 
   function dateOk(value){return typeof value==='string' && /^\d{4}-\d{2}-\d{2}$/.test(value);}
   function finiteNumber(value){return typeof value==='number' && Number.isFinite(value);}
@@ -229,6 +248,8 @@
       missedNotes: missed,
       streakFreeze: source.streakFreeze!==false,
       streakFreezeReady: source.streakFreezeReady!==false,
+      freezeTokens: Math.min(5, Math.max(0, Math.floor(Number(source.freezeTokens)||0))),
+      eventChestMonth: /^\d{4}-(0[1-9]|1[0-2])$/.test(String(source.eventChestMonth||'')) ? source.eventChestMonth : '',
       dailyChestDate: dateOk(source.dailyChestDate) ? source.dailyChestDate : '',
       dailyChestStreak: Math.max(0, Math.floor(Number(source.dailyChestStreak)||0)),
       dailyChestGate: source.dailyChestGate!==false,
@@ -1621,7 +1642,7 @@
     earHighLow, earInterval, earChord, echoPattern, sightPhrase, sightPlan, sightExercise, nextSightLevel,
     rhythmPlan, rhythmPattern, rhythmDelta, rhythmLateLimit, rhythmClose, nextRhythmLevel,
     quantizeBeat, sanitizeProjects, encodeMidi, midiFromName, encodeShare, decodeShare,
-    judgeTiming, prevDate, chestTier, rollChestReward, claimDecision, sanitizeProgress, attachProfiles, PROFILE_AVATARS, sanitizeTakes, takeOverlay,
+    judgeTiming, prevDate, chestTier, rollChestReward, claimDecision, seasonEvent, seasonReward, sanitizeProgress, attachProfiles, PROFILE_AVATARS, sanitizeTakes, takeOverlay,
     drawCurrent, glyph, validateCatalog, cosmeticSet
   };
   if(typeof window!=='undefined') window.SonataMusic = api;

@@ -638,7 +638,14 @@
   }
   function chestCard(c){const opened=state.chests[c.id],unlocked=completedCount()>=c.requires;
     return `<article class="chest-card ${c.id}"><div class="chest-rarity">${clean(c.name)}</div><div class="chest-visual">${opened?'🏆':chestSvg(c)}</div><h3>Cofre ${clean(c.name.toLowerCase())}</h3><p>${clean(c.desc)}</p><div class="meta">${opened?`<span>Conseguiste ${opened.xp} XP y ${opened.coins} monedas</span> ${coinIcon(14)}`:`Se desbloquea al completar ${c.requires} ${c.requires===1?'lección':'lecciones'}`}</div><button class="btn" data-chest="${c.id}" ${(!unlocked||opened)?'disabled':''}>${opened?'✓ ABIERTO':unlocked?'ABRIR COFRE':'🔒 AÚN BLOQUEADO'}</button></article>`}
-  function rewards(){return `${heading('Tus cofres','Cuanto más aprendes, mejores recompensas consigues.',coinPill())}${dailyChestCard()}<div class="path-intro"><div><div class="eyebrow">RECOMPENSAS SONATA</div><h2>¡Toca, aprende y descubre!</h2><p>El cofre del día vuelve cada medianoche. Los otros cinco se abren una sola vez y se guardan en este dispositivo.</p></div><span class="big-note">🎁</span></div><button class="btn secondary" data-nav="missions" style="margin:0 0 14px">🎯 VER MISIONES Y GANAR MONEDAS</button>${section('Colección de cofres')}<div class="chest-grid">${CHESTS.map(chestCard).join('')}</div><p class="footer-note">Los cofres no contienen compras, dinero real ni acceso Premium.</p>`}
+  function seasonChestCard(){
+    const today=dailyKey();
+    const event=Music.seasonEvent(today);
+    const opened=state.eventChestMonth===event.key;
+    const action=opened?'<p>Ya has abierto el cofre de este mes.</p>':`<button class="btn gold" id="claimSeasonChest">ABRIR COFRE DE TEMPORADA</button>`;
+    return `<section class="daily-chest"><div><div class="eyebrow">ESTE MES</div><h2>${event.name}</h2><p>Un cofre local por mes natural. Se paga con la práctica, no con dinero.</p>${action}</div><span class="daily-chest-art" aria-hidden="true">${event.emoji}</span></section>`;
+  }
+  function rewards(){return `${heading('Tus cofres','Cuanto más aprendes, mejores recompensas consigues.',coinPill())}${dailyChestCard()}${seasonChestCard()}<div class="path-intro"><div><div class="eyebrow">RECOMPENSAS SONATA</div><h2>¡Toca, aprende y descubre!</h2><p>El cofre del día vuelve cada medianoche. Los otros cinco se abren una sola vez y se guardan en este dispositivo.</p></div><span class="big-note">🎁</span></div><button class="btn secondary" data-nav="missions" style="margin:0 0 14px">🎯 VER MISIONES Y GANAR MONEDAS</button>${section('Colección de cofres')}<div class="chest-grid">${CHESTS.map(chestCard).join('')}</div><p class="footer-note">Los cofres no contienen compras, dinero real ni acceso Premium.</p>`}
   function skinPreview(skin){return `<div class="skin-preview ${skin.id}" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><i></i><i></i><i></i></div>`}
   function cosmeticCard(item, ownedList, equipped, kind){
     const owned=(ownedList||[]).includes(item.id);
@@ -852,7 +859,9 @@
         ${trendChart()}
         ${missedList()}
         <p>Racha de práctica: <strong>${state.streak}</strong> ${state.streak===1?'día':'días'}. ${state.streakFreezeReady?'La congelación está lista.':'La congelación se usó y vuelve al practicar.'}</p>
-        <label class="debug-label"><input id="streakFreeze" type="checkbox" ${state.streakFreeze?'checked':''}><span>Congelar la racha si falta un día</span></label>
+        <p><span>Congelaciones compradas:</span> <strong>${state.freezeTokens||0}</strong>. <span>Cada una cuesta 60 monedas y cubre un día que falte.</span></p>
+        <button class="btn secondary" id="buyFreeze" ${(state.coins||0)<60||(state.freezeTokens||0)>=5?'disabled':''}>${coinIcon(14)}<span>60 · COMPRAR CONGELACIÓN</span></button>
+        <label class="debug-label"><input id="streakFreeze" type="checkbox" ${state.streakFreeze?'checked':''}><span>Usar una congelación si falta un día</span></label>
         <p>Objetivo diario</p>
         <div class="stats-switch">${[5,10,15].map(min=>`<button class="btn ${state.dailyGoal===min?'':'secondary'}" data-goal="${min}">${min} min</button>`).join('')}</div>
         <label class="debug-label"><input id="chestGate" type="checkbox" ${state.dailyChestGate?'checked':''}><span>Pedir un ejercicio para el cofre diario</span></label>
@@ -2354,6 +2363,7 @@
     const missedOne=state.lastDay&&state.lastDay===shiftDay(-2);
     if(state.lastDay===yesterday){state.streak+=1;state.streakFreezeReady=true;}
     else if(state.streakFreeze&&state.streakFreezeReady&&missedOne&&state.streak>0){state.streak+=1;state.streakFreezeReady=false;}
+    else if(state.streakFreeze&&(state.freezeTokens||0)>0&&missedOne&&state.streak>0){state.streak+=1;state.freezeTokens-=1;}
     else state.streak=1;
     state.lastDay=today;
   }
@@ -3185,7 +3195,7 @@
     const goalChoice=e.target.closest('[data-goal-choice]');if(goalChoice){finishPlacement(goalChoice.dataset.goalChoice);return}
     if(e.target.closest('[data-review]')){startReview();return}
     if(e.target.closest('[data-warmup]')){startScaleWarmup();return}
-    const placeKey=route==='placement'&&e.target.closest('[data-note]');
+    const placeKey=route==='placement'&&e.target.closest('[data-note]:not(html)');
     if(placeKey){
       const note=placeKey.dataset.note;
       if(placePhase==='read'){
@@ -3225,7 +3235,9 @@
       if(selected?.earned()){state.equippedBadge=selected.id;save();navigate(route);toast(`¡Insignia ${selected.name} equipada!`)}
       return;
     }
-    const note=e.target.closest('[data-note]');if(note){
+    if(e.target.closest('#buyFreeze')){if((state.freezeTokens||0)>=5){toast('Ya tienes 5 congelaciones.');return}if((state.coins||0)<60){toast('Necesitas más monedas. ¡Practica a diario y abre cofres!');return}state.coins-=60;state.freezeTokens=(state.freezeTokens||0)+1;save();navigate('profile');toast('Congelación comprada.');return}
+    if(e.target.closest('#claimSeasonChest')){const today=dailyKey();const event=Music.seasonEvent(today);if(!event.key||state.eventChestMonth===event.key){toast('Ya has abierto el cofre de este mes.');return}const reward=Music.seasonReward(event.id);state.eventChestMonth=event.key;state.xp+=reward.xp;state.coins+=reward.coins;save();navigate('rewards');toast(`¡${event.name}! +${reward.xp} XP y +${reward.coins} monedas`);return}
+    const note=e.target.closest('[data-note]:not(html)');if(note){
       if(route==='musicianship'){musicianshipNote(note.dataset.note);return}
       if(route==='composer'){composerNote(note.dataset.note, false, false);return}
       handleNote(note.dataset.note);return
