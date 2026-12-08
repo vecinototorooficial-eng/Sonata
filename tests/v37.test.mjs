@@ -39,6 +39,17 @@ for (let level = 1; level <= 8; level++) {
     });
   }
 }
+function heard(level, hand){
+  const names = new Set();
+  for (let seed = 1; seed <= 80; seed++) {
+    music.sightExercise(level, seed).notes.forEach(step => step[hand].forEach(name => names.add(name)));
+  }
+  return names.size;
+}
+assert.equal(heard(7, 'left'), 5);
+assert.equal(heard(7, 'right'), 5);
+assert.equal(heard(8, 'left'), 8);
+assert.equal(heard(8, 'right'), 8);
 
 assert.equal(music.nextSightLevel(1, 95), 2);
 assert.equal(music.nextSightLevel(3, 70), 3);
