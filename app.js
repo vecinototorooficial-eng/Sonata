@@ -684,6 +684,9 @@
     next.roster=roster;
     next.library=library;
     state=next;
+    // Adopted profiles may come from older snapshots where welcomeDone wasn't migrated.
+    // If a profile already has progress, it shouldn't re-show the welcome lesson.
+    if(!state.welcomeDone && ((state.xp||0)>0 || Object.keys(state.completed||{}).length>0)) state.welcomeDone=true;
     save();
     applyMicChoice();
     hideMicOverlay();
@@ -2071,6 +2074,11 @@
   }
   function finishActivity(){
     if(!activity)return;
+    // Capture the plan targets before we mutate progress,
+    // so session credit doesn't accidentally reference the next unlock.
+    const nextLessonBefore=nextPlanLesson();
+    const warmLessonBefore=warmPlanLesson(nextLessonBefore);
+    const todaySongBefore=todaySong();
     const accuracy=Math.round(activity.correct/Math.max(1,activity.attempts)*100);
     if(rampGym(accuracy)) return;
     const stars=accuracy>=95?3:accuracy>=75?2:1;
@@ -2098,11 +2106,10 @@
     }
     if(activity.type==='warmup') markSession('warm');
     else if(activity.type==='review') markSession('review');
-    else if(activity.type==='gym' && drillNow && activity.id===drillNow.id) markSession('gym');
-    else if(activity.type==='lesson'){
-      if(warmNow && activity.id===warmNow.id) markSession('warm');
-      if(skillNow && activity.id===skillNow.id) markSession('skill');
-    }else if(activity.type==='song' && songNow && activity.id===songNow.id) markSession('song');
+    else if(activity.type==='gym' && techniqueOfDay() && activity.id===techniqueOfDay().id) markSession('gym');
+    else if(activity.type==='lesson' && warmLessonBefore && activity.id===warmLessonBefore.id) markSession('warm');
+    else if(activity.type==='lesson' && nextLessonBefore && activity.id===nextLessonBefore.id) markSession('skill');
+    else if(activity.type==='song' && todaySongBefore && activity.id===todaySongBefore.id) markSession('song');
     if(!state.practiceDays.includes(today))state.practiceDays.push(today);
     updateStreak();
     trackMissionProgress(activity.type);
