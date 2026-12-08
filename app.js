@@ -127,7 +127,7 @@
       return !!saved && JSON.stringify(saved.ownedSkins)!==JSON.stringify(state.ownedSkins);
     }catch{return false}
   }
-  let route='home',activity=null,audioContext=null,micStream=null,micContext=null,micSource=null,micNode=null,micRaf=null,micTracker=null,ignoreMicUntil=0,micOpening=null,micEpoch=0;
+  let route='home',activity=null,audioContext=null,micStream=null,micContext=null,micSource=null,micNode=null,micRaf=null,micTracker=null,ignoreMicUntil=0,micOpening=null,micPending=null,micOpeningEpoch=0,micEpoch=0;
   const Mic=window.SonataMic;
   const micSession=Mic.createSession();
   function applyMicChoice(){
@@ -2153,10 +2153,34 @@
     if(streamIsLive(micStream) && micContext && micContext.state==='running' && window.SonataPitch) return;
     requestMic();
   }
+  function holdMicPaused(){
+    micSession.resumePending=true;
+    micSession.reacquirePending=true;
+    if(micSession.phase!=='blocked') micSession.phase='paused';
+    paintMicStatus();
+  }
   function requestMic(){
     const epoch=micEpoch;
     micSession.wanted=true;
-    if(micOpening) return micOpening;
+    const queued=Mic.queueMicOpen({
+      pending:!!micPending,
+      sameEpoch:!!micOpening && micOpeningEpoch===epoch,
+      gestureActive:!(navigator.userActivation&&navigator.userActivation.isActive===false),
+      listening:Mic.listeningRoute(micSession.route),
+      wanted:micSession.wanted
+    });
+    if(queued==='join') return micOpening;
+    if(queued==='wait-then-open'||queued==='wait-then-pause'){
+      const waiting=micPending;
+      return waiting.catch(()=>'cancelled').then(()=>{
+        const stillActive=!(navigator.userActivation&&navigator.userActivation.isActive===false);
+        if(queued==='wait-then-pause'||!stillActive||micEpoch!==epoch||!micSession.wanted||!Mic.listeningRoute(micSession.route)){
+          if(micSession.wanted) holdMicPaused();
+          return 'paused';
+        }
+        return requestMic();
+      });
+    }
     primeMicContext();
     if(streamIsLive(micStream)&&micContext&&micContext.state==='running'&&window.SonataPitch){
       Mic.noteGranted(micSession, 'running');
@@ -2189,8 +2213,11 @@
       paintMicStatus();
       return 'granted';
     }).catch(error=>{
-      if(epoch!==micEpoch) return 'cancelled';
       const name=error&&error.name||'';
+      if(epoch!==micEpoch || name==='AbortError'){
+        if(micSession.wanted && micSession.phase!=='blocked') holdMicPaused();
+        return 'cancelled';
+      }
       const lostGesture=name==='NotAllowedError' && navigator.userActivation && navigator.userActivation.isActive===false;
       if(lostGesture){
         micSession.wanted=state.micChoice==='granted' || micSession.wanted;
@@ -2225,8 +2252,13 @@
       if(!document.getElementById('micOverlay')?.classList.contains('show')) showMicHelp(kind);
       paintMicStatus();
       return kind;
-    }).finally(()=>{if(micOpening===opening) micOpening=null;});
+    }).finally(()=>{
+      if(micPending===opening) micPending=null;
+      if(micOpening===opening) micOpening=null;
+    });
+    micPending=opening;
     micOpening=opening;
+    micOpeningEpoch=epoch;
     return micOpening;
   }
   // Navegación y acciones delegadas (sobreviven a renderizados de pantalla).

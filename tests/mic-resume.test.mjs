@@ -115,6 +115,12 @@ assert.equal(Mic.syncChoice(denied, 'denied'), 'stop');
 assert.equal(denied.wanted, false);
 assert.equal(Mic.onGesture(denied), 'none');
 
+assert.equal(Mic.queueMicOpen({pending:false, sameEpoch:false, gestureActive:true, listening:true, wanted:true}), 'open');
+assert.equal(Mic.queueMicOpen({pending:true, sameEpoch:true, gestureActive:true, listening:true, wanted:true}), 'join');
+assert.equal(Mic.queueMicOpen({pending:true, sameEpoch:false, gestureActive:true, listening:true, wanted:true}), 'wait-then-open');
+assert.equal(Mic.queueMicOpen({pending:true, sameEpoch:false, gestureActive:false, listening:true, wanted:true}), 'wait-then-pause');
+assert.equal(Mic.queueMicOpen({pending:true, sameEpoch:false, gestureActive:true, listening:false, wanted:true}), 'wait-then-pause');
+
 const fresh = Mic.createSession();
 assert.equal(Mic.onGesture(fresh, 'keydown'), 'none');
 assert.equal(Mic.noteNavigation(fresh, 'songs'), 'stop');

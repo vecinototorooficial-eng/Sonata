@@ -185,6 +185,13 @@
     return 'stop';
   }
 
+  function queueMicOpen(input){
+    if(!input.pending) return 'open';
+    if(input.sameEpoch) return 'join';
+    if(input.gestureActive && input.listening && input.wanted) return 'wait-then-open';
+    return 'wait-then-pause';
+  }
+
   function onGesture(session){
     if(!listeningRoute(session.route)) return 'none';
     if(session.phase==='blocked' || session.permission==='denied' || session.permission==='insecure' || session.permission==='unsupported') return 'none';
@@ -257,7 +264,7 @@
   const api={
     createSession, LISTENING_ROUTES, SILENCE_MS, listeningRoute, statusLabel, copyKey, log,
     noteContext, noteVisibility, notePageShow, noteFocus, noteTrackEnded, noteTrackMuted, noteDeviceChange,
-    noteFrame, muteFor, tick, watchdog, onGesture, noteNavigation, noteStopped, noteGranted, noteBlocked, syncChoice
+    noteFrame, muteFor, tick, watchdog, onGesture, noteNavigation, noteStopped, noteGranted, noteBlocked, syncChoice, queueMicOpen
   };
   if(typeof window!=='undefined') window.SonataMic=api;
   if(typeof module!=='undefined') module.exports=api;
