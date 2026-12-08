@@ -1571,6 +1571,8 @@
   }
   function shareIdOk(id, kind){
     if(!/^[a-z0-9]+(?:-[a-z0-9]+)?$/.test(id)) return false;
+    // Imported user songs use ids like `u...` and are not part of the public catalog.
+    if(kind==='song'&&/^u[a-z0-9]+$/.test(id)) return true;
     const list=kind==='song'?SONGS:LESSONS;
     return list.some(item=>item.id===id);
   }
@@ -1599,7 +1601,7 @@
     if(kind!=='sketch') return {ok:false};
     try{
       const payload=parts.slice(2).join('.');
-      if(payload.length>1600) return {ok:false};
+      if(payload.length>1790) return {ok:false};
       const json=b64UrlToText(payload);
       if(json.length>6000) return {ok:false};
       const raw=JSON.parse(json);

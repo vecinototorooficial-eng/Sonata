@@ -3493,7 +3493,8 @@
   }
   function copyShare(hash){
     const url=location.origin+location.pathname+location.search+'#'+hash;
-    location.hash=hash;
+    // Avoid triggering the `hashchange` handler that would immediately re-open the shared activity.
+    history.replaceState(null,'',location.pathname+location.search+'#'+hash);
     if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(url).catch(()=>{});
     toast('Enlace copiado.');
   }
