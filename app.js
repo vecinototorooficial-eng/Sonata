@@ -420,6 +420,46 @@
     }).join('');
     return `${heading('Gimnasio técnico','Escalas, arpegios y ejercicios cortos en Do, Sol, Fa y La menor. El metrónomo y el modo espera siguen activos. Si la pasada sale bien, la siguiente va un poco más rápido.')}<p class="notice">Sol mayor y Fa mayor completas usan teclas negras. Este piano practica la parte que cabe en las teclas blancas: cinco dedos en Sol, y el arpegio de Fa. El movimiento contrario llega más adelante.</p>${blocks}`;
   }
+  let openCourseId='';
+  function courseById(id){return (Music.COURSES||[]).find(item=>item.id===id)}
+  function courseStepRecord(step){
+    if(step.kind==='lesson') return LESSONS.find(item=>item.id===step.id)||null;
+    if(step.kind==='song') return SONGS.find(item=>item.id===step.id)||null;
+    if(step.kind==='gym') return Music.TECHNIQUE.find(item=>item.id===step.id)||null;
+    return null;
+  }
+  function courseKindLabel(kind){
+    if(kind==='lesson') return 'Lección';
+    if(kind==='song') return 'Canción';
+    if(kind==='gym') return 'Técnica';
+    return '';
+  }
+  function courseDoneCount(course){
+    return course.steps.filter(step=>Music.courseStepDone(step, state)).length;
+  }
+  function coursesPage(){
+    const cards=Music.COURSES.map(course=>{
+      const done=courseDoneCount(course);
+      return `<article class="plan-card"><div class="eyebrow">${course.emoji} <span>${done} de ${course.steps.length} pasos</span></div><h2>${clean(course.title)}</h2><p>${clean(course.subtitle)}</p><button class="btn" data-course="${course.id}">ABRIR CURSO</button></article>`;
+    }).join('');
+    return `${heading('Cursos','Tres recorridos cortos. El orden es una guía y no borra lo que ya completaste.')}${cards}`;
+  }
+  function coursePage(){
+    const course=courseById(openCourseId);
+    if(!course) return coursesPage();
+    const rows=course.steps.map((step,index)=>{
+      const data=courseStepRecord(step);
+      if(!data) return '';
+      const done=Music.courseStepDone(step, state);
+      const lessonIndex=step.kind==='lesson'?LESSONS.findIndex(item=>item.id===step.id):-1;
+      const blocked=step.kind==='lesson' && !done && !isLocked(data) && lessonIndex>=0 && !isAvailable(lessonIndex);
+      const label=done?'REPETIR':blocked?'MÁS ADELANTE':'EMPEZAR';
+      const attr=blocked?'':step.kind==='lesson'?`data-lesson="${data.id}"`:step.kind==='song'?`data-song="${data.id}"`:`data-gym="${data.id}"`;
+      const detail=step.kind==='song'?(data.desc||''):(data.subtitle||'');
+      return `<article class="lesson-row ${done?'completed':''}"><div class="lesson-symbol">${done?'✅':data.emoji||course.emoji}</div><div class="lesson-copy"><b><span>${index+1}.</span> <span>${clean(data.title)}</span></b><small><span>${courseKindLabel(step.kind)}</span>${detail?` · <span>${clean(detail)}</span>`:''}</small></div><button class="btn ${done||blocked?'secondary':''}" ${blocked?'disabled':attr}>${label}</button></article>`;
+    }).join('');
+    return `${heading(course.title, course.blurb)}<p class="notice"><span>${courseDoneCount(course)} de ${course.steps.length} pasos</span></p><div class="lesson-list">${rows}</div><button class="btn ghost" data-nav="courses">Volver a los cursos</button>`;
+  }
   function home(){
     const nextIndex=LESSONS.findIndex(l=>!state.completed[l.id]&&!isLocked(l));const i=nextIndex<0?LESSONS.length-1:nextIndex,l=LESSONS[i],finish=completedCount();
     const preview=LESSONS.slice(0,5).map((x,j)=>`<div class="mini-step ${state.completed[x.id]?'done':j===i?'current':''}"><i>${state.completed[x.id]?'✓':x.emoji}</i><b>${clean(x.title)}</b><small>${state.completed[x.id]?'Completada':j===i?'Siguiente':''}</small></div>`).join('');
@@ -429,6 +469,7 @@
       ${dailyChestCard()}
       ${goalCard()}
       ${planCard()}
+      <section class="plan-card"><div class="eyebrow">CURSOS</div><h2>Cursos con un orden</h2><p>El primer mes, la mano izquierda y la lectura del ritmo. Usan lecciones y canciones que ya tienes. Tu progreso anterior cuenta.</p><button class="btn" data-nav="courses">VER CURSOS</button></section>
       <section class="plan-card"><div class="eyebrow">TÉCNICA</div><h2>Escalas y arpegios</h2><p>Do, Sol, Fa y La menor, con el metrónomo. Si una pasada sale bien, la siguiente va un poco más rápido.</p><button class="btn" data-nav="gym">ABRIR EL GIMNASIO</button></section>
       <section class="plan-card"><div class="eyebrow">MÚSICOS</div><h2>Oído, teoría y lectura</h2><p>Juegos cortos de oído, lecciones de teoría y frases al azar. Suman XP y no borran tu progreso.</p><button class="btn" data-nav="musicianship">PRACTICAR EL OÍDO</button></section>
       ${section('Continuar aprendiendo','Ver curso','path')}
@@ -1232,12 +1273,12 @@
     if(micNav==='stop') stopInputs();
     else if(micNav==='resume-context') resumeKnownContexts();
     route=next;
-    const pages={home,path,songs,rewards,shop,missions,profile,family:familyPage,premium:paywall,play:playPage,result:resultPage,calibrate:calibratePage,diagnose:diagnosePage,placement:placementPage,musicianship:musicianshipPage,gym:gymPage};
+    const pages={home,path,songs,rewards,shop,missions,profile,family:familyPage,premium:paywall,play:playPage,result:resultPage,calibrate:calibratePage,diagnose:diagnosePage,placement:placementPage,musicianship:musicianshipPage,gym:gymPage,courses:coursesPage,course:coursePage};
     listenStateSource='';listenNoteSource='';
     if(next==='play'&&activity) skipOtherHand();
     main.innerHTML=(pages[next]||home)();
     document.querySelectorAll('.nav-item').forEach(el=>{
-      const on=el.dataset.nav===next||(next==='play'&&el.dataset.nav==='path');
+      const on=el.dataset.nav===next||(next==='play'&&el.dataset.nav==='path')||((next==='courses'||next==='course')&&el.dataset.nav==='path');
       el.classList.toggle('selected', on);
       if(on) el.setAttribute('aria-current','page');
       else el.removeAttribute('aria-current');
@@ -2406,6 +2447,7 @@
     }
     const lesson=e.target.closest('[data-lesson]');if(lesson){startActivity('lesson',lesson.dataset.lesson);return}
     const gym=e.target.closest('[data-gym]');if(gym){startGym(gym.dataset.gym);return}
+    const courseBtn=e.target.closest('[data-course]');if(courseBtn){openCourseId=courseBtn.dataset.course;navigate('course');return}
     const fav=e.target.closest('[data-fav]');if(fav){const id=fav.dataset.fav;state.favourites=state.favourites.includes(id)?state.favourites.filter(item=>item!==id):state.favourites.concat(id);save();navigate('songs');return}
     const removeSong=e.target.closest('[data-delete-song]');if(removeSong){const ask='¿Quitar esta canción de tu lista?';if(confirm(window.SonataI18n?window.SonataI18n.translate(ask):ask)){const id=removeSong.dataset.deleteSong;state.userSongs=state.userSongs.filter(song=>song.id!==id);state.favourites=state.favourites.filter(item=>item!==id);state.recentSongs=state.recentSongs.filter(item=>item!==id);save();navigate('songs');toast('Canción quitada.');}return}
     const song=e.target.closest('[data-song]');if(song){startActivity('song',song.dataset.song);return}
