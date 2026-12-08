@@ -847,6 +847,7 @@
     const fixed=data.fixedHand||'';
     const chartNotes=type==='song'&&state.leadRole==='chords'?Music.leadChartNotes(data):null;
     activity={type,id,title:data.title,notes:Music.normalizeScore(chartNotes||data.notes),index:0,correct:0,mistakes:0,attempts:0,source:'pantalla',finished:false,hand:fixed==='both'?'both':(fixed||'right'),handFocus:'both',chooseHand:!fixed&&!chartNotes,placeHands:!!fixed,waiting:false,loopStart:-1,loopEnd:-1,loopEnabled:false,loopClean:0,passMistakes:0,meter:data.meter||4,pickup:chartNotes?0:(data.pickup||0),fixedHand:fixed,collected:[],expectedBeat:chartNotes?0:-(data.pickup||0),onTime:0,timed:0,origin:null,counting:false,perform:false,missLog:[],stepMissed:false,beatShift:0};
+    if(state.duet){activity.handFocus=state.duetPart==='secondo'?'left':'right';activity.hand=activity.handFocus;activity.chooseHand=false;}
     navigate('play');
     openMicForPractice();
   }
@@ -1102,11 +1103,12 @@
   function pieceUsesBoth(){return !!(activity&&activity.notes.some(step=>step.left.length&&step.right.length));}
   function handsInScore(){return !!(activity&&activity.notes.some(step=>step.left.length)&&activity.notes.some(step=>step.right.length));}
   function metroBar(){
+    const duetPartControl=state.duet?`<label class="cents-label">Mi parte</label><select id="duetPart" aria-label="Parte del dúo"><option value="primo" ${state.duetPart!=='secondo'?'selected':''}>Yo toco el primo</option><option value="secondo" ${state.duetPart==='secondo'?'selected':''}>Yo toco el secondo</option></select>`:'';
     const songNow=activity&&activity.type==='song'?getSong(activity.id):null;
     const leadControls=songNow&&Music.leadSymbol(songNow, 0)?`<label class="cents-label">Estilo</label><select id="backingStyle" aria-label="Estilo del acompañamiento"><option value="block" ${state.backingStyle==='block'?'selected':''}>Bloque</option><option value="broken" ${state.backingStyle==='broken'?'selected':''}>Arpegio</option><option value="waltz" ${state.backingStyle==='waltz'?'selected':''}>Vals</option></select><label class="cents-label">Parte</label><select id="leadRole" aria-label="Quién toca la melodía"><option value="melody" ${state.leadRole!=='chords'?'selected':''}>Yo toco la melodía</option><option value="chords" ${state.leadRole==='chords'?'selected':''}>Yo toco los acordes</option></select>`:'';
     const hands=(handsInScore()||state.duet)?`<div class="hand-focus" role="group" aria-label="Manos por separado"><button class="btn ${activity.handFocus==='left'?'':'secondary'}" data-focus="left">Solo izquierda</button><button class="btn ${(activity.handFocus||'both')==='both'?'':'secondary'}" data-focus="both">Las dos</button><button class="btn ${activity.handFocus==='right'?'':'secondary'}" data-focus="right">Solo derecha</button></div>`:'';
     const tempoNow=shownTempo();
-    return `${hands}<div class="metro" id="metro"><span class="metro-dot" id="metroDot"></span><b id="metroBeat">${state.waitMode?'Espera':state.rhythmOff?'Sin ritmo':'1'}</b><label class="cents-label">BPM <b id="bpmRead">${state.bpm}</b></label><input id="bpmRange" type="range" min="40" max="160" step="1" value="${state.bpm}" aria-label="BPM"><label class="cents-label">Tempo <b id="tempoRead">${tempoNow}</b>%</label><input id="tempoScale" type="range" min="50" max="100" step="5" value="${tempoNow}" aria-label="Tempo"><label class="debug-label"><input id="metroClick" type="checkbox" ${state.metroClick?'checked':''}><span>Clic</span></label><label class="debug-label"><input id="waitModePlay" type="checkbox" ${state.waitMode?'checked':''}><span>Modo espera</span></label><label class="debug-label"><input id="rhythmOffPlay" type="checkbox" ${state.rhythmOff?'checked':''}><span>Practicar sin ritmo</span></label><label class="debug-label"><input id="backingPlay" type="checkbox" ${state.backing?'checked':''}><span>Acompañamiento</span></label>${leadControls}<label class="debug-label"><input id="duetPlay" type="checkbox" ${state.duet?'checked':''}><span>Dúo</span></label></div>
+    return `${hands}<div class="metro" id="metro"><span class="metro-dot" id="metroDot"></span><b id="metroBeat">${state.waitMode?'Espera':state.rhythmOff?'Sin ritmo':'1'}</b><label class="cents-label">BPM <b id="bpmRead">${state.bpm}</b></label><input id="bpmRange" type="range" min="40" max="160" step="1" value="${state.bpm}" aria-label="BPM"><label class="cents-label">Tempo <b id="tempoRead">${tempoNow}</b>%</label><input id="tempoScale" type="range" min="50" max="100" step="5" value="${tempoNow}" aria-label="Tempo"><label class="debug-label"><input id="metroClick" type="checkbox" ${state.metroClick?'checked':''}><span>Clic</span></label><label class="debug-label"><input id="waitModePlay" type="checkbox" ${state.waitMode?'checked':''}><span>Modo espera</span></label><label class="debug-label"><input id="rhythmOffPlay" type="checkbox" ${state.rhythmOff?'checked':''}><span>Practicar sin ritmo</span></label><label class="debug-label"><input id="backingPlay" type="checkbox" ${state.backing?'checked':''}><span>Acompañamiento</span></label>${leadControls}<label class="debug-label"><input id="duetPlay" type="checkbox" ${state.duet?'checked':''}><span>Dúo</span></label>${duetPartControl}</div>
     <div class="loop-bar"><button class="btn secondary" id="markLoopStart">INICIO DEL FRAGMENTO</button><button class="btn secondary" id="markLoopEnd">FIN DEL FRAGMENTO</button><span id="loopStatus">${activity.loopEnabled?`Repetición ${activity.loopClean||0} de ${state.loopGoal}`:'Sin fragmento'}</span><label class="debug-label"><input id="loopAutoPlay" type="checkbox" ${state.loopAutoTempo?'checked':''}><span>+5% al acertar</span></label></div>`;
   }
   function playPage(){
@@ -1136,7 +1138,7 @@
   function progressBarActivity(percent){return `<div class="lesson-progress" aria-label="Progreso del ejercicio"><span id="activityBar" style="width:${percent}%"></span></div>`}
   let takeTimers=[];
   function clearTakePlayback(){takeTimers.forEach(id=>clearTimeout(id));takeTimers=[];}
-  function rememberTake(note, ok){
+  function rememberTake(note, ok, appNote){
     if(!activity||activity.type!=='song'||!activity.recording) return;
     const notes=Array.isArray(note)?note:[note];
     const validNotes=notes.filter(n=>n in NOTES);
@@ -1147,8 +1149,14 @@
     const t=Math.round(performance.now()-activity.recordStarted);
     validNotes.forEach(n=>{
       if(activity.recordEvents.length>=180) return;
-      activity.recordEvents.push({note:n, t, ok:!!ok});
+      const event={note:n, t, ok:!!ok};
+      if(appNote) event.app=true;
+      activity.recordEvents.push(event);
     });
+  }
+  function soundDuet(name){
+    playTone(name, 160);
+    rememberTake(name, true, true);
   }
   function saveTake(){
     if(!activity||activity.type!=='song') return null;
@@ -1542,7 +1550,6 @@
     if(activity.duetIndex===activity.index) return;
     const step=activity.notes[activity.index];
     if(!step) return;
-    activity.duetIndex=activity.index;
     if(step.rest) return;
     const focus=activity.handFocus||'both';
     const extra=Music.duetNotes(step, focus);
@@ -1555,8 +1562,11 @@
         bass=found?found.notes.slice():[];
       }
     }
-    extra.concat(bass).forEach(name=>playTone(name, 160));
     const mine=focus==='both'?Music.stepPitches(step):Music.focusedPitches(step, focus);
+    // Mark duetIndex only when we actually sound the duet part.
+    const shouldSound=inTime()||!mine.length;
+    if(shouldSound) activity.duetIndex=activity.index;
+    if(shouldSound) extra.concat(bass).forEach(soundDuet);
     if(!(extra.length&&!mine.length)) return;
     const wait=inTime()&&activity.origin!=null
       ? Math.max(80, activity.origin+(timelineBeat()+Music.beats(step.dur))*beatMs()-performance.now())
@@ -1888,6 +1898,21 @@
       if(chordNotes.length>1) rememberTake(chordNotes, true);
       else rememberTake(note, true);
     }else rememberTake(note, true);
+    if(state.duet&&!inTime()&&activity.duetIndex!==activity.index){
+      const duetFocus=activity.handFocus||'right';
+      const extra=Music.duetNotes(done, duetFocus);
+      let bass=[];
+      if(!extra.length&&!state.backing&&duetFocus!=='left'){
+        const meter=activity.meter||4;
+        const beat=activity.expectedBeat;
+        if(Math.abs(beat-Math.round(beat))<0.05&&Math.round(beat)%meter===0){
+          const found=Music.backingEvents(getSong(activity.id)||{meter, genre:'clásica'}, beat).find(ev=>ev.kind==='bass');
+          bass=found?found.notes.slice():[];
+        }
+      }
+      extra.concat(bass).forEach(soundDuet);
+      activity.duetIndex=activity.index;
+    }
     const timing=gradeTiming();
     if(activity.missLog) activity.missLog=activity.missLog.filter(i=>i!==activity.index);
     activity.stepMissed=false;
@@ -2935,7 +2960,8 @@
     if(e.target.id==='backingPlay'){state.backing=!!e.target.checked;save();if(activity)activity.duetIndex=-1;if(route==='play')navigate('play');return}
     if(e.target.id==='backingStyle'){state.backingStyle=e.target.value;state.backing=true;save();if(route==='play')navigate('play');return}
     if(e.target.id==='leadRole'){state.leadRole=e.target.value==='chords'?'chords':'melody';save();if(activity&&activity.type==='song')startActivity('song',activity.id);return}
-    if(e.target.id==='duetPlay'){state.duet=!!e.target.checked;if(state.duet&&activity&&(activity.handFocus||'both')==='both'){activity.handFocus='right';if(activity.hand==='both')activity.hand='right';}if(activity){activity.duetIndex=-1;clearDuet();}save();if(route==='play')navigate('play');return}
+    if(e.target.id==='duetPlay'){state.duet=!!e.target.checked;if(state.duet&&activity){activity.handFocus=state.duetPart==='secondo'?'left':'right';activity.hand=activity.handFocus;}if(activity){activity.duetIndex=-1;clearDuet();}save();if(route==='play')navigate('play');return}
+    if(e.target.id==='duetPart'){state.duetPart=e.target.value==='secondo'?'secondo':'primo';if(activity){activity.handFocus=state.duetPart==='secondo'?'left':'right';activity.hand=activity.handFocus;activity.duetIndex=-1;clearDuet();}save();if(route==='play')navigate('play');return}
     if(e.target.id==='loopAuto'||e.target.id==='loopAutoPlay'){state.loopAutoTempo=!!e.target.checked;save();return}
     if(e.target.id==='rhythmOff'||e.target.id==='rhythmOffPlay'){state.rhythmOff=!!e.target.checked;save();if(route==='play'){startMetronome();scheduleRest();}if(e.target.id==='rhythmOff'&&route==='profile')navigate('profile');return}
     if(e.target.id==='latencyRange'){

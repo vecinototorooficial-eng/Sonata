@@ -236,6 +236,7 @@
       backingStyle: source.backingStyle==='broken'?'broken':source.backingStyle==='waltz'?'waltz':'block',
       leadRole: source.leadRole==='chords'?'chords':'melody',
       duet: source.duet===true,
+      duetPart: source.duetPart==='secondo'?'secondo':'primo',
       skinBonusDays: Math.max(0, Math.floor(Number(source.skinBonusDays)||0)),
       learnGoal: ['pop','classical','reading','fun'].includes(source.learnGoal) ? source.learnGoal : '',
       placement: source.placement && typeof source.placement==='object' && ['beginner','reading','rhythm','confident'].includes(source.placement.level) ? {level:source.placement.level, at: dateOk(source.placement.at)?source.placement.at:''} : null,
@@ -1231,7 +1232,8 @@
         events:take.events.filter(ev=>ev&&FREQ[ev.note]&&Number.isFinite(Number(ev.t))).slice(0,180).map(ev=>({
           note:ev.note,
           t:Math.max(0, Math.min(600000, Math.round(Number(ev.t)))),
-          ok:ev.ok===true
+          ok:ev.ok===true,
+          app:ev.app===true
         }))
       })).filter(take=>take.events.length);
       if(takes.length) out[songId]=takes;
@@ -1248,7 +1250,7 @@
       if(step.rest) return;
       focusedPitches(step, focus).forEach(note=>expected.push(note));
     });
-    const played=(events||[]).map(ev=>ev&&ev.note).filter(Boolean);
+    const played=(events||[]).filter(ev=>!(ev&&ev.app)).map(ev=>ev&&ev.note).filter(Boolean);
     const rows=[];
     const length=Math.min(80, Math.max(expected.length, played.length));
     for(let i=0;i<length;i++){
