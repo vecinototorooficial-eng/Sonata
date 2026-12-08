@@ -1831,7 +1831,7 @@
       <div class="lesson-feedback" id="lessonFeedback" role="status" aria-live="polite">🎹 Esperando una nota · toca o activa el micrófono</div>
       ${listenPanel()}
       ${chordHint}
-      ${keyboard()}
+      <div class="stage-keys">${keyboard()}</div>
       ${scoreTimeline()}
       <p class="lesson-help">${activity.type==='welcome'?'Toca la nota grande. Cuatro aciertos y el minuto es tuyo.':activity.type==='gym'?'Sigue el metrónomo. Si aciertas, la siguiente vuelta va un poco más rápido.':activity.type==='warmup'?'Recorre Do, Re, Mi, Fa y Sol para soltar los dedos.':activity.type==='review'?'Estas notas fallaron antes. Tócalas otra vez para espaciar el repaso.':activity.type==='sight'?'Lee cada nota y tócala. Cuentan el micrófono, MIDI y el teclado. Si la precisión es alta, el siguiente ejercicio sube de nivel.':activity.type==='lesson'?clean(getLesson(activity.id).tip):(getSong(activity.id)&&getSong(activity.id).keyboard==='birthday'?'Cumpleaños feliz: toca las letras G, A, B, C, D, E y F en orden.':'Sigue las notas de la canción, una por una.')}</p>
     </section>
