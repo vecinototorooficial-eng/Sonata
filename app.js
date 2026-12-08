@@ -130,9 +130,11 @@
   let route='home',activity=null,audioContext=null,micStream=null,micContext=null,micSource=null,micNode=null,micRaf=null,micTracker=null,ignoreMicUntil=0,micOpening=null,micEpoch=0;
   const Mic=window.SonataMic;
   const micSession=Mic.createSession();
-  if(state.micChoice==='granted'){micSession.wanted=true;micSession.permission='granted';}
-  else if(state.micChoice==='denied'){micSession.permission='denied';micSession.phase='blocked';micSession.blockedKind='denied';micSession.helpShown=true;}
-  else micSession.permission=state.micChoice||'unknown';
+  function applyMicChoice(){
+    const action=Mic.syncChoice(micSession, state.micChoice);
+    if(action==='stop' && (micStream||micOpening)) stopMicrophoneOnly();
+  }
+  applyMicChoice();
   let libraryQuery='', libraryGrade='', libraryGenre='', libraryHand='', libraryFav=false;
   let metroTimer=null, metroTick=null, restTimer=null, performTimer=null, fallRaf=0, practiceStamp=0, chestClock=null;
   let midiInput=null,midiAccess=null,toastTimeout,feedbackTimer=null,demoTimer=null;
@@ -378,7 +380,7 @@
     return null;
   }
   function startScaleWarmup(){
-    stopInputs();
+    stopInputs({mic:false});
     activity={type:'warmup',id:'scale',title:'Escala de Do',notes:Music.normalizeScore(['Do','Re','Mi','Fa','Sol']),index:0,correct:0,mistakes:0,attempts:0,source:'pantalla',finished:false,hand:'right',handFocus:'both',chooseHand:false,placeHands:false,waiting:false,loopStart:-1,loopEnd:-1,loopEnabled:false,loopClean:0,passMistakes:0,meter:4,pickup:0,fixedHand:'right',collected:[],expectedBeat:0,onTime:0,timed:0,origin:null,counting:false,perform:false,missLog:[],stepMissed:false,beatShift:0};
     navigate('play');
     openMicForPractice();
@@ -388,7 +390,7 @@
     const missed=Object.entries(state.missedNotes||{}).sort((a,b)=>b[1]-a[1]).map(([note])=>note);
     const pool=(due.length?due:missed).filter(note=>NOTES[note]).slice(0,4);
     const notes=(pool.length?pool:['Do','Re','Mi','Sol']).flatMap(note=>[note,note]);
-    stopInputs();
+    stopInputs({mic:false});
     activity={type:'review',id:'review',title:'Repaso espaciado',notes:Music.normalizeScore(notes),index:0,correct:0,mistakes:0,attempts:0,source:'pantalla',finished:false,hand:'right',handFocus:'both',chooseHand:false,placeHands:false,waiting:false,loopStart:-1,loopEnd:-1,loopEnabled:false,loopClean:0,passMistakes:0,meter:4,pickup:0,fixedHand:'',collected:[],expectedBeat:0,onTime:0,timed:0,origin:null,counting:false,perform:false,missLog:[],stepMissed:false,beatShift:0};
     navigate('play');
     openMicForPractice();
@@ -578,10 +580,8 @@
     state=next;
     save();
     applyMicChoice();
-  }
-  function applyMicChoice(){
-    const action=Mic.syncChoice(micSession, state.micChoice);
-    if(action==='stop' && micStream) stopMicrophoneOnly();
+    hideMicOverlay();
+    if(state.micChoice!=='granted' && (micStream||micOpening)) stopMicrophoneOnly();
     paintMicStatus();
   }
   function familyStats(snap){
@@ -646,7 +646,7 @@
       if(!isAvailable(index)){toast('Completa primero las lecciones anteriores.');return}
     }else if(songLocked(data)){navigate('premium');return}
     if(type==='song'){state.recentSongs=[id, ...state.recentSongs.filter(item=>item!==id)].slice(0,8); save();}
-    stopInputs();
+    stopInputs({mic:false});
     const fixed=data.fixedHand||'';
     activity={type,id,title:data.title,notes:Music.normalizeScore(data.notes),index:0,correct:0,mistakes:0,attempts:0,source:'pantalla',finished:false,hand:fixed==='both'?'both':(fixed||'right'),handFocus:'both',chooseHand:!fixed,placeHands:!!fixed,waiting:false,loopStart:-1,loopEnd:-1,loopEnabled:false,loopClean:0,passMistakes:0,meter:data.meter||4,pickup:data.pickup||0,fixedHand:fixed,collected:[],expectedBeat:-(data.pickup||0),onTime:0,timed:0,origin:null,counting:false,perform:false,missLog:[],stepMissed:false,beatShift:0};
     navigate('play');
@@ -1435,7 +1435,7 @@
   function beginMistakeRun(notes){
     if(!activity||!notes.length) return;
     const id=activity.id, title=activity.title.replace(/^Fallos de /,''), meter=activity.meter||4;
-    stopInputs();
+    stopInputs({mic:false});
     activity={type:'mistakes',id,title:`Fallos de ${title}`,notes,index:0,correct:0,mistakes:0,attempts:0,source:'pantalla',finished:false,hand:'right',handFocus:'both',chooseHand:false,placeHands:false,waiting:false,loopStart:-1,loopEnd:-1,loopEnabled:false,loopClean:0,passMistakes:0,meter,pickup:0,fixedHand:'',collected:[],expectedBeat:0,onTime:0,timed:0,origin:null,counting:false,perform:false,missLog:[],stepMissed:false,beatShift:0};
     navigate('play');
     openMicForPractice();
@@ -1916,22 +1916,27 @@
     const overlay=document.getElementById('rewardOverlay');overlay.innerHTML=`<div class="prize" role="dialog" aria-modal="true" aria-label="Recompensa"><span class="chest-icon">${chestSvg(c,"-prize")}</span><div class="eyebrow">COFRE ${clean(c.name.toUpperCase())}</div><h2>¡Qué recompensa!</h2><div class="big-reward">+${xp} XP · +${coins} ${coinIcon(28)}</div><p>¡Sigue aprendiendo para desbloquear el siguiente cofre!</p><button class="btn" id="dismissPrize">¡GENIAL!</button></div>`;overlay.classList.add('show');overlay.setAttribute('aria-hidden','false');document.getElementById('dismissPrize').focus();
   }
   function dismissPrize(){const ov=document.getElementById('rewardOverlay');ov.classList.remove('show');ov.setAttribute('aria-hidden','true');ov.innerHTML=''}
-  function stopInputs(){
-    micEpoch++;
+  function stopInputs({mic=true}={}){
     stopMetronome();
     clearDuet();
     stopFalling();
     endPracticeClock();
     clearTimeout(feedbackTimer);feedbackTimer=null;clearTimeout(demoTimer);demoTimer=null;
-    if(micRaf)cancelAnimationFrame(micRaf);micRaf=null;
-    if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null}
-    if(micNode){micNode.disconnect();micNode=null}
-    if(micSource){micSource.disconnect();micSource=null}
-    if(micContext){micContext.onstatechange=null;micContext.close().catch(()=>{});micContext=null}
-    Mic.noteStopped(micSession);
+    if(mic){
+      micEpoch++;
+      micOpening=null;
+      if(micRaf)cancelAnimationFrame(micRaf);micRaf=null;
+      if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null}
+      if(micNode){micNode.disconnect();micNode=null}
+      if(micSource){micSource.disconnect();micSource=null}
+      if(micContext){micContext.onstatechange=null;micContext.close().catch(()=>{});micContext=null}
+      Mic.noteStopped(micSession);
+    }
     if(midiInput){midiInput.onmidimessage=null;midiInput=null}
   }
   function stopMicrophoneOnly(){
+    micEpoch++;
+    micOpening=null;
     if(micRaf)cancelAnimationFrame(micRaf);micRaf=null;
     if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null}
     if(micNode){micNode.disconnect();micNode=null}
@@ -2162,7 +2167,11 @@
     if(!secure){Mic.noteBlocked(micSession,'insecure');showMicHelp('insecure');paintMicStatus();return Promise.resolve('insecure');}
     if(!navigator.mediaDevices?.getUserMedia){Mic.noteBlocked(micSession,'unsupported');showMicHelp('unsupported');paintMicStatus();return Promise.resolve('unsupported');}
     if(!window.SonataPitch){
-      return ensurePitch().then(()=>requestMic()).catch(()=>{showMicHelp('unsupported');paintMicStatus();return 'unsupported';});
+      const allowAfterPitch=!!(navigator.userActivation&&navigator.userActivation.isActive);
+      return ensurePitch().then(()=>{
+        if(allowAfterPitch && navigator.userActivation && navigator.userActivation.isActive) return requestMic();
+        return 'pitch-ready';
+      }).catch(()=>{showMicHelp('unsupported');paintMicStatus();return 'unsupported';});
     }
     const open=constraints=>navigator.mediaDevices.getUserMedia(constraints);
     micOpening=open(MIC_CONSTRAINTS).catch(error=>{
@@ -2179,6 +2188,7 @@
       paintMicStatus();
       return 'granted';
     }).catch(error=>{
+      if(epoch!==micEpoch) return 'cancelled';
       const name=error&&error.name||'';
       const lostGesture=name==='NotAllowedError' && navigator.userActivation && navigator.userActivation.isActive===false;
       if(lostGesture){
@@ -2227,6 +2237,8 @@
       save();
       applyMicChoice();
       hideMicOverlay();
+      if(state.micChoice!=='granted' && (micOpening||micStream)) stopMicrophoneOnly();
+      paintMicStatus();
       return;
     }
     if(e.target.closest('#calibrateDone')){navigate('path');return}
@@ -2518,11 +2530,9 @@
     if(action==='none') return;
     if(action==='show-blocked'){showMicHelp(micSession.blockedKind||'denied');paintMicStatus();return;}
     if(action==='load-pitch'){
+      const allowAfterPitch=!!(navigator.userActivation&&navigator.userActivation.isActive);
       ensurePitch().then(()=>{
-        micSession.pitchReady=!!window.SonataPitch;
-        micSession.resumePending=true;
-        paintMicStatus();
-        toast('El micrófono está listo. Pulsa otra vez para activarlo.');
+        if(allowAfterPitch && navigator.userActivation && navigator.userActivation.isActive) resumeMicFromGesture();
       }).catch(()=>{});
       return;
     }
