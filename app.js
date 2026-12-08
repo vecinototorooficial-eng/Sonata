@@ -1184,11 +1184,15 @@
     const loop=project.bars*4;
     const latencyMs=applyLatency?Number(state.latencyMs)||0:0;
     const adjustedNow=applyLatency?now-latencyMs:now;
-    const elapsed=(adjustedNow-composerRun.origin)/beatMs;
-    const beat=elapsed<0?0:((elapsed%loop)+loop)%loop;
+    // Latency compensation can make the computed time slightly negative near the start of a take;
+    // clamp instead of wrapping so opening notes don't jump to the loop tail.
+    const raw=(adjustedNow-composerRun.origin)/beatMs;
+    const beat=raw<0?0:((raw%loop)+loop)%loop;
     lastByName[name]=now;
     composerRun.draft.push({name, beat, beats:1});
-    if(!fromMic) playTone(name, 180);
+    const muteSpeakerEcho=!fromMic&&project.layers.length===0;
+    const muteMs=muteSpeakerEcho?Math.max(180, (state.latencyMs||0)+90):0;
+    playTone(name, muteMs);
     const status=document.getElementById('composerStatus');
     if(status) status.textContent=`${composerRun.draft.length} notas`;
   }
@@ -3441,8 +3445,8 @@
     }
     if(route==='composer'){
       if(e.repeat||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) return;
-      const played=noteFromComputerKey(e);
-      if(played){e.preventDefault();composerNote(played, false);}
+      const note=noteFromComputerKey(e);
+      if(note){e.preventDefault();composerNote(note, false);}
       return;
     }
     if((route!=='play'&&route!=='musicianship')||e.repeat||['INPUT','TEXTAREA'].includes(document.activeElement?.tagName))return;

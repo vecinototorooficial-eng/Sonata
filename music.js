@@ -1430,8 +1430,12 @@
   function quantizeBeat(beat, grid, loopBeats){
     const loop=Math.max(1, Number(loopBeats)||16);
     const wrapped=((Number(beat)||0)%loop+loop)%loop;
-    if(grid==='off') return Math.floor(wrapped*100+1e-6)/100;
-    const step=grid==='q'?1:grid==='e'?0.5:0.25;
+    if(grid!=='q'&&grid!=='e'){
+      const quant=Math.round(wrapped*100)/100;
+      // Keep within [0, loop) even when rounding lands exactly on the loop boundary.
+      return quant>=loop ? loop-0.01 : quant;
+    }
+    const step=grid==='q'?1:0.5;
     const snapped=Math.round(wrapped/step)*step;
     return Math.round((snapped%loop)*4)/4;
   }
@@ -1464,9 +1468,11 @@
           const name=String(note&&note.name||'');
           if(!FREQ[name]||midiFromName(name)==null) return;
           let beat=((Number(note.beat)||0)%loop+loop)%loop;
-          beat=Math.round(beat*1000)/1000;
-          let beats=Math.min(4, Math.max(0.01, Math.round((Number(note.beats)||1)*2)/2));
-          if(beat+beats>loop) beats=Math.max(0.01, loop-beat);
+          beat=Math.round(beat*100)/100;
+          if(beat>=loop) beat=0;
+          let beats=Math.min(4, Math.max(0.05, Number(note.beats)||1));
+          if(beat+beats>loop) beats=Math.round((loop-beat)*100)/100;
+          if(beats<=0) return;
           notes.push({name, beat, beats});
         });
         if(notes.length) layers.push({notes});
@@ -1515,23 +1521,23 @@
     });
 
     // MIDI note-offs (same pitch/channel) cut off any overlapping notes for that pitch.
-    // To keep repeated notes/unisons intact, extend each overlapping interval to the
-    // maximum end time of its connected overlap component.
     Array.from(notesByNum.entries()).forEach(([num, arr])=>{
       arr.sort((a,b)=>a.start-b.start||a.end-b.end);
-      for(let i=0; i<arr.length; i++){
-        let compEnd=arr[i].end;
-        let j=i;
-        while(j+1<arr.length && arr[j+1].start<compEnd){
-          j++;
-          compEnd=Math.max(compEnd, arr[j].end);
+      let compStart=arr[0].start, compEnd=arr[0].end;
+      const MERGE_EPS=1e-6;
+      for(let i=1;i<arr.length;i++){
+        const {start, end}=arr[i];
+        // Merge only on real overlap; touching notes should remain separate.
+        if(start<compEnd-MERGE_EPS) compEnd=Math.max(compEnd, end);
+        else {
+          timed.push({tick:compStart, data:[0x90, num, 80]});
+          timed.push({tick:compEnd, data:[0x80, num, 0]});
+          compStart=start;
+          compEnd=end;
         }
-        // Emit a single sustained note per connected overlap component.
-        // This prevents later note-offs on the same MIDI pitch from cutting the earlier note.
-        timed.push({tick:arr[i].start, data:[0x90, num, 80]});
-        timed.push({tick:compEnd, data:[0x80, num, 0]});
-        i=j;
       }
+      timed.push({tick:compStart, data:[0x90, num, 80]});
+      timed.push({tick:compEnd, data:[0x80, num, 0]});
     });
     timed.push({tick:endTick, data:[0xff,0x2f,0x00]});
     timed.sort((a,b)=>a.tick-b.tick||a.data[0]-b.data[0]);
