@@ -253,7 +253,8 @@
       midiId: String(source.midiId||'').replace(/[<>]/g,'').trim().slice(0, 120),
       welcomeDone: source.welcomeDone===true,
       sessionDay: dateOk(source.sessionDay) ? source.sessionDay : '',
-      sessionSteps: ['warm','skill','song','review','gym'].filter(id=>Array.isArray(source.sessionSteps)&&source.sessionSteps.includes(id))
+      sessionSteps: ['warm','skill','song','review','gym'].filter(id=>Array.isArray(source.sessionSteps)&&source.sessionSteps.includes(id)),
+      sightLevel: Math.min(8, Math.max(1, Math.round(Number(source.sightLevel)||1)))
     };
   }
   function sanitizeGym(value){
@@ -323,6 +324,48 @@
     const notes=[];
     for(let i=0;i<size;i++) notes.push(pool[Math.floor(rng()*pool.length)]);
     return notes;
+  }
+  const SIGHT_LEVELS=[
+    {level:1, hands:'right', key:'do', range:'five', rhythm:'q', count:4, meter:4},
+    {level:2, hands:'right', key:'do', range:'five', rhythm:'qh', count:6, meter:4},
+    {level:3, hands:'right', key:'sol', range:'five', rhythm:'q', count:6, meter:4},
+    {level:4, hands:'left', key:'do', range:'five', rhythm:'q', count:6, meter:4},
+    {level:5, hands:'right', key:'do', range:'octave', rhythm:'qe', count:8, meter:4},
+    {level:6, hands:'both', key:'do', range:'five', rhythm:'q', count:8, meter:4},
+    {level:7, hands:'both', key:'sol', range:'five', rhythm:'qh', count:8, meter:3},
+    {level:8, hands:'both', key:'fa', range:'octave', rhythm:'qe', count:8, meter:4}
+  ];
+  const SIGHT_NOTES={
+    do:{five:{right:['Do','Re','Mi','Fa','Sol'], left:['Do3','Re3','Mi3','Fa3','Sol3']}, octave:{right:['Do','Re','Mi','Fa','Sol','La','Si','Do5'], left:['Do3','Re3','Mi3','Fa3','Sol3','La3','Si3','Do']}},
+    sol:{five:{right:['Sol','La','Si','Do5','Re5'], left:['Sol3','La3','Si3','Do','Re']}, octave:{right:['Sol','La','Si','Do5','Re5','Mi5','Fa5','Sol5'], left:['Sol3','La3','Si3','Do','Re','Mi','Fa','Sol']}},
+    fa:{five:{right:['Fa','Sol','La','Si','Do5'], left:['Fa3','Sol3','La3','Si3','Do']}, octave:{right:['Fa','Sol','La','Si','Do5','Re5','Mi5','Fa5'], left:['Fa3','Sol3','La3','Si3','Do','Re','Mi','Fa']}}
+  };
+  function sightPlan(level){
+    const n=Math.min(8, Math.max(1, Math.round(Number(level)||1)));
+    return SIGHT_LEVELS[n-1];
+  }
+  function sightExercise(level, seed){
+    const plan=sightPlan(level);
+    const rng=mulberry32(seed);
+    const durs=plan.rhythm==='qh'?['q','h']:plan.rhythm==='qe'?['q','e']:['q'];
+    const pools=SIGHT_NOTES[plan.key][plan.range];
+    const notes=[];
+    for(let i=0;i<plan.count;i++){
+      const dur=durs[Math.floor(rng()*durs.length)];
+      const hand=plan.hands==='both'?(i%2?'left':'right'):plan.hands;
+      const pool=pools[hand];
+      const name=pool[Math.floor(rng()*pool.length)];
+      notes.push({right:hand==='right'?[name]:[], left:hand==='left'?[name]:[], dur, rest:false});
+    }
+    return {level:plan.level, key:plan.key, hands:plan.hands, range:plan.range, rhythm:plan.rhythm, meter:plan.meter, notes};
+  }
+  function nextSightLevel(level, accuracy){
+    const current=sightPlan(level).level;
+    if(typeof accuracy!=='number'||!Number.isFinite(accuracy)) return current;
+    const score=accuracy;
+    if(score>=90) return Math.min(8, current+1);
+    if(score<60) return Math.max(1, current-1);
+    return current;
   }
   function sightPhrase(level, seed){
     const rng=mulberry32(seed);
@@ -1227,7 +1270,7 @@
     solfege, isBass, beats, effectiveBpm, bumpTempo, focusedPitches, normalizeEvent, normalizeScore, stepPitches, leadPitch, stepHand,
     planSlices, suggestLevel, reviewDue, scheduleReview, addDays, GOAL_SONGS, upcomingWindow,
     songGenre, songHand, filterSongs, parseMidi, parseMusicXml, practiceMinutes, backingEvents, duetNotes, courseStepDone, latencyFromTaps, latencyTapIndex, weekReport, skillScores, midiEvent, midiNoteName,
-    earHighLow, earInterval, earChord, echoPattern, sightPhrase,
+    earHighLow, earInterval, earChord, echoPattern, sightPhrase, sightPlan, sightExercise, nextSightLevel,
     judgeTiming, prevDate, chestTier, rollChestReward, claimDecision, sanitizeProgress, attachProfiles, PROFILE_AVATARS, sanitizeTakes, takeOverlay,
     drawCurrent, glyph, validateCatalog
   };

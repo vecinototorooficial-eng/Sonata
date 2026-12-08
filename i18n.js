@@ -1070,7 +1070,27 @@
   "Una hora de práctica": "One hour of practice",
   "Racha de siete días": "Seven-day streak",
   "Cinco canciones": "Five songs",
-  "Tres ejercicios de técnica": "Three technique exercises"
+  "Tres ejercicios de técnica": "Three technique exercises",
+  "LECTURA": "READING",
+  "Entrenador de lectura": "Sight-reading trainer",
+  "Una frase corta al azar. El nivel cambia con tu precisión. Vale el micrófono, MIDI o el teclado. Solo teclas blancas.": "A short random phrase. The level changes with your accuracy. The microphone, MIDI or the keyboard all count. White keys only.",
+  "Nivel": "Level",
+  "Do mayor": "C major",
+  "Posición de Sol, teclas blancas": "G position, white keys",
+  "Posición de Fa, teclas blancas": "F position, white keys",
+  "Mano derecha": "Right hand",
+  "Mano izquierda": "Left hand",
+  "Las dos manos": "Both hands",
+  "Negras": "Quarter notes",
+  "Negras y blancas": "Quarters and half notes",
+  "Negras y corcheas": "Quarters and eighth notes",
+  "Cinco notas": "Five notes",
+  "Una octava": "One octave",
+  "EMPEZAR LECTURA": "START READING",
+  "Lectura a primera vista": "Sight-reading",
+  "Lee cada nota y tócala. Cuentan el micrófono, MIDI y el teclado. Si la precisión es alta, el siguiente ejercicio sube de nivel.": "Read each note and play it. The microphone, MIDI and the keyboard all count. A high accuracy score raises the next exercise.",
+  "¡Lectura lista!": "Reading done!",
+  "Siguiente nivel": "Next level"
 };
   const regexes = [
     [new RegExp("^¡Hola de nuevo! 👋$"),"Welcome back! 👋"],

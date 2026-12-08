@@ -514,6 +514,7 @@
       <section class="plan-card"><div class="eyebrow">CURSOS</div><h2>Cursos con un orden</h2><p>El primer mes, la mano izquierda y la lectura del ritmo. Usan lecciones y canciones que ya tienes. Tu progreso anterior cuenta.</p><button class="btn" data-nav="courses">VER CURSOS</button></section>
       <section class="plan-card"><div class="eyebrow">TÉCNICA</div><h2>Escalas y arpegios</h2><p>Do, Sol, Fa y La menor, con el metrónomo. Si una pasada sale bien, la siguiente va un poco más rápido.</p><button class="btn" data-nav="gym">ABRIR EL GIMNASIO</button></section>
       <section class="plan-card"><div class="eyebrow">MÚSICOS</div><h2>Oído, teoría y lectura</h2><p>Juegos cortos de oído, lecciones de teoría y frases al azar. Suman XP y no borran tu progreso.</p><button class="btn" data-nav="musicianship">PRACTICAR EL OÍDO</button></section>
+      ${sightCard()}
       ${section('Continuar aprendiendo','Ver curso','path')}
       <section class="hero"><div class="hero-art"><div class="sheet"><span>♫</span></div></div><div class="hero-copy"><div class="eyebrow">UNIDAD ${l.unit} · ${l.unit===1?'FUNDAMENTOS':'NIVEL INTERMEDIO'}</div><h2>${clean(l.title)}</h2><p><span>${clean(l.subtitle)}</span>. <span>Practica nota a nota y consigue estrellas.</span></p><button class="btn" data-lesson="${l.id}">${isLocked(l)?'VER SONATA COMPLETO':finish===LESSONS.length?'REPETIR LECCIÓN':'CONTINUAR →'}</button></div></section>
       <section class="stats"><div class="stat"><div class="s-icon">✦</div><div><b>${state.xp} XP</b><small>Experiencia</small></div></div><div class="stat"><div class="s-icon">🔥</div><div><b>${state.streak} ${state.streak===1?'día':'días'}</b><small>Racha de práctica</small></div></div><div class="stat"><div class="s-icon">🎵</div><div><b>${finish} de ${LESSONS.length}</b><small>Lecciones</small></div></div></section>
@@ -847,6 +848,21 @@
     navigate('play');
     openMicForPractice();
   }
+  function sightCard(){
+    const plan=Music.sightPlan(state.sightLevel||1);
+    const key=plan.key==='sol'?'Posición de Sol, teclas blancas':plan.key==='fa'?'Posición de Fa, teclas blancas':'Do mayor';
+    const hands=plan.hands==='left'?'Mano izquierda':plan.hands==='both'?'Las dos manos':'Mano derecha';
+    const rhythm=plan.rhythm==='qh'?'Negras y blancas':plan.rhythm==='qe'?'Negras y corcheas':'Negras';
+    const range=plan.range==='octave'?'Una octava':'Cinco notas';
+    return `<section class="plan-card"><div class="eyebrow">LECTURA</div><h2>Entrenador de lectura</h2><p>Una frase corta al azar. El nivel cambia con tu precisión. Vale el micrófono, MIDI o el teclado. Solo teclas blancas.</p><p><span>Nivel</span> <span>${plan.level} de 8</span> · <span>${key}</span> · <span>${hands}</span> · <span>${rhythm}</span> · <span>${range}</span></p><button class="btn" id="startSight">EMPEZAR LECTURA</button></section>`;
+  }
+  function startSight(){
+    const exercise=Music.sightExercise(state.sightLevel||1, Date.now()%100000);
+    stopInputs({mic:false});
+    activity={type:'sight',id:'sight',title:'Lectura a primera vista',notes:Music.normalizeScore(exercise.notes),index:0,correct:0,mistakes:0,attempts:0,source:'pantalla',finished:false,hand:exercise.hands==='both'?'both':exercise.hands,handFocus:'both',chooseHand:false,placeHands:true,waiting:false,loopStart:-1,loopEnd:-1,loopEnabled:false,loopClean:0,passMistakes:0,meter:exercise.meter,pickup:0,fixedHand:exercise.hands,collected:[],expectedBeat:0,onTime:0,timed:0,origin:null,counting:false,perform:false,missLog:[],stepMissed:false,beatShift:0};
+    navigate('play');
+    openMicForPractice();
+  }
   // Guía ilustrativa para principiantes; no sustituye la digitación de una partitura revisada.
   // Pulgar=1 en las dos manos. En la derecha el 1 cae en la nota más grave de la posición; en la izquierda, en la más aguda.
   // Tres posiciones sencillas cubren el registro utilizado en este MVP.
@@ -1105,7 +1121,7 @@
       ${chordHint}
       ${keyboard()}
       ${scoreTimeline()}
-      <p class="lesson-help">${activity.type==='welcome'?'Toca la nota grande. Cuatro aciertos y el minuto es tuyo.':activity.type==='gym'?'Sigue el metrónomo. Si aciertas, la siguiente vuelta va un poco más rápido.':activity.type==='warmup'?'Recorre Do, Re, Mi, Fa y Sol para soltar los dedos.':activity.type==='review'?'Estas notas fallaron antes. Tócalas otra vez para espaciar el repaso.':activity.type==='lesson'?clean(getLesson(activity.id).tip):(getSong(activity.id)&&getSong(activity.id).keyboard==='birthday'?'Cumpleaños feliz: toca las letras G, A, B, C, D, E y F en orden.':'Sigue las notas de la canción, una por una.')}</p>
+      <p class="lesson-help">${activity.type==='welcome'?'Toca la nota grande. Cuatro aciertos y el minuto es tuyo.':activity.type==='gym'?'Sigue el metrónomo. Si aciertas, la siguiente vuelta va un poco más rápido.':activity.type==='warmup'?'Recorre Do, Re, Mi, Fa y Sol para soltar los dedos.':activity.type==='review'?'Estas notas fallaron antes. Tócalas otra vez para espaciar el repaso.':activity.type==='sight'?'Lee cada nota y tócala. Cuentan el micrófono, MIDI y el teclado. Si la precisión es alta, el siguiente ejercicio sube de nivel.':activity.type==='lesson'?clean(getLesson(activity.id).tip):(getSong(activity.id)&&getSong(activity.id).keyboard==='birthday'?'Cumpleaños feliz: toca las letras G, A, B, C, D, E y F en orden.':'Sigue las notas de la canción, una por una.')}</p>
     </section>
     <div class="lesson-controls"><button class="btn secondary" id="hearTarget">🔊 ESCUCHAR NOTA</button><button class="btn secondary" id="demoSequence">▶ ESCUCHAR FRAGMENTO</button>${activity.type==='song'?`<button class="btn ghost" id="togglePerform" aria-pressed="${activity.perform?'true':'false'}">${activity.perform?'PRÁCTICA':'ACTUACIÓN'}</button><button class="btn ghost" id="toggleRecord" aria-pressed="${activity.recording?'true':'false'}">${activity.recording?'DETENER TOMA':'GRABAR TOMA'}</button>`:''}<button class="btn ghost" id="toggleFall" aria-pressed="${noteView()==='fall'?'true':'false'}">${noteView()==='fall'?'PENTAGRAMA':'NOTAS QUE CAEN'}</button><button class="btn ghost" id="toggleLoop" aria-pressed="${activity.loopEnabled}">⟳ ${activity.loopEnabled?'QUITAR BUCLE':'REPETIR 4 NOTAS'}</button>${micToggleButton()}<button class="btn ghost" data-nav="diagnose">DIAGNÓSTICO</button><button class="btn ghost" data-nav="calibrate">PROBAR DO</button><button class="btn ghost" id="enableMidi">🎹 MIDI</button></div>
     <div class="source-status" id="sourceStatus">Teclado del ordenador: C D E F G A B. Si la nota esperada es aguda, esa letra la toca. Mayús+letra fuerza la octava 5 y 8 es Do agudo. La pantalla, el micrófono y MIDI también valen.</div>
@@ -1162,9 +1178,10 @@
   function resultPage(){if(!activity)return home();const count=activity.correct,accuracy=Math.round(activity.correct/Math.max(1,activity.attempts)*100);const stars=accuracy>=95?3:accuracy>=75?2:1;const isLesson=activity.type==='lesson',data=isLesson?getLesson(activity.id):getSong(activity.id);
     const rhythm=activity.timed?Math.round(activity.onTime/activity.timed*100):null;
     const misses=Array.isArray(activity.missLog)?activity.missLog.length:0;
-    const nextNav=activity.type==='welcome'||activity.type==='review'||activity.type==='warmup'||activity.type==='gym'?'home':isLesson?'path':'songs';
-    const doneTitle=activity.type==='welcome'?'¡Primer minuto listo!':activity.type==='review'?'¡Repaso completado!':activity.type==='warmup'?'¡Calentamiento listo!':activity.type==='gym'?'¡Técnica lista!':activity.type==='mistakes'?'¡Fallos repasados!':isLesson?'¡Lección completada!':'¡Canción completada!';
-    return `<div class="result"><div class="result-burst">🎉</div><h1>${doneTitle}</h1>${misses?`<p>${misses} notas se quedaron fuera.</p>`:'<p>¡Has llegado hasta la última nota!</p>'}<div class="stars" aria-label="${stars} ${stars===1?'estrella':'estrellas'}">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><div class="result-stats"><div><strong>${accuracy}%</strong><small>Precisión</small></div><div><strong>${rhythm==null?'Sin ritmo':rhythm+'%'}</strong><small>Ritmo</small></div><div><strong>${count}</strong><small>Notas correctas</small></div><div><strong>+${activity.awardedXP||0}</strong><small>XP nuevos</small></div></div><p>${activity.awardedCoins?`<span class="coin-price">${coinIcon(16)}<span>+${activity.awardedCoins} monedas por practicar hoy.</span></span> `:''}<span>${activity.newChest?'🎁 ¡Has desbloqueado un cofre! Ve a Recompensas para abrirlo.':'Mejora tus estrellas repitiendo la actividad.'}</span></p><div class="actions">${misses?`<button class="btn secondary" id="replayMistakes">REPETIR FALLOS</button>`:''}<button class="btn secondary" id="retryActivity">REPETIR</button><button class="btn secondary" id="shareResult">COMPARTIR RESULTADO</button><button class="btn" data-nav="${nextNav}">CONTINUAR →</button>${activity.newChest?'<button class="btn gold" data-nav="rewards">VER COFRES</button>':''}</div>${activity.type==='song'?takesPanel(activity.id):''}</div>`}
+    const nextNav=activity.type==='sight'?'musicianship':activity.type==='welcome'||activity.type==='review'||activity.type==='warmup'||activity.type==='gym'?'home':isLesson?'path':'songs';
+    const doneTitle=activity.type==='sight'?'¡Lectura lista!':activity.type==='welcome'?'¡Primer minuto listo!':activity.type==='review'?'¡Repaso completado!':activity.type==='warmup'?'¡Calentamiento listo!':activity.type==='gym'?'¡Técnica lista!':activity.type==='mistakes'?'¡Fallos repasados!':isLesson?'¡Lección completada!':'¡Canción completada!';
+    const sightLine=activity.type==='sight'?`<p><span>Siguiente nivel</span> <span>${state.sightLevel||1} de 8</span></p>`:'';
+    return `<div class="result"><div class="result-burst">🎉</div><h1>${doneTitle}</h1>${misses?`<p>${misses} notas se quedaron fuera.</p>`:'<p>¡Has llegado hasta la última nota!</p>'}${sightLine}<div class="stars" aria-label="${stars} ${stars===1?'estrella':'estrellas'}">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><div class="result-stats"><div><strong>${accuracy}%</strong><small>Precisión</small></div><div><strong>${rhythm==null?'Sin ritmo':rhythm+'%'}</strong><small>Ritmo</small></div><div><strong>${count}</strong><small>Notas correctas</small></div><div><strong>+${activity.awardedXP||0}</strong><small>XP nuevos</small></div></div><p>${activity.awardedCoins?`<span class="coin-price">${coinIcon(16)}<span>+${activity.awardedCoins} monedas por practicar hoy.</span></span> `:''}<span>${activity.newChest?'🎁 ¡Has desbloqueado un cofre! Ve a Recompensas para abrirlo.':'Mejora tus estrellas repitiendo la actividad.'}</span></p><div class="actions">${misses?`<button class="btn secondary" id="replayMistakes">REPETIR FALLOS</button>`:''}<button class="btn secondary" id="retryActivity">REPETIR</button><button class="btn secondary" id="shareResult">COMPARTIR RESULTADO</button><button class="btn" data-nav="${nextNav}">CONTINUAR →</button>${activity.newChest?'<button class="btn gold" data-nav="rewards">VER COFRES</button>':''}</div>${activity.type==='song'?takesPanel(activity.id):''}</div>`}
   const DIAG_NOTES=['Do','Mi','Sol'];
   let diagStep=0, diagRows=[], diagNoise=[], diagPeak=0;
   function diagnosePage(){
@@ -1341,7 +1358,7 @@
       return `${heading(titles[earMode],`Pregunta ${earIndex+1} de ${earRound.length}`)}<section class="plan-card"><button class="btn" id="playEar">ESCUCHAR</button><div class="ear-actions">${buttons}</div></section>`;
     }
     const done=state.musicianship;
-    return `${heading('Oído, teoría y lectura','Juegos cortos. Cada ronda suma XP.')}<section class="plan-card"><div class="plan-grid">
+    return `${heading('Oído, teoría y lectura','Juegos cortos. Cada ronda suma XP.')}${sightCard()}<section class="plan-card"><div class="plan-grid">
       <button class="plan-step" data-ear="highlow"><b>Agudo o grave</b><small>${done.highlow} rondas</small></button>
       <button class="plan-step" data-ear="interval"><b>Intervalos</b><small>${done.interval} rondas</small></button>
       <button class="plan-step" data-ear="chord"><b>Mayor o menor</b><small>${done.chord} rondas</small></button>
@@ -2163,6 +2180,10 @@
       const old=state.gym[activity.id];
       if(!old){awardedXP=activity.gymXp||25;state.xp+=awardedXP;}
       state.gym[activity.id]={stars:Math.max(old&&old.stars||0, stars)};
+    }else if(activity.type==='sight'){
+      awardedXP=accuracy>=90?20:accuracy>=75?12:6;
+      state.xp+=awardedXP;
+      state.sightLevel=Music.nextSightLevel(state.sightLevel, accuracy);
     }
     if(activity.type==='warmup') markSession('warm');
     else if(activity.type==='review') markSession('review');
@@ -2649,6 +2670,7 @@
     }
     if(e.target.closest('#calibrateDone')){navigate('path');return}
     const nav=e.target.closest('[data-nav]');if(nav){if(nav.dataset.nav==='musicianship') earMode='hub'; navigate(nav.dataset.nav);return}
+    if(e.target.closest('#startSight')){startSight();return}
     const ear=e.target.closest('[data-ear]');if(ear){if(ear.dataset.ear==='hub'){earMode='hub';navigate('musicianship');}else startEar(ear.dataset.ear);return}
     const earAnswer=e.target.closest('[data-ear-answer]');if(earAnswer){answerEar(earAnswer.dataset.earAnswer);return}
     const theory=e.target.closest('[data-theory]');if(theory){openTheory(theory.dataset.theory);return}
@@ -2766,7 +2788,7 @@
       return;
     }
     if(e.target.closest('#dismissPrize')){dismissPrize();return}
-    if(e.target.closest('#retryActivity')&&activity){if(activity.type==='welcome')startWelcome();else if(activity.type==='review')startReview();else if(activity.type==='warmup')startScaleWarmup();else if(activity.type==='gym')startGym(activity.id);else if(activity.type==='mistakes')retryMistakes();else startActivity(activity.type,activity.id);return}
+    if(e.target.closest('#retryActivity')&&activity){if(activity.type==='welcome')startWelcome();else if(activity.type==='review')startReview();else if(activity.type==='warmup')startScaleWarmup();else if(activity.type==='gym')startGym(activity.id);else if(activity.type==='mistakes')retryMistakes();else if(activity.type==='sight')startSight();else startActivity(activity.type,activity.id);return}
     if(e.target.closest('#startWelcome')){startWelcome();return}
     if(e.target.closest('#clearSongFilters')){libraryQuery='';libraryGrade='';libraryGenre='';libraryHand='';libraryFav=false;navigate('songs');return}
     if(e.target.closest('#shareResult')){shareResult();return}
