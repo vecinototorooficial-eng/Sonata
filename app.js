@@ -1721,6 +1721,9 @@
     if(name!==next.name){
       handsRun.wrong[which]=(handsRun.wrong[which]||0)+1;
       if(word) word.textContent=which==='left'?'Esa no es la nota de la izquierda.':'Esa no es la nota de la derecha.';
+      // Repaint so any newly marked missed cells and the safe keyboard highlight
+      // don't remain stale when returning early on a wrong pitch.
+      paintHands();
       return;
     }
     if(!fromInstrument) playTone(name, 180);
@@ -2174,6 +2177,11 @@
     stopComposerPlayback();
     clearImprov();
     clearHands();
+    // Coach credit should only apply to an uninterrupted completed drill.
+    // Leaving early (e.g. navigating away or switching profiles) would otherwise keep stale intent.
+    if(coachIntent==='hands' && route==='hands' && next!=='hands') coachIntent='';
+    if(coachIntent==='rhythm' && route==='rhythm' && next!=='rhythm') coachIntent='';
+    if(coachIntent==='sight' && (next!=='play' || (activity && activity.type!=='sight'))) coachIntent='';
     if(next!=='placement') stopPlacePulse();
     const micNav=Mic.noteNavigation(micSession, next);
     if(micNav==='stop') stopInputs();
