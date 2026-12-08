@@ -1924,7 +1924,6 @@
     clearTimeout(feedbackTimer);feedbackTimer=null;clearTimeout(demoTimer);demoTimer=null;
     if(mic){
       micEpoch++;
-      micOpening=null;
       if(micRaf)cancelAnimationFrame(micRaf);micRaf=null;
       if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null}
       if(micNode){micNode.disconnect();micNode=null}
@@ -1936,7 +1935,6 @@
   }
   function stopMicrophoneOnly(){
     micEpoch++;
-    micOpening=null;
     if(micRaf)cancelAnimationFrame(micRaf);micRaf=null;
     if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null}
     if(micNode){micNode.disconnect();micNode=null}
@@ -2174,7 +2172,8 @@
       }).catch(()=>{showMicHelp('unsupported');paintMicStatus();return 'unsupported';});
     }
     const open=constraints=>navigator.mediaDevices.getUserMedia(constraints);
-    micOpening=open(MIC_CONSTRAINTS).catch(error=>{
+    let opening;
+    opening=open(MIC_CONSTRAINTS).catch(error=>{
       if(error&&error.name==='OverconstrainedError') return open({audio:true});
       throw error;
     }).then(stream=>{
@@ -2210,13 +2209,22 @@
         return 'paused';
       }
       const kind=classifyMicError(error);
+      if(kind==='busy'){
+        if(micSession.phase!=='blocked') micSession.phase='paused';
+        micSession.resumePending=true;
+        micSession.reacquirePending=true;
+        if(!document.getElementById('micOverlay')?.classList.contains('show')) showMicHelp('busy');
+        paintMicStatus();
+        return 'paused';
+      }
       if(kind==='denied') state.micChoice='denied';
       Mic.noteBlocked(micSession, kind);
       save();
       if(!document.getElementById('micOverlay')?.classList.contains('show')) showMicHelp(kind);
       paintMicStatus();
       return kind;
-    }).finally(()=>{if(epoch===micEpoch) micOpening=null;});
+    }).finally(()=>{if(micOpening===opening) micOpening=null;});
+    micOpening=opening;
     return micOpening;
   }
   // Navegación y acciones delegadas (sobreviven a renderizados de pantalla).
