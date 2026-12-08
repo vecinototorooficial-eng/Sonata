@@ -2216,7 +2216,7 @@
       if(!document.getElementById('micOverlay')?.classList.contains('show')) showMicHelp(kind);
       paintMicStatus();
       return kind;
-    }).finally(()=>{micOpening=null;});
+    }).finally(()=>{if(epoch===micEpoch) micOpening=null;});
     return micOpening;
   }
   // Navegación y acciones delegadas (sobreviven a renderizados de pantalla).
