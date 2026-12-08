@@ -2107,8 +2107,10 @@
     if(activity.type==='warmup') markSession('warm');
     else if(activity.type==='review') markSession('review');
     else if(activity.type==='gym' && techniqueOfDay() && activity.id===techniqueOfDay().id) markSession('gym');
-    else if(activity.type==='lesson' && warmLessonBefore && activity.id===warmLessonBefore.id) markSession('warm');
-    else if(activity.type==='lesson' && nextLessonBefore && activity.id===nextLessonBefore.id) markSession('skill');
+    else if(activity.type==='lesson' && warmLessonBefore && activity.id===warmLessonBefore.id){
+      markSession('warm');
+      if(nextLessonBefore && activity.id===nextLessonBefore.id) markSession('skill');
+    }else if(activity.type==='lesson' && nextLessonBefore && activity.id===nextLessonBefore.id) markSession('skill');
     else if(activity.type==='song' && todaySongBefore && activity.id===todaySongBefore.id) markSession('song');
     if(!state.practiceDays.includes(today))state.practiceDays.push(today);
     updateStreak();
