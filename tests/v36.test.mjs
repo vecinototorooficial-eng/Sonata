@@ -12,6 +12,10 @@ assert.match(sw, /TIMEOUT_MS = 2500/);
 assert.match(sw, /\.\/icons\/favicon\.png/);
 assert.doesNotMatch(html, /src="\.\/i18n-packs\.js"/);
 assert.doesNotMatch(html, /src="\.\/i18n-landing\.js"/);
+const i18n = readFileSync(new URL('../i18n.js', import.meta.url), 'utf8');
+const packsAt = i18n.indexOf("loadScript('./i18n-packs.js')");
+const landingAt = i18n.indexOf("loadScript('./i18n-landing.js')");
+assert.ok(packsAt > 0 && landingAt > packsAt);
 assert.match(html, /theme-color" content="#218fe0"/);
 for (const file of ['./app.js', './styles.css', './i18n.js', './music.js', './mic-session.js', './manifest.webmanifest', './icons/favicon.png']) {
   assert.match(sw, new RegExp(file.replace(/[.]/g, '\\.')));

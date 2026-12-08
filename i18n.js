@@ -1282,25 +1282,23 @@
   function requestPaint(){if(scheduled)return;scheduled=true;queueMicrotask(()=>{scheduled=false;paint()})}
   let packPromise=null;
   function needsPack(lang){return lang==='pt'||lang==='fr'||lang==='it'||lang==='de';}
+  function loadScript(src){
+    return new Promise(resolve=>{
+      const existing=document.querySelector(`script[src="${src}"]`);
+      if(existing){resolve();return;}
+      const script=document.createElement('script');
+      script.src=src;
+      script.onload=()=>resolve();
+      script.onerror=()=>resolve();
+      document.head.appendChild(script);
+    });
+  }
   function ensurePack(lang){
-    if(!needsPack(lang)||(window.SONATA_PACKS&&window.SONATA_PACKS[lang])) return Promise.resolve();
+    if(!needsPack(lang)) return Promise.resolve();
+    if(window.SONATA_PACKS&&window.SONATA_PACKS.__uiExtras&&window.SONATA_PACKS[lang]) return Promise.resolve();
     if(packPromise) return packPromise;
-    packPromise=new Promise(resolve=>{
-      const scripts=['./i18n-packs.js','./i18n-landing.js'];
-      let remaining=scripts.length;
-      let hadError=false;
-      scripts.forEach(src=>{
-        const script=document.createElement('script');
-        script.src=src;
-        script.onload=()=>{
-          if(--remaining===0){if(hadError) packPromise=null;resolve();}
-        };
-        script.onerror=()=>{
-          hadError=true;
-          if(--remaining===0){packPromise=null;resolve();}
-        };
-        document.head.appendChild(script);
-      });
+    packPromise=loadScript('./i18n-packs.js').then(()=>loadScript('./i18n-landing.js')).then(()=>{
+      if(window.SONATA_PACKS) window.SONATA_PACKS.__uiExtras=true;
     });
     return packPromise;
   }
