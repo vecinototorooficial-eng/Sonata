@@ -1983,10 +1983,12 @@
     overlay.classList.remove('show');
     overlay.setAttribute('aria-hidden','true');
     overlay.innerHTML='';
+    delete overlay.dataset.micHelp;
   }
   function showOnboarding(){
     const overlay=document.getElementById('micOverlay');
     if(!overlay) return;
+    overlay.dataset.micHelp='ask';
     overlay.innerHTML=`<div class="mic-card" role="dialog" aria-modal="true" aria-label="Activar el micrófono"><div class="eyebrow">TU PIANO</div><h2>¿Podemos escuchar tu piano?</h2><p>Sonata avanza las lecciones y las canciones con las notas que tocas en un piano acústico o digital. El audio se queda en este dispositivo: no lo enviamos a ningún servidor.</p><p>Si prefieres, puedes tocar en la pantalla o con las letras del ordenador.</p><button class="btn" data-mic-ask>🎤 ACTIVAR MICRÓFONO</button><button class="btn ghost" id="micSkip">SEGUIR CON EL TECLADO</button></div>`;
     overlay.classList.add('show');
     overlay.setAttribute('aria-hidden','false');
@@ -1994,6 +1996,8 @@
   function showMicHelp(kind){
     const overlay=document.getElementById('micOverlay');
     if(!overlay) return;
+    if(overlay.classList.contains('show') && overlay.dataset.micHelp===kind) return;
+    overlay.dataset.micHelp=kind;
     overlay.innerHTML=`<div class="mic-card" role="dialog" aria-modal="true" aria-label="Permiso del micrófono"><h2>No pudimos usar el micrófono</h2><p>${micHelpCopy(kind)}</p><button class="btn" data-mic-ask>🎤 ACTIVAR MICRÓFONO</button><button class="btn ghost" id="micSkip">SEGUIR CON EL TECLADO</button></div>`;
     overlay.classList.add('show');
     overlay.setAttribute('aria-hidden','false');
@@ -2570,7 +2574,11 @@
   })();
   if(state.micChoice==='unknown') showOnboarding();
   ensurePitch().catch(()=>{});
-  function resumeMicFromGesture(){
+  function resumeMicFromGesture(event){
+    const overlay=document.getElementById('micOverlay');
+    const inOverlay=!!(overlay && overlay.classList.contains('show') && event && event.target && overlay.contains(event.target));
+    if(inOverlay && !(event.target.closest && event.target.closest('[data-mic-ask]'))) return;
+    if(overlay && overlay.classList.contains('show') && overlay.dataset.micHelp==='busy' && !inOverlay) return;
     if(window.SonataPitch) micSession.pitchReady=true;
     Mic.tick(micSession, performance.now());
     const action=Mic.onGesture(micSession);
