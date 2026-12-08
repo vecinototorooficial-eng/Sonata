@@ -78,14 +78,23 @@
     const done=Array.isArray(hits)?hits:[];
     const when=Number(now);
     if(!Number.isFinite(when)) return -1;
+    let best=-1;
+    let bestAbs=Infinity;
+    let bestAt=NaN;
     for(let index=0; index<times.length; index++){
       if(done[index]!=null) continue;
       const at=Number(times[index]);
       if(!Number.isFinite(at)) continue;
       const next=Number.isFinite(Number(times[index+1]))?Number(times[index+1]):at+700;
-      if(when>=at-200 && when<next-80) return index;
+      if(when<at-200 || when>=next-80) continue;
+      const abs=Math.abs(when-at);
+      if(abs<bestAbs || (abs===bestAbs && at>bestAt)){
+        best=index;
+        bestAbs=abs;
+        bestAt=at;
+      }
     }
-    return -1;
+    return best;
   }
   function latencyFromTaps(expected, actual){
     const deltas=[];
