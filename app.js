@@ -1924,6 +1924,7 @@
     clearTimeout(feedbackTimer);feedbackTimer=null;clearTimeout(demoTimer);demoTimer=null;
     if(mic){
       micEpoch++;
+      micOpening=null;
       if(micRaf)cancelAnimationFrame(micRaf);micRaf=null;
       if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null}
       if(micNode){micNode.disconnect();micNode=null}
@@ -1935,6 +1936,7 @@
   }
   function stopMicrophoneOnly(){
     micEpoch++;
+    micOpening=null;
     if(micRaf)cancelAnimationFrame(micRaf);micRaf=null;
     if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null}
     if(micNode){micNode.disconnect();micNode=null}
