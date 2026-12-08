@@ -980,7 +980,29 @@
   "El fresno": "The Ash Grove",
   "Dominio público · Medio · canción tradicional galesa, simplificada en Do mayor": "Public domain · Medium · Welsh traditional song, simplified in C major",
   "Dios salve": "God Save the King",
-  "Dominio público · Fácil · melodía tradicional de 1744": "Public domain · Easy · traditional melody from 1744"
+  "Dominio público · Fácil · melodía tradicional de 1744": "Public domain · Easy · traditional melody from 1744",
+  "AJUSTES": "SETTINGS",
+  "AJUSTES DE PRÁCTICA": "PRACTICE SETTINGS",
+  "Ajustes de práctica": "Practice settings",
+  "Todo el ritmo, la latencia y el piano MIDI en una sola página.": "Rhythm, latency, and the MIDI piano on one page.",
+  "Cómo avanza la lección": "How the lesson moves",
+  "El ejercicio no avanza hasta la nota correcta y no marca tarde por esperar.": "The exercise waits for the right note and does not mark you late for waiting.",
+  "RITMO": "RHYTHM",
+  "AURICULARES": "HEADPHONES",
+  "Latencia de auriculares": "Headphone latency",
+  "Si el sonido llega tarde por Bluetooth, Sonata adelanta tu toque para no marcarlo tarde.": "If Bluetooth sound arrives late, Sonata shifts your touch earlier so it is not marked late.",
+  "Compensación": "Offset",
+  "MEDIR CON AURICULARES": "MEASURE WITH HEADPHONES",
+  "No se midió la latencia. El ajuste anterior se queda.": "Latency was not measured. The previous offset stays.",
+  "TOCA EL PULSO": "TAP THE BEAT",
+  "Piano MIDI": "MIDI piano",
+  "Elige el teclado conectado. El pedal de sustain se muestra cuando lo pisas.": "Choose the connected keyboard. The sustain pedal shows when you press it.",
+  "CONECTAR MIDI": "CONNECT MIDI",
+  "Dispositivo": "Device",
+  "Sin piano MIDI": "No MIDI piano",
+  "Pedal pulsado": "Pedal down",
+  "Pedal suelto": "Pedal up",
+  "Afinación": "Tuning"
 };
   const regexes = [
     [new RegExp("^¡Hola de nuevo! 👋$"),"Welcome back! 👋"],
@@ -1096,7 +1118,10 @@
     [/^Dedo (\d+)$/, {en:'Finger $1', pt:'Dedo $1', fr:'Doigt $1', it:'Dito $1', de:'Finger $1'}],
     [/^PLAN DE HOY · (\d+) MIN$/, {en:"TODAY'S PLAN · $1 MIN", pt:'PLANO DE HOJE · $1 MIN', fr:'PLAN DU JOUR · $1 MIN', it:'PIANO DI OGGI · $1 MIN', de:'HEUTIGER PLAN · $1 MIN'}],
     [/^(\d+) min · (.+)$/, {en:'$1 min · $2', pt:'$1 min · $2', fr:'$1 min · $2', it:'$1 min · $2', de:'$1 Min. · $2'}],
-    [/^Un poco más rápido: (\d+)% del tempo\.$/, {en:'A little faster: $1% tempo.', pt:'Um pouco mais rápido: $1% do tempo.', fr:'Un peu plus vite : $1 % du tempo.', it:'Un po’ più veloce: $1% del tempo.', de:'Etwas schneller: $1 % Tempo.'}]
+    [/^Un poco más rápido: (\d+)% del tempo\.$/, {en:'A little faster: $1% tempo.', pt:'Um pouco mais rápido: $1% do tempo.', fr:'Un peu plus vite : $1 % du tempo.', it:'Un po’ più veloce: $1% del tempo.', de:'Etwas schneller: $1 % Tempo.'}],
+    [/^Latencia guardada: (\d+) ms\.$/, {en:'Latency saved: $1 ms.', pt:'Latência guardada: $1 ms.', fr:'Latence enregistrée : $1 ms.', it:'Latenza salvata: $1 ms.', de:'Latenz gespeichert: $1 ms.'}],
+    [/^MIDI activo: (.+) · Pedal pulsado$/, {en:'MIDI active: $1 · Pedal down', pt:'MIDI ativo: $1 · Pedal pressionado', fr:'MIDI actif : $1 · Pédale enfoncée', it:'MIDI attivo: $1 · Pedale premuto', de:'MIDI aktiv: $1 · Pedal gedrückt'}],
+    [/^MIDI activo: (.+) · Pedal suelto$/, {en:'MIDI active: $1 · Pedal up', pt:'MIDI ativo: $1 · Pedal solto', fr:'MIDI actif : $1 · Pédale relâchée', it:'MIDI attivo: $1 · Pedale su', de:'MIDI aktiv: $1 · Pedal oben'}]
   ];
   let language=LANGS.includes(localStorage.getItem(STORAGE))?localStorage.getItem(STORAGE):'en';
   let noteNames='solfege';
