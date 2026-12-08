@@ -2170,6 +2170,11 @@
     activity.awardedCoins=awardedCoins;
     activity.awardedXP=awardedXP;activity.newChest=newChest;
     const rhythm=activity.timed?Math.round(activity.onTime/activity.timed*100):null;
+    if(!state.sessionDays||typeof state.sessionDays!=='object') state.sessionDays={};
+    const day=state.sessionDays[today]&&typeof state.sessionDays[today]==='object'?state.sessionDays[today]:{sessions:0,accuracySum:0,accuracyCount:0};
+    day.sessions+=1;
+    if(typeof accuracy==='number'&&Number.isFinite(accuracy)){day.accuracySum+=accuracy;day.accuracyCount+=1;}
+    state.sessionDays[today]=day;
     state.sessionHistory.push({date:today,accuracy,rhythm:rhythm==null?null:rhythm,id:activity.id});
     state.sessionHistory=state.sessionHistory.slice(-30);
     endPracticeClock();

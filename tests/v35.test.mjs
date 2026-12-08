@@ -32,4 +32,20 @@ assert.ok(skills.technique > 0 && skills.technique <= 100);
 const migrated = {...{xp: 15, favourites: ['ode']}, ...music.sanitizeProgress({xp: 15, favourites: ['ode']})};
 assert.equal(migrated.xp, 15);
 assert.deepEqual(migrated.favourites, ['ode']);
+const waited = music.skillScores({sessionHistory:[{accuracy:80, rhythm:80},{accuracy:100, rhythm:null}]});
+assert.equal(waited.rhythm, 80);
+assert.equal(waited.accuracy, 90);
+const busy = {
+  sessionDays: {'2026-12-08': {sessions: 31, accuracySum: 2480, accuracyCount: 31}},
+  sessionHistory: Array.from({length: 30}, () => ({date: '2026-12-08', accuracy: 50, rhythm: 10})),
+  practiceLog: {'2026-12-08': 60 * 60000}
+};
+assert.equal(music.weekReport(busy, '2026-12-08').sessions, 31);
+assert.equal(music.weekReport(busy, '2026-12-08').accuracy, 80);
+const kept = music.sanitizeProgress(busy);
+assert.equal(kept.sessionDays['2026-12-08'].sessions, 31);
+assert.equal(kept.sessionHistory.length, 30);
+const filled = music.sanitizeProgress({sessionHistory:[{date:'2026-12-08', accuracy:80, rhythm:null},{date:'2026-12-08', accuracy:100, rhythm:50}]});
+assert.equal(filled.sessionDays['2026-12-08'].sessions, 2);
+assert.equal(filled.sessionDays['2026-12-08'].accuracySum, 180);
 console.log('v35 tests ok');

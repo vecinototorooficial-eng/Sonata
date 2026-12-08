@@ -160,6 +160,41 @@
   }
 
   function dateOk(value){return typeof value==='string' && /^\d{4}-\d{2}-\d{2}$/.test(value);}
+  function finiteNumber(value){return typeof value==='number' && Number.isFinite(value);}
+  function sanitizeSessionDays(source, history){
+    const out={};
+    const raw=source.sessionDays&&typeof source.sessionDays==='object'?source.sessionDays:null;
+    const keep=row=>{
+      if(!row||typeof row!=='object') return null;
+      const sessions=Math.max(0, Math.min(500, Math.floor(Number(row.sessions)||0)));
+      const accuracyCount=Math.max(0, Math.min(500, Math.floor(Number(row.accuracyCount)||0)));
+      const accuracySum=Math.max(0, Math.min(50000, Math.round(Number(row.accuracySum)||0)));
+      if(!sessions) return null;
+      return {sessions, accuracySum, accuracyCount:Math.min(accuracyCount, sessions)};
+    };
+    if(raw){
+      Object.entries(raw).forEach(([key,row])=>{
+        if(!dateOk(key)) return;
+        const clean=keep(row);
+        if(clean) out[key]=clean;
+      });
+    }else{
+      history.forEach(row=>{
+        if(!row||!dateOk(row.date)) return;
+        const day=out[row.date]||{sessions:0, accuracySum:0, accuracyCount:0};
+        if(day.sessions>=500) return;
+        day.sessions+=1;
+        if(finiteNumber(row.accuracy)){
+          day.accuracySum+=row.accuracy;
+          day.accuracyCount+=1;
+        }
+        out[row.date]=day;
+      });
+    }
+    const keys=Object.keys(out).sort();
+    while(keys.length>90) delete out[keys.shift()];
+    return out;
+  }
   function sanitizeProgress(saved){
     const source = saved && typeof saved==='object' ? saved : {};
     const goals = [5,10,15];
@@ -190,6 +225,7 @@
       dailyGoal: goals.includes(goal) ? goal : 10,
       practiceLog: log,
       sessionHistory: history,
+      sessionDays: sanitizeSessionDays(source, history),
       missedNotes: missed,
       streakFreeze: source.streakFreeze!==false,
       streakFreezeReady: source.streakFreezeReady!==false,
@@ -665,14 +701,37 @@
       const amount=Number(value&&value.ms!=null?value.ms:value);
       if(Number.isFinite(amount)&&amount>0) ms+=amount;
     });
-    const history=(Array.isArray(saved.sessionHistory)?saved.sessionHistory:[]).filter(row=>row&&days.includes(row.date));
-    const accuracies=history.map(row=>Number(row.accuracy)).filter(n=>Number.isFinite(n));
+    let sessions=0, accuracySum=0, accuracyCount=0;
+    const savedDays=saved.sessionDays&&typeof saved.sessionDays==='object'?saved.sessionDays:null;
+    if(savedDays){
+      days.forEach(day=>{
+        const row=savedDays[day];
+        if(!row||typeof row!=='object') return;
+        const count=Number(row.sessions);
+        if(Number.isFinite(count)&&count>0) sessions+=count;
+        const sum=Number(row.accuracySum);
+        const counted=Number(row.accuracyCount);
+        if(Number.isFinite(sum)&&Number.isFinite(counted)&&counted>0){
+          accuracySum+=sum;
+          accuracyCount+=counted;
+        }
+      });
+    }else{
+      (Array.isArray(saved.sessionHistory)?saved.sessionHistory:[]).forEach(row=>{
+        if(!row||!days.includes(row.date)) return;
+        sessions+=1;
+        if(finiteNumber(row.accuracy)){
+          accuracySum+=row.accuracy;
+          accuracyCount+=1;
+        }
+      });
+    }
     return {
       start,
       end,
       minutes:Math.floor(ms/60000),
-      sessions:history.length,
-      accuracy:accuracies.length?Math.round(accuracies.reduce((sum,n)=>sum+n,0)/accuracies.length):null
+      sessions,
+      accuracy:accuracyCount?Math.round(accuracySum/accuracyCount):null
     };
   }
   function addDays(iso, days){
@@ -1127,7 +1186,7 @@
     const saved=progress&&typeof progress==='object'?progress:{};
     const history=Array.isArray(saved.sessionHistory)?saved.sessionHistory:[];
     const average=key=>{
-      const nums=history.map(row=>Number(row&&row[key])).filter(n=>Number.isFinite(n));
+      const nums=history.map(row=>row&&row[key]).filter(finiteNumber);
       if(!nums.length) return 0;
       return Math.round(nums.reduce((sum,n)=>sum+n,0)/nums.length);
     };
