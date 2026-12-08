@@ -652,6 +652,29 @@
     }
     return out;
   }
+  function weekReport(progress, today){
+    const saved=progress&&typeof progress==='object'?progress:{};
+    const end=dateOk(today)?today:'2026-01-01';
+    const start=addDays(end, -6);
+    const days=[];
+    for(let i=0;i<7;i++) days.push(addDays(start, i));
+    const log=saved.practiceLog&&typeof saved.practiceLog==='object'?saved.practiceLog:{};
+    let ms=0;
+    days.forEach(day=>{
+      const value=log[day];
+      const amount=Number(value&&value.ms!=null?value.ms:value);
+      if(Number.isFinite(amount)&&amount>0) ms+=amount;
+    });
+    const history=(Array.isArray(saved.sessionHistory)?saved.sessionHistory:[]).filter(row=>row&&days.includes(row.date));
+    const accuracies=history.map(row=>Number(row.accuracy)).filter(n=>Number.isFinite(n));
+    return {
+      start,
+      end,
+      minutes:Math.floor(ms/60000),
+      sessions:history.length,
+      accuracy:accuracies.length?Math.round(accuracies.reduce((sum,n)=>sum+n,0)/accuracies.length):null
+    };
+  }
   function addDays(iso, days){
     const [y,m,d]=String(iso||'').split('-').map(Number);
     const dt=new Date(y||2026, (m||1)-1, d||1);
@@ -1100,6 +1123,22 @@
       {kind:'lesson', id:'l9'}, {kind:'lesson', id:'l10'}, {kind:'song', id:'ode'}, {kind:'song', id:'quinta'}, {kind:'song', id:'cuna'}, {kind:'song', id:'minuet'}
     ]}
   ];
+  function skillScores(progress){
+    const saved=progress&&typeof progress==='object'?progress:{};
+    const history=Array.isArray(saved.sessionHistory)?saved.sessionHistory:[];
+    const average=key=>{
+      const nums=history.map(row=>Number(row&&row[key])).filter(n=>Number.isFinite(n));
+      if(!nums.length) return 0;
+      return Math.round(nums.reduce((sum,n)=>sum+n,0)/nums.length);
+    };
+    const completed=saved.completed&&typeof saved.completed==='object'?saved.completed:{};
+    const readingIds=['l9','l10','l11','l12'];
+    const reading=Math.round(readingIds.filter(id=>completed[id]).length/readingIds.length*100);
+    const gym=saved.gym&&typeof saved.gym==='object'?saved.gym:{};
+    const stars=Object.values(gym).reduce((sum,row)=>sum+(Number(row&&row.stars)||0),0);
+    const cap=Math.max(1, TECHNIQUE.length*3);
+    return {reading, rhythm:average('rhythm'), accuracy:average('accuracy'), technique:Math.min(100, Math.round(stars/cap*100))};
+  }
   function courseStepDone(step, progress){
     const saved=progress&&typeof progress==='object'?progress:{};
     if(!step) return false;
@@ -1113,7 +1152,7 @@
     NOTES:FREQ, LETTER, TREBLE_Y, BASS_Y, BEATS, LINES, LESSONS, SONGS, TECHNIQUE, COURSES, CHEST_RANGES,
     solfege, isBass, beats, effectiveBpm, bumpTempo, focusedPitches, normalizeEvent, normalizeScore, stepPitches, leadPitch, stepHand,
     planSlices, suggestLevel, reviewDue, scheduleReview, addDays, GOAL_SONGS, upcomingWindow,
-    songGenre, songHand, filterSongs, parseMidi, parseMusicXml, practiceMinutes, backingEvents, duetNotes, courseStepDone, latencyFromTaps, latencyTapIndex,
+    songGenre, songHand, filterSongs, parseMidi, parseMusicXml, practiceMinutes, backingEvents, duetNotes, courseStepDone, latencyFromTaps, latencyTapIndex, weekReport, skillScores,
     earHighLow, earInterval, earChord, echoPattern, sightPhrase,
     judgeTiming, prevDate, chestTier, rollChestReward, claimDecision, sanitizeProgress, attachProfiles, PROFILE_AVATARS, sanitizeTakes, takeOverlay,
     drawCurrent, glyph, validateCatalog
