@@ -1283,23 +1283,23 @@
   let packPromise=null;
   function needsPack(lang){return lang==='pt'||lang==='fr'||lang==='it'||lang==='de';}
   function loadScript(src){
-    return new Promise(resolve=>{
+    return new Promise((resolve,reject)=>{
       const existing=document.querySelector(`script[src="${src}"]`);
       if(existing){resolve();return;}
       const script=document.createElement('script');
       script.src=src;
       script.onload=()=>resolve();
-      script.onerror=()=>resolve();
+      script.onerror=()=>{script.remove();reject(new Error(`Failed to load script: ${src}`))};
       document.head.appendChild(script);
     });
   }
   function ensurePack(lang){
     if(!needsPack(lang)) return Promise.resolve();
-    if(window.SONATA_PACKS&&window.SONATA_PACKS.__uiExtras&&window.SONATA_PACKS[lang]) return Promise.resolve();
+    if(window.SONATA_PACKS&&window.SONATA_PACKS[lang]) return Promise.resolve();
     if(packPromise) return packPromise;
     packPromise=loadScript('./i18n-packs.js').then(()=>loadScript('./i18n-landing.js')).then(()=>{
       if(window.SONATA_PACKS) window.SONATA_PACKS.__uiExtras=true;
-    });
+    }).catch(()=>{packPromise=null});
     return packPromise;
   }
   function setLanguage(value){
