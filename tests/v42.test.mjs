@@ -63,4 +63,11 @@ const touching = music.encodeMidi({id:'c4', title:'Boceto', bpm:90, bars:2, quan
 let repeats = 0;
 for (let i = 0; i < touching.length - 1; i++) if (touching[i] === 0x90 && touching[i + 1] === 60) repeats++;
 assert.equal(repeats, 2);
+
+const nearEndShorts = music.encodeMidi({id:'c5', title:'Boceto', bpm:90, bars:2, quantize:'off', layers:[
+  {notes:[{name:'Do', beat:7.9, beats:0.05}, {name:'Do', beat:7.97, beats:0.02}]}
+]});
+let nearEndOns = 0;
+for (let i = 0; i < nearEndShorts.length - 1; i++) if (nearEndShorts[i] === 0x90 && nearEndShorts[i + 1] === 60) nearEndOns++;
+assert.equal(nearEndOns, 2);
 console.log('v42 tests ok');

@@ -3426,7 +3426,7 @@
     }
     const need=(activity&&route==='play')?Music.focusedPitches(activity.notes[activity.index]||{}, activity.handFocus||'both'):[];
     const matches=need.filter(name=>LETTER[name]&&LETTER[name].toLowerCase()===letter);
-    if(event.shiftKey){const upper=matches.find(name=>name.endsWith('5'));return upper||UPPER_OCTAVE[letter];}
+    if(event.shiftKey){const upper=matches.find(name=>name.endsWith('5'));return upper||UPPER_OCTAVE[letter]||lower;}
     if(activity&&route==='play'){
       const pending=matches.find(name=>!(activity.collected||[]).includes(name));
       if(pending) return pending;

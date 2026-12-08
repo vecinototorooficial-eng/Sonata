@@ -1510,7 +1510,9 @@
         const num=midiFromName(note.name);
         if(num==null) return;
         const start=Math.round(note.beat*division);
-        const minEnd=start+division/4;
+        // MIDI exports must have non-zero duration, but extending to a full sixteenth can
+        // accidentally create overlap between adjacent short notes of the same pitch.
+        const minEnd=start+1;
         const endCandidate=Math.round((note.beat+note.beats)*division);
         const end=Math.min(endTick, Math.max(minEnd, endCandidate));
         if(end<=start) return;
