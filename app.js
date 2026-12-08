@@ -1497,8 +1497,8 @@
     if(!fromMic) playTone(name, 180);
     const latency=applyLatency?Math.min(250, Math.max(0, state.latencyMs||0)):0;
     const when=now-latency;
-    // Ignore notes played during the count-in: they should not be scored as the first downbeat.
-    if(when-improvRun.origin<0) return;
+    // Ignore notes played too far during the count-in; keep the early window for beat 0 scoring.
+    if(when-improvRun.origin < -improvRun.beatMs*0.22) return;
     const loop=Music.improvGroove(improvRun.groove).bars*Music.improvGroove(improvRun.groove).meter;
     let beat=(when-improvRun.origin)/improvRun.beatMs;
     if(!Number.isFinite(beat)) return;
@@ -1527,7 +1527,8 @@
     if(recording&&notes.length){
       const takeNotes=recordingStartT==null ? notes : notes.filter(note=>note.t>=recordingStartT);
       if(takeNotes.length){
-        state.improvTakes=(state.improvTakes||[]).concat([{id:'i'+Math.random().toString(36).slice(2,8), at:new Date().toISOString(), groove, bpm, events:takeNotes.map(note=>({note:note.name, t:note.t, inScale:note.inScale, timing:note.timing}))}]).slice(-5);
+        const rebaseT=recordingStartT==null ? 0 : recordingStartT;
+        state.improvTakes=(state.improvTakes||[]).concat([{id:'i'+Math.random().toString(36).slice(2,8), at:new Date().toISOString(), groove, bpm, events:takeNotes.map(note=>({note:note.name, t:note.t-rebaseT, inScale:note.inScale, timing:note.timing}))}]).slice(-5);
         toast('La toma se guardó en este dispositivo.');
       }
     }
@@ -1554,11 +1555,19 @@
   function playImprovTake(id){
     const take=(state.improvTakes||[]).find(item=>item.id===id);
     if(!take) return;
+    // Starting take playback ends the improv practice timer.
+    endPracticeClock();
+    const recordBtn=document.getElementById('improvRecord');
+    if(recordBtn){
+      recordBtn.textContent='GRABAR';
+      recordBtn.setAttribute('aria-pressed','false');
+    }
     if(improvRun&&improvRun.live&&improvRun.recording){
       const recordingStartT=improvRun.recordingStartT;
       const notes=improvRun.notes||[];
       const takeNotes=recordingStartT==null ? notes : notes.filter(note=>note.t>=recordingStartT);
       if(takeNotes.length){
+        const rebaseT=recordingStartT==null ? 0 : recordingStartT;
         const bpm=Math.round(Music.effectiveBpm(state.bpm, state.tempoScale));
         const groove=improvRun.groove;
         state.improvTakes=(state.improvTakes||[]).concat([{
@@ -1566,9 +1575,10 @@
           at:new Date().toISOString(),
           groove,
           bpm,
-          events:takeNotes.map(note=>({note:note.name, t:note.t, inScale:note.inScale, timing:note.timing}))
+          events:takeNotes.map(note=>({note:note.name, t:note.t-rebaseT, inScale:note.inScale, timing:note.timing}))
         }]).slice(-5);
         toast('La toma se guardó al cambiar a otra escucha.');
+        save();
       }
     }
     clearImprov();
@@ -3423,6 +3433,7 @@
         const notes=improvRun.notes||[];
         const takeNotes=recordingStartT==null ? notes : notes.filter(note=>note.t>=recordingStartT);
         if(takeNotes.length){
+          const rebaseT=recordingStartT==null ? 0 : recordingStartT;
           const bpm=Math.round(Music.effectiveBpm(state.bpm, state.tempoScale));
           const groove=improvRun.groove;
           state.improvTakes=(state.improvTakes||[]).concat([{
@@ -3430,9 +3441,10 @@
             at:new Date().toISOString(),
             groove,
             bpm,
-            events:takeNotes.map(note=>({note:note.name, t:note.t, inScale:note.inScale, timing:note.timing}))
+            events:takeNotes.map(note=>({note:note.name, t:note.t-rebaseT, inScale:note.inScale, timing:note.timing}))
           }]).slice(-5);
           toast('La toma se guardó en este dispositivo.');
+          save();
         }
       }
       if(button){
@@ -3701,6 +3713,7 @@
         const notes=improvRun.notes||[];
         const takeNotes=recordingStartT==null ? notes : notes.filter(note=>note.t>=recordingStartT);
         if(takeNotes.length){
+          const rebaseT=recordingStartT==null ? 0 : recordingStartT;
           const bpm=Math.round(Music.effectiveBpm(state.bpm, state.tempoScale));
           const groove=improvRun.groove;
           state.improvTakes=(state.improvTakes||[]).concat([{
@@ -3708,9 +3721,10 @@
             at:new Date().toISOString(),
             groove,
             bpm,
-            events:takeNotes.map(note=>({note:note.name, t:note.t, inScale:note.inScale, timing:note.timing}))
+            events:takeNotes.map(note=>({note:note.name, t:note.t-rebaseT, inScale:note.inScale, timing:note.timing}))
           }]).slice(-5);
           toast('La toma se guardó al cambiar el estilo.');
+          save();
         }
       }
       clearImprov();
