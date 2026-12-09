@@ -1351,9 +1351,19 @@
   }
   function placementNow(){
     if(!activity) return null;
-    const step=activity.notes[activity.index];
-    const anchor=step?Music.focusedPitches(step, activity.handFocus||activity.hand)[0]:'';
-    return Music.placementFrame(activity.notes, activity.hand, anchor);
+    const from=Math.min(activity.index, activity.notes.length-1);
+    const latest=side=>{
+      for(let i=from;i>=0;i--){
+        const list=activity.notes[i]&&activity.notes[i][side];
+        if(list&&list[0]) return list[0];
+      }
+      return '';
+    };
+    const right=latest('right');
+    const left=latest('left');
+    const focus=activity.handFocus||activity.hand;
+    const anchor=focus==='left'?(left||right):(right||left);
+    return Music.placementFrame(activity.notes, activity.hand, anchor, {right, left});
   }
   function currentWindowKey(){
     const frame=placementNow();

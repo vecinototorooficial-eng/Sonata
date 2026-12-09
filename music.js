@@ -644,7 +644,7 @@
     });
     return best;
   }
-  function placementFrame(notes, fixedHand, anchor){
+  function placementFrame(notes, fixedHand, anchor, handAnchors){
     const score=normalizeScore(notes);
     const hands=songHand({notes:score, fixedHand});
     const pool=[];
@@ -658,10 +658,13 @@
     const firstStep=score.find(step=>focusedPitches(step, hands).length)||score.find(step=>stepPitches(step).length);
     const first=firstStep?(focusedPitches(firstStep, hands)[0]||leadPitch(firstStep)):'Do';
     const highlight=anchor&&FREQ[anchor]?anchor:first;
+    const anchors=handAnchors&&typeof handAnchors==='object'?handAnchors:{};
     const useRight=hands!=='left';
     const useLeft=hands!=='right';
-    const rightNote=rightPool.includes(highlight)?highlight:(rightPool[0]||'');
-    const leftNote=leftPool.includes(highlight)?highlight:(leftPool[0]||'');
+    const rightHint=anchors.right&&FREQ[anchors.right]?anchors.right:(highlight&&rightPool.includes(highlight)?highlight:'');
+    const leftHint=anchors.left&&FREQ[anchors.left]?anchors.left:(highlight&&leftPool.includes(highlight)?highlight:'');
+    const rightNote=rightHint&&rightPool.includes(rightHint)?rightHint:(rightPool[0]||'');
+    const leftNote=leftHint&&leftPool.includes(leftHint)?leftHint:(leftPool[0]||'');
     const right=useRight&&rightNote?windowFor(rightNote, rightPool):null;
     const left=useLeft&&leftNote?windowFor(leftNote, leftPool):null;
     const used=[];
