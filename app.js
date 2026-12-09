@@ -1426,7 +1426,8 @@
     const noBlack={Mi:1,Si:1,Mi3:1,Si3:1,Mi5:1};
     const fingerOn={};
     (frame.right||[]).forEach(item=>{fingerOn[item.name]=item.finger;});
-    (frame.left||[]).forEach(item=>{if(!fingerOn[item.name]) fingerOn[item.name]=item.finger;});
+    // Left hand is drawn after the right hand, so shared keys should use the left-hand color.
+    (frame.left||[]).forEach(item=>{fingerOn[item.name]=item.finger;});
     const whites=keys.map((name,index)=>{
       const finger=fingerOn[name];
       const color=finger?FINGER_COLORS[finger-1]:'';
