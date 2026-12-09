@@ -283,7 +283,8 @@
       handsLevel: Math.min(8, Math.max(1, Math.round(Number(source.handsLevel)||1))),
       projects: sanitizeProjects(source.projects),
       improvGroove: improvGroove(source.improvGroove).id,
-      improvTakes: sanitizeImprovTakes(source.improvTakes)
+      improvTakes: sanitizeImprovTakes(source.improvTakes),
+      handPosSkip: sanitizeIdList(source.handPosSkip, 40)
     };
   }
   function sanitizeGym(value){
@@ -622,6 +623,71 @@
     if(left&&right) return 'both';
     if(left) return 'left';
     return 'right';
+  }
+  const KEYBOARD_NOTES=['Do3','Re3','Mi3','Fa3','Sol3','La3','Si3','Do','Re','Mi','Fa','Sol','La','Si','Do5','Re5','Mi5','Fa5','Sol5'];
+  const HAND_WINDOWS=[
+    {id:'c', notes:['Do','Re','Mi','Fa','Sol']},
+    {id:'f', notes:['Fa','Sol','La','Si','Do5']},
+    {id:'g', notes:['Sol','La','Si','Do5','Re5']},
+    {id:'c5', notes:['Do5','Re5','Mi5','Fa5','Sol5']},
+    {id:'bass', notes:['Do3','Re3','Mi3','Fa3','Sol3']}
+  ];
+  function windowFor(note, pool){
+    if(String(note).endsWith('3')) return HAND_WINDOWS[4];
+    let best=HAND_WINDOWS[0], score=-1;
+    HAND_WINDOWS.slice(0,4).forEach(item=>{
+      if(!item.notes.includes(note)) return;
+      const overlap=item.notes.filter(name=>pool.includes(name)).length;
+      if(overlap>score){score=overlap; best=item;}
+    });
+    return best;
+  }
+  function placementFrame(notes, fixedHand){
+    const score=normalizeScore(notes);
+    const hands=songHand({notes:score, fixedHand});
+    const pool=[];
+    score.forEach(step=>stepPitches(step).forEach(name=>{if(FREQ[name]&&!pool.includes(name)) pool.push(name);}));
+    const firstStep=score.find(step=>focusedPitches(step, hands).length)||score.find(step=>stepPitches(step).length);
+    const first=firstStep?(focusedPitches(firstStep, hands)[0]||leadPitch(firstStep)):'Do';
+    const useRight=hands!=='left';
+    const useLeft=hands!=='right';
+    const rightPool=pool.filter(name=>!String(name).endsWith('3'));
+    const leftPool=pool.filter(name=>String(name).endsWith('3'));
+    const right=useRight?windowFor(rightPool[0]||(String(first).endsWith('3')?'Do':first), rightPool.length?rightPool:[first]):null;
+    const left=useLeft?windowFor(leftPool[0]||'Do3', leftPool.length?leftPool:['Do3']):null;
+    const used=[];
+    [right,left].forEach(item=>{if(item) item.notes.forEach(name=>{if(!used.includes(name)) used.push(name);});});
+    if(first&&!used.includes(first)) used.push(first);
+    let indexes=used.map(name=>KEYBOARD_NOTES.indexOf(name)).filter(index=>index>=0);
+    if(!indexes.length) indexes=[KEYBOARD_NOTES.indexOf('Do')];
+    let lo=Math.min.apply(null, indexes);
+    let hi=Math.max.apply(null, indexes);
+    const middle=KEYBOARD_NOTES.indexOf('Do');
+    if(middle-lo<=6 && hi-middle<=6){lo=Math.min(lo, middle); hi=Math.max(hi, middle);}
+    lo=Math.max(0, lo-1);
+    hi=Math.min(KEYBOARD_NOTES.length-1, hi+1);
+    while(hi-lo<7 && (lo>0||hi<KEYBOARD_NOTES.length-1)){
+      if(lo>0) lo--;
+      if(hi-lo<7 && hi<KEYBOARD_NOTES.length-1) hi++;
+    }
+    const fingers=item=>item?item.notes.map((name,index)=>({name, finger:item===left?5-index:index+1})):null;
+    return {hands, first:FREQ[first]?first:'Do', keys:KEYBOARD_NOTES.slice(lo, hi+1), right:fingers(right), left:fingers(left)};
+  }
+  function lessonOpen(lesson, lessons, progress){
+    const saved=progress&&typeof progress==='object'?progress:{};
+    const completed=saved.completed&&typeof saved.completed==='object'?saved.completed:{};
+    const list=Array.isArray(lessons)?lessons:LESSONS;
+    if(!lesson||!lesson.id) return false;
+    if(completed[lesson.id]) return true;
+    const index=list.findIndex(item=>item&&item.id===lesson.id);
+    const prevId=lesson.after||(index>0&&list[index-1]?list[index-1].id:'');
+    if(prevId&&!completed[prevId]) return false;
+    if(list.some((item,i)=>i>index&&item&&completed[item.id])) return true;
+    const need=Math.min(3, Math.max(1, Math.round(Number(lesson.minStars)||1)));
+    if(!prevId) return true;
+    const row=completed[prevId];
+    const stars=row&&typeof row==='object'&&row.stars!=null?Number(row.stars):(row?2:0);
+    return stars>=need;
   }
   function filterSongs(songs, opts){
     const options=opts||{};
@@ -1036,32 +1102,46 @@
     {id:'l3',unit:1,title:'Encuentra el Do',subtitle:'Aprende a orientarte',emoji:'🎼',notes:['Do','Sol','Do','Mi','Do','Do'],xp:70,tip:'El Do está justo antes de dos teclas negras.'},
     {id:'l4',unit:1,title:'El primer ritmo',subtitle:'Practica una secuencia',emoji:'🥁',notes:['Do','Do','Re','Re','Mi','Re','Do'],xp:80,tip:'Primero la precisión; el ritmo exacto llegará más adelante.'},
     {id:'l5',unit:1,title:'Tu primera melodía',subtitle:'¡Completa la unidad!',emoji:'⭐',notes:['Do','Re','Mi','Sol','Mi','Re','Do','Do'],xp:100,tip:'Junta todo lo que ya has practicado.'},
-    {id:'l6',unit:2,title:'Mano derecha',subtitle:'Nuevas combinaciones',emoji:'✋',notes:['Mi','Fa','Sol','La','Sol','Fa','Mi'],xp:120,tip:'Un paso más: practica usando varios dedos.'},
-    {id:'l7',unit:2,title:'Melodías intermedias',subtitle:'Más notas, más música',emoji:'🎶',notes:['Do','Mi','Sol','La','Sol','Mi','Re','Do'],xp:135,tip:'Escucha cada nota y tócalas en orden.'},
-    {id:'l8',unit:2,title:'Concierto Sonata',subtitle:'Reto de fin de unidad',emoji:'🏆',notes:['Do','Re','Mi','Fa','Sol','La','Sol','Fa','Mi','Re','Do'],xp:160,tip:'Tu concierto final de esta primera versión.'},
-    {id:'l9',unit:3,free:true,after:'l5',title:'Leer en el pentagrama',subtitle:'Do, Mi y Sol',emoji:'🎼',notes:['Do','Mi','Sol','Fa','Re','Sol','Mi','Do'],xp:80,tip:'Mira el pentagrama: el Do central va en la línea adicional de abajo.'},
-    {id:'l10',unit:3,free:true,after:'l9',title:'Figuras de ritmo',subtitle:'Negra, blanca, redonda y corchea',emoji:'🥁',meter:4,rhythm:true,notes:[
+    {id:'l6',unit:2,free:true,after:'l5',minStars:2,title:'Mano derecha',subtitle:'Nuevas combinaciones',emoji:'✋',challengeIntro:'Nuevo reto: más notas con la mano derecha.',notes:['Mi','Fa','Sol','La','Sol','Fa','Mi'],xp:120,tip:'Un paso más: practica usando varios dedos.'},
+    {id:'l7',unit:2,free:true,after:'l6',title:'Melodías intermedias',subtitle:'Más notas, más música',emoji:'🎶',notes:['Do','Mi','Sol','La','Sol','Mi','Re','Do'],xp:135,tip:'Escucha cada nota y tócalas en orden.'},
+    {id:'l8',unit:2,free:true,after:'l7',title:'Concierto Sonata',subtitle:'Reto de fin de unidad',emoji:'🏆',notes:['Do','Re','Mi','Fa','Sol','La','Sol','Fa','Mi','Re','Do'],xp:160,tip:'Tu concierto final de esta primera versión.'},
+    {id:'l9',unit:3,free:true,after:'l8',minStars:2,title:'Leer en el pentagrama',subtitle:'Do, Mi y Sol',emoji:'🎼',challengeIntro:'Nuevo reto: leer en el pentagrama.',notes:['Do','Mi','Sol','Fa','Re','Sol','Mi','Do'],xp:80,tip:'Mira el pentagrama: el Do central va en la línea adicional de abajo.'},
+    {id:'l10',unit:3,free:true,after:'l9',minStars:2,title:'Figuras de ritmo',subtitle:'Negra, blanca, redonda y corchea',emoji:'🥁',meter:4,rhythm:true,challengeIntro:'Nuevo reto: figuras de ritmo.',notes:[
       n('Do','q'), n('Do','h'), n('Do','w'), n('Mi','e'), n('Mi','e'), rest('q'), n('Sol','q'), n('Do','h')
     ],xp:90,tip:'La negra vale un pulso, la blanca dos, la redonda cuatro y la corchea medio pulso.'},
-    {id:'l11',unit:3,free:true,after:'l10',title:'Posición de Do',subtitle:'Cinco dedos, de Do a Sol',emoji:'🤚',notes:[
+    {id:'l11',unit:3,free:true,after:'l10',title:'Posición de Do',subtitle:'Cinco dedos, de Do a Sol',emoji:'🤚',challengeIntro:'Nuevo reto: cinco dedos y un registro más amplio.',notes:[
       n('Do','q'), n('Re','q'), n('Mi','q'), n('Fa','q'), n('Sol','h'), n('Fa','q'), n('Mi','q'), n('Re','q'), n('Do','h')
     ],xp:90,tip:'Pulgar derecho en Do central. Los dedos 1 a 5 cubren Do, Re, Mi, Fa y Sol.'},
     {id:'l12',unit:3,free:true,after:'l11',title:'Posición de Sol',subtitle:'De Sol a Re agudo',emoji:'✋',notes:[
       n('Sol','q'), n('La','q'), n('Si','q'), n('Do5','q'), n('Re5','h'), n('Do5','q'), n('Si','q'), n('La','q'), n('Sol','h')
     ],xp:100,tip:'Mueve la mano: ahora el pulgar derecho va en Sol.'},
-    {id:'l13',unit:3,free:true,after:'l12',fixedHand:'left',title:'Mano izquierda',subtitle:'Clave de fa, de Do grave a Sol grave',emoji:'🤚',notes:[
+    {id:'l13',unit:3,free:true,after:'l12',minStars:2,fixedHand:'left',title:'Mano izquierda',subtitle:'Clave de fa, de Do grave a Sol grave',emoji:'🤚',challengeIntro:'Nuevo reto: la mano izquierda sola.',notes:[
       {left:['Do3'],dur:'q'}, {left:['Re3'],dur:'q'}, {left:['Mi3'],dur:'q'}, {left:['Fa3'],dur:'q'}, {left:['Sol3'],dur:'h'},
       {left:['Fa3'],dur:'q'}, {left:['Mi3'],dur:'q'}, {left:['Re3'],dur:'q'}, {left:['Do3'],dur:'h'}
     ],xp:100,tip:'En la clave de fa el pulgar izquierdo va en Sol grave, a la derecha de esa mano.'},
-    {id:'l14',unit:3,free:true,after:'l13',fixedHand:'both',title:'Las dos manos',subtitle:'Pentagrama grande',emoji:'🙌',notes:[
+    {id:'l14',unit:3,free:true,after:'l13',minStars:2,fixedHand:'both',title:'Las dos manos',subtitle:'Pentagrama grande',emoji:'🙌',challengeIntro:'Nuevo reto: las dos manos, primero por turnos.',notes:[
       n('Do','q'), {left:['Do3'],dur:'q'}, n('Mi','q'), {left:['Mi3'],dur:'q'}, n('Sol','h'), {left:['Sol3'],dur:'h'},
       {right:['Do','Mi','Sol'], left:['Do3'], dur:'h', chord:'Do'},
       {right:['Sol','Si','Re5'], left:['Sol3'], dur:'h', chord:'Sol'}
     ],xp:120,tip:'Arriba, clave de sol. Abajo, clave de fa. Cuando suenan juntas, toca las dos manos.'},
-    {id:'l15',unit:3,free:true,after:'l14',fixedHand:'right',title:'Acordes de Do, Fa, Sol y Lam',subtitle:'Tres notas a la vez',emoji:'🎹',chord:true,notes:[
+    {id:'l15',unit:3,free:true,after:'l14',minStars:2,fixedHand:'right',title:'Acordes de Do, Fa, Sol y Lam',subtitle:'Tres notas a la vez',emoji:'🎹',chord:true,challengeIntro:'Nuevo reto: tres notas a la vez.',notes:[
       chord('Do',['Do','Mi','Sol'],'h'), chord('Fa',['Fa','La','Do5'],'h'), chord('Sol',['Sol','Si','Re5'],'h'), chord('Lam',['La','Do5','Mi5'],'h'),
       chord('Do',['Do','Mi','Sol'],'q'), chord('Fa',['Fa','La','Do5'],'q'), chord('Sol',['Sol','Si','Re5'],'q'), chord('Do',['Do','Mi','Sol'],'h')
-    ],xp:120,tip:'En la pantalla, el teclado y el MIDI toca las tres notas. Con el micrófono basta la más grave: esa detección es aproximada.'}
+    ],xp:120,tip:'En la pantalla, el teclado y el MIDI toca las tres notas. Con el micrófono basta la más grave: esa detección es aproximada.'},
+    {id:'l16',unit:3,free:true,after:'l15',minStars:2,fixedHand:'both',title:'Dos ritmos',subtitle:'Las manos ya no van a la vez',emoji:'🙌',challengeIntro:'Nuevo reto: las dos manos con ritmos distintos.',notes:[
+      n('Do','e'), n('Re','e'), {left:['Do3'],dur:'q'},
+      n('Mi','e'), n('Fa','e'), {left:['Sol3'],dur:'q'},
+      {right:['Sol'], left:['Do3'], dur:'q'},
+      {right:['Mi'], left:['Sol3'], dur:'q'},
+      n('Re','e'), n('Mi','e'), {left:['Fa3'],dur:'q'},
+      {right:['Do'], left:['Do3'], dur:'h'}
+    ],xp:140,tip:'La derecha va en corcheas y la izquierda en negras. Al final suenan juntas.'},
+    {id:'l17',unit:3,free:true,after:'l16',minStars:2,fixedHand:'right',hints:false,keepTime:true,tempo:112,title:'Sin la guía',subtitle:'Más rápido y a tiempo',emoji:'⏱️',challengeIntro:'Nuevo reto: más rápido y sin la guía de los dedos.',notes:[
+      n('Do','e'), n('Mi','e'), n('Sol','e'), n('Mi','e'),
+      n('Fa','q'), n('Re','q'),
+      n('Sol','e'), n('La','e'), n('Sol','q'),
+      n('Mi','q'), n('Re','e'), n('Do','e'), n('Do','h')
+    ],xp:150,tip:'El pentagrama sigue ahí. Los dedos ya no se encienden y el pulso cuenta.'}
   ];
 
   const SONGS = [
@@ -1501,9 +1581,10 @@
     {id:'c-turn', kind:'drill', hand:'right', title:'Giro de Do', subtitle:'Cinco dedos, ida y vuelta', emoji:'🔄', xp:25, hands:'El pulgar derecho va en Do central. Los dedos 1 a 5 cubren Do, Re, Mi, Fa y Sol.', notes:techniqueLine(['Do','Re','Mi','Fa','Sol'],'right',FIVE,FIVE_BACK)}
   ];
   const COURSES = [
-    {id:'month', title:'El primer mes', subtitle:'Del primer Do a una canción', emoji:'📅', blurb:'Ocho pasos con las lecciones libres y canciones de dominio público.', steps:[
+    {id:'month', title:'El primer mes', subtitle:'Del primer Do a leer el pentagrama', emoji:'📅', blurb:'La mano derecha, más notas y la lectura. Lo que ya completaste sigue contando.', steps:[
       {kind:'lesson', id:'l1'}, {kind:'lesson', id:'l2'}, {kind:'lesson', id:'l3'}, {kind:'lesson', id:'l4'}, {kind:'lesson', id:'l5'},
-      {kind:'song', id:'twinkle'}, {kind:'song', id:'auclair'}, {kind:'lesson', id:'l9'}
+      {kind:'lesson', id:'l6'}, {kind:'lesson', id:'l7'}, {kind:'lesson', id:'l8'},
+      {kind:'song', id:'twinkle'}, {kind:'lesson', id:'l9'}
     ]},
     {id:'left', title:'La mano izquierda', subtitle:'Clave de fa y las dos manos', emoji:'🤚', blurb:'La posición de Do, la clave de fa, la escala grave y una pieza a dos manos.', steps:[
       {kind:'lesson', id:'l11'}, {kind:'lesson', id:'l12'}, {kind:'lesson', id:'l13'}, {kind:'gym', id:'c-scale-lh'}, {kind:'lesson', id:'l14'}, {kind:'song', id:'musette'}
@@ -1774,7 +1855,7 @@
     NOTES:FREQ, LETTER, TREBLE_Y, BASS_Y, BEATS, LINES, LESSONS, SONGS, TECHNIQUE, COURSES, CHEST_RANGES,
     solfege, isBass, beats, effectiveBpm, bumpTempo, focusedPitches, normalizeEvent, normalizeScore, stepPitches, leadPitch, stepHand,
     planSlices, suggestLevel, reviewDue, scheduleReview, addDays, GOAL_SONGS, upcomingWindow,
-    songGenre, songHand, filterSongs, parseMidi, parseMusicXml, practiceMinutes, backingEvents, leadSymbol, leadChartNotes, leadMelody, duetNotes, courseStepDone, latencyFromTaps, latencyTapIndex, weekReport, skillScores, coachDrill, midiEvent, midiNoteName,
+    songGenre, songHand, filterSongs, placementFrame, lessonOpen, parseMidi, parseMusicXml, practiceMinutes, backingEvents, leadSymbol, leadChartNotes, leadMelody, duetNotes, courseStepDone, latencyFromTaps, latencyTapIndex, weekReport, skillScores, coachDrill, midiEvent, midiNoteName,
     earHighLow, earInterval, earChord, echoPattern, sightPhrase, sightPlan, sightExercise, nextSightLevel,
     rhythmPlan, rhythmPattern, rhythmDelta, rhythmLateLimit, rhythmClose, nextRhythmLevel,
     handsPlan, handsPattern, nextHandsLevel,
