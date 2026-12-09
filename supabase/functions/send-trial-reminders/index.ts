@@ -20,17 +20,17 @@ Deno.serve(async (req) => {
     const email = userData?.user?.email;
     if (!email) continue;
     const when = new Date(row.trial_end).toLocaleDateString('es');
-    let price = null;
-    if (row.price_id) {
-      try {
-        price = await stripe.prices.retrieve(row.price_id);
-      } catch (_error) {
-        // If a price lookup fails (e.g. invalid/deleted price), keep sending the rest of the batch.
-        price = null;
-      }
+    if (!row.price_id) continue;
+    let price;
+    try {
+      price = await stripe.prices.retrieve(row.price_id);
+    } catch (_error) {
+      // If a price lookup fails (e.g. invalid/deleted price), skip this entitlement and keep sending the rest of the batch.
+      continue;
     }
-    const unitAmount = price && typeof price.unit_amount === 'number' ? price.unit_amount : 0;
-    const currency = String(price?.currency || 'EUR').toUpperCase();
+    if (!price || typeof price.unit_amount !== 'number' || !price.currency) continue;
+    const unitAmount = price.unit_amount;
+    const currency = String(price.currency).toUpperCase();
     const money = new Intl.NumberFormat('es', { style: 'currency', currency }).format(unitAmount / 100);
     const period = row.plan === 'month' ? 'mensual' : 'anual';
     const portal = await stripe.billingPortal.sessions.create({
