@@ -657,19 +657,31 @@
     });
     const firstStep=score.find(step=>focusedPitches(step, hands).length)||score.find(step=>stepPitches(step).length);
     const first=firstStep?(focusedPitches(firstStep, hands)[0]||leadPitch(firstStep)):'Do';
-    const highlight=anchor&&FREQ[anchor]?anchor:first;
     const anchors=handAnchors&&typeof handAnchors==='object'?handAnchors:{};
+    let highlightLeft=first;
+    let highlightRight=first;
+    // `handAnchors` is preferred because it can target each hand independently.
+    if(anchors.left&&FREQ[anchors.left]) highlightLeft=anchors.left;
+    if(anchors.right&&FREQ[anchors.right]) highlightRight=anchors.right;
+    // Fallback to `anchor` for older callers.
+    if(anchor){
+      if(typeof anchor==='object'){
+        if(anchor.left&&FREQ[anchor.left]) highlightLeft=anchor.left;
+        if(anchor.right&&FREQ[anchor.right]) highlightRight=anchor.right;
+      }else if(FREQ[anchor]){
+        highlightLeft=highlightRight=anchor;
+      }
+    }
     const useRight=hands!=='left';
     const useLeft=hands!=='right';
-    const rightHint=anchors.right&&FREQ[anchors.right]?anchors.right:(highlight&&rightPool.includes(highlight)?highlight:'');
-    const leftHint=anchors.left&&FREQ[anchors.left]?anchors.left:(highlight&&leftPool.includes(highlight)?highlight:'');
-    const rightNote=rightHint&&rightPool.includes(rightHint)?rightHint:(rightPool[0]||'');
-    const leftNote=leftHint&&leftPool.includes(leftHint)?leftHint:(leftPool[0]||'');
+    const rightNote=rightPool.includes(highlightRight)?highlightRight:(rightPool[0]||'');
+    const leftNote=leftPool.includes(highlightLeft)?highlightLeft:(leftPool[0]||'');
     const right=useRight&&rightNote?windowFor(rightNote, rightPool):null;
     const left=useLeft&&leftNote?windowFor(leftNote, leftPool):null;
     const used=[];
     [right,left].forEach(item=>{if(item) item.notes.forEach(name=>{if(!used.includes(name)) used.push(name);});});
-    if(highlight&&!used.includes(highlight)) used.push(highlight);
+    const highlights=[highlightRight, highlightLeft].filter(name=>name&&FREQ[name]);
+    highlights.forEach(name=>{if(!used.includes(name)) used.push(name);});
     let indexes=used.map(name=>KEYBOARD_NOTES.indexOf(name)).filter(index=>index>=0);
     if(!indexes.length) indexes=[KEYBOARD_NOTES.indexOf('Do')];
     let lo=Math.min.apply(null, indexes);
@@ -683,7 +695,8 @@
       if(hi-lo<7 && hi<KEYBOARD_NOTES.length-1) hi++;
     }
     const fingers=item=>item?item.notes.map((name,index)=>({name, finger:item===left?5-index:index+1})):null;
-    return {hands, first:FREQ[highlight]?highlight:'Do', keys:KEYBOARD_NOTES.slice(lo, hi+1), right:fingers(right), left:fingers(left)};
+    const firstShown=FREQ[highlightRight]?highlightRight:(FREQ[highlightLeft]?highlightLeft:'Do');
+    return {hands, first:firstShown, keys:KEYBOARD_NOTES.slice(lo, hi+1), right:fingers(right), left:fingers(left)};
   }
   function lessonOpen(lesson, lessons, progress){
     const saved=progress&&typeof progress==='object'?progress:{};

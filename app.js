@@ -2743,6 +2743,7 @@
     // not from the UI index advance (advanceNote), to avoid early bar starts.
     if(!(playingChords()&&state.waitMode&&!activity.perform)) playLeadMelody();
     maybeShiftPosition();
+    updateHandRail();
   }
   function maybeShiftPosition(){
     if(!activity||activity.placeHands||activity.finished) return;
@@ -2752,6 +2753,14 @@
     if(activity.shownWindows[key]) return;
     activity.placeHands=true;
     navigate('play');
+  }
+  function updateHandRail(){
+    if(route!=='play'||!activity||activity.placeHands||activity.finished) return;
+    const rail=document.querySelector('.hand-rail');
+    if(!rail) return;
+    const frame=placementNow();
+    if(!frame) return;
+    rail.innerHTML=placementSvg(frame, true);
   }
   function beginPiece(){
     if(!activity) return;
@@ -3952,7 +3961,13 @@
             activity.origin=now-currentBeat*newBeat;
           }
         }
+        clearDuet();
+        if(activity) activity.duetIndex=-1;
+        clearLeadMelody();
+        if(activity) activity.leadClock=0;
         startMetronome();
+        playDuetForCurrent();
+        playLeadMelody();
       }
     }
     if(e.target.id==='tempoScale'||e.target.id==='tempoScaleProfile'){
@@ -4312,6 +4327,10 @@
       activity.heldAt=now;
     }
     stopMetronome();
+    clearDuet();
+    if(activity) activity.duetIndex=-1;
+    clearLeadMelody();
+    if(activity) activity.leadClock=0;
   }
   function releaseClocks(){
     const now=performance.now();
@@ -4333,7 +4352,15 @@
       activity.origin+=now-activity.heldAt;
       activity.heldAt=0;
     }
-    if(route==='play'&&activity&&!activity.placeHands&&!activity.finished) startMetronome();
+    if(route==='play'&&activity&&!activity.placeHands&&!activity.finished){
+      clearDuet();
+      activity.duetIndex=-1;
+      clearLeadMelody();
+      activity.leadClock=0;
+      startMetronome();
+      playDuetForCurrent();
+      playLeadMelody();
+    }
   }
   function syncOrientation(){
     ensureRotateOverlay();
