@@ -3,6 +3,9 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok');
+  const cronSecret = Deno.env.get('CRON_SECRET') || '';
+  const given = req.headers.get('x-cron-secret') || '';
+  if (!cronSecret || given !== cronSecret) return Response.json({ error: 'forbidden' }, { status: 401 });
   const key = Deno.env.get('RESEND_API_KEY') || '';
   if (!key) return Response.json({ sent: 0, skipped: 'no-resend' });
   const admin = createClient(Deno.env.get('SUPABASE_URL') || '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '');

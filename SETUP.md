@@ -19,9 +19,9 @@ Mientras `payments` sea `false` en `config.js`, la aplicación no muestra el che
 
 1. Crea el proyecto y ejecuta `supabase/migrations/20261209120000_entitlements.sql`.
 2. Despliega las funciones `create-subscription`, `stripe-webhook` y `send-trial-reminders`.
-3. Secretos de las funciones: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`. `RESEND_API_KEY` y `RESEND_FROM` solo si quieres el correo del día 5. Si falta la clave, el recordatorio no envía nada. `RESEND_FROM` tiene que ser un remitente verificado en Resend.
-4. Webhook de Stripe: `https://<proyecto>.supabase.co/functions/v1/stripe-webhook` con los eventos `customer.subscription.created`, `customer.subscription.updated` y `customer.subscription.deleted`.
-5. Programa el recordatorio una vez al día, hacia el día 5 de una prueba de 7 días (dos días antes del cargo). El SQL de ejemplo está al final de la migración. El correo incluye la fecha de fin, el importe y un enlace al portal de cliente.
+3. Secretos de las funciones: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`, `STRIPE_PRICE_MONTH`, `STRIPE_PRICE_YEAR` y `CRON_SECRET`. Los dos precios son los mismos `price_...` que `config.js`. La función no acepta otro precio ni una prueba que elija el navegador: la prueba de 7 días solo se aplica al precio anual, y solo si esa persona no la ha usado. `RESEND_API_KEY` y `RESEND_FROM` solo si quieres el correo del día 5. Si falta la clave, el recordatorio no envía nada. `RESEND_FROM` tiene que ser un remitente verificado en Resend.
+4. Webhook de Stripe: `https://<proyecto>.supabase.co/functions/v1/stripe-webhook` con los eventos `customer.subscription.created`, `customer.subscription.updated` y `customer.subscription.deleted`. `supabase/config.toml` deja esta función sin JWT, porque Stripe no envía uno: la firma del webhook es la comprobación. El periodo se lee de la suscripción o, si Stripe lo manda solo en la línea, de esa línea.
+5. Programa el recordatorio una vez al día, hacia el día 5 de una prueba de 7 días (dos días antes del cargo). El SQL de ejemplo está al final de la migración. La llamada lleva la cabecera `x-cron-secret` con `CRON_SECRET`. Sin ese secreto la función no envía nada. El correo incluye la fecha de fin y un enlace al portal de cliente.
 
 ## Valores de `config.js`
 
@@ -40,4 +40,4 @@ Mientras `payments` sea `false` en `config.js`, la aplicación no muestra el che
 | `trialDays` | `7` |
 | `reminderDay` | `5` |
 
-`supabaseAnonKey` y `supabaseUrl` son públicos. `STRIPE_SECRET_KEY` y `RESEND_API_KEY` solo viven en los secretos de Supabase.
+`supabaseAnonKey` y `supabaseUrl` son públicos. `STRIPE_SECRET_KEY`, `STRIPE_PRICE_MONTH`, `STRIPE_PRICE_YEAR`, `CRON_SECRET` y `RESEND_API_KEY` solo viven en los secretos de Supabase. La app lee la fila `entitlements` de la persona que ha iniciado sesión: una renovación alarga el acceso y una cancelación o un `past_due` lo quitan. Sin sesión no hay Premium.

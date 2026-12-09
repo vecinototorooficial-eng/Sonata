@@ -807,6 +807,7 @@
     // If a profile already has progress, it shouldn't re-show the welcome lesson.
     if(!state.welcomeDone && ((state.xp||0)>0 || Object.keys(state.completed||{}).length>0)) state.welcomeDone=true;
     save();
+    refreshEntitlement();
     applyMicChoice();
     hideMicOverlay();
     if(state.micChoice!=='granted' && (micStream||micOpening)) stopMicrophoneOnly();
@@ -1039,6 +1040,7 @@
     try{
       const res=await fetch(cfg.subscriptionUrl,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`},body:JSON.stringify({plan:yearly?'year':'month',priceId,trial})});
       const data=await res.json();
+      if(res.status===409){if(err) err.textContent='Ya tienes una suscripción.';return;}
       if(!res.ok||!data||!data.clientSecret){if(err) err.textContent=data&&data.error==='auth'?'Inicia sesión para suscribirte.':'El pago todavía no está conectado.';return;}
       payMode=data.type==='payment'?'payment':'setup';
       await loadStripeJs();
@@ -1078,11 +1080,46 @@
     const offer=paymentsOffer();
     const yearly=offerPlan!=='month';
     const trial=yearly&&trialAvailable();
-    const until=Date.now()+(trial?offer.trialDays:yearly?365:30)*86400000;
+    const until=Date.now()+15*60*1000;
     state.entitlement={status:trial?'trialing':'active',plan:yearly?'year':'month',until,trialEnd:trial?until:0,trialUsed:trial||!!(state.entitlement&&state.entitlement.trialUsed)};
     save();
     offerStep='done';
     renderOffer();
+    refreshEntitlement();
+  }
+  async function refreshEntitlement(){
+    const cfg=window.SONATA_CONFIG||{};
+    if(cfg.payments!==true||!cfg.supabaseUrl||!cfg.supabaseAnonKey) return;
+    const token=accessToken();
+    if(!token){
+      if(state.entitlement){state.entitlement=null;save();}
+      return;
+    }
+    try{
+      const res=await fetch(`${String(cfg.supabaseUrl).replace(/\/$/,'')}/rest/v1/entitlements?select=status,plan,trial_end,current_period_end`,{
+        headers:{apikey:cfg.supabaseAnonKey,Authorization:`Bearer ${token}`,Accept:'application/json'}
+      });
+      if(!res.ok) return;
+      const rows=await res.json();
+      if(!Array.isArray(rows)) return;
+      const row=rows[0];
+      if(!row){
+        const pending=state.entitlement&&state.entitlement.until>Date.now()&&state.entitlement.until-Date.now()<16*60*1000;
+        if(!pending&&state.entitlement){state.entitlement=null;save();}
+        return;
+      }
+      const end=row.status==='trialing'&&row.trial_end?row.trial_end:row.current_period_end;
+      const until=Date.parse(end);
+      const trialEnd=Date.parse(row.trial_end);
+      state.entitlement={
+        status:['active','trialing','past_due','canceled'].includes(row.status)?row.status:'none',
+        plan:row.plan==='month'?'month':'year',
+        until:Number.isFinite(until)?until:0,
+        trialEnd:Number.isFinite(trialEnd)?trialEnd:0,
+        trialUsed:!!row.trial_end
+      };
+      save();
+    }catch(e){}
   }
   function getLesson(id){return LESSONS.find(l=>l.id===id)}
   function getSong(id){return state.userSongs.find(song=>song.id===id)||SONGS.find(s=>s.id===id)}
@@ -4845,6 +4882,7 @@
   syncOrientation();
   document.addEventListener('visibilitychange',()=>{
     const visible=document.visibilityState==='visible';
+    if(visible) refreshEntitlement();
     const action=Mic.noteVisibility(micSession, visible);
     if(action==='resume-context') resumeKnownContexts();
     if(visible) startFalling(); else stopFalling();
@@ -4883,4 +4921,5 @@
     else if(action==='reacquire' && navigator.userActivation && navigator.userActivation.isActive) requestMic();
     if(action!=='none') paintMicStatus();
   }, 500);
+  refreshEntitlement();
 })();

@@ -24,6 +24,6 @@ create policy entitlements_own_read on public.entitlements
 --   '0 8 * * *',
 --   $$select net.http_post(
 --       url := 'https://TU-PROYECTO.supabase.co/functions/v1/send-trial-reminders',
---       headers := jsonb_build_object('Authorization', 'Bearer TU_SERVICE_ROLE')
+--       headers := jsonb_build_object('x-cron-secret', 'TU_CRON_SECRET')
 --     );$$
 -- );
