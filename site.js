@@ -226,6 +226,11 @@ var SONATA_STORES = {
     if (canon) canon.setAttribute('href', href);
     var og = document.querySelector('meta[property="og:url"]');
     if (og) og.setAttribute('content', href);
+    document.querySelectorAll('img[data-shot]').forEach(function (img) {
+      var name = img.getAttribute('data-shot');
+      var folder = activeLang === 'es' ? 'es/' : '';
+      img.setAttribute('src', './images/marketing/' + folder + name + '.webp');
+    });
     if (langButton) langButton.textContent = NAMES[activeLang] || 'English';
     if (langList) {
       langList.querySelectorAll('[data-lang]').forEach(function (item) {
