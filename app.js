@@ -151,7 +151,8 @@
       return !!saved && JSON.stringify(saved.ownedSkins)!==JSON.stringify(state.ownedSkins);
     }catch{return false}
   }
-  let route='home',activity=null,rhythmRun=null,composerRun=null,improvRun=null,handsRun=null,coachIntent='',improvSummary='',composerOpen='',audioContext=null,micStream=null,micContext=null,micSource=null,micNode=null,micRaf=null,micTracker=null,ignoreMicUntil=0,micOpening=null,micPending=null,micOpeningEpoch=0,micEpoch=0;
+  const PRACTICE_ROUTES={play:1,rhythm:1,hands:1,improv:1,composer:1};
+  let route='home',activity=null,rhythmRun=null,composerRun=null,improvRun=null,handsRun=null,portraitHold=false,coachIntent='',improvSummary='',composerOpen='',audioContext=null,micStream=null,micContext=null,micSource=null,micNode=null,micRaf=null,micTracker=null,ignoreMicUntil=0,micOpening=null,micPending=null,micOpeningEpoch=0,micEpoch=0;
   const Mic=window.SonataMic;
   const micSession=Mic.createSession();
   function applyMicChoice(){
@@ -160,7 +161,7 @@
   }
   applyMicChoice();
   let libraryQuery='', libraryGrade='', libraryGenre='', libraryHand='', libraryFav=false;
-  let metroTimer=null, metroTick=null, restTimer=null, performTimer=null, fallRaf=0, practiceStamp=0, chestClock=null;
+  let metroTimer=null, metroTick=null, restTimer=null, performTimer=null, fallRaf=0, practiceStamp=0, practicePortraitHeld=false, chestClock=null;
   let midiInput=null,midiAccess=null,sustainDown=false,latencyExpect=[],latencyHits=[],latencyTimer=null,latencyClickTimers=[],toastTimeout,feedbackTimer=null,demoTimer=null;
   const main=document.getElementById('mainContent');
   const clean = value => String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -169,11 +170,7 @@
   const premiumAccess = () => false;
   const isLocked = lesson => lesson.unit>1 && !lesson.free && !premiumAccess();
   const songLocked = song => song.premium && !premiumAccess();
-  const isAvailable = index => {
-    const lesson=LESSONS[index];
-    if(lesson.after) return !!state.completed[lesson.after];
-    return index===0 || !!state.completed[LESSONS[index-1].id];
-  };
+  const isAvailable = index => Music.lessonOpen(LESSONS[index], LESSONS, state);
   const dailyKey = () => {const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
   const practiceDayCount = () => (Array.isArray(state.practiceDays)?new Set(state.practiceDays).size:0)+(state.skinBonusDays||0);
   // Semana ISO local: lunes como primer día, con fechas YYYY-MM-DD.
@@ -422,7 +419,13 @@
     toast('Plan de hoy listo.');
   }
   function nextPlanLesson(){
-    return LESSONS.find((item,index)=>!state.completed[item.id]&&!isLocked(item)&&isAvailable(index))||LESSONS[0];
+    let far=-1;
+    LESSONS.forEach((lesson,index)=>{if(state.completed[lesson.id]) far=index;});
+    for(let i=far+1;i<LESSONS.length;i++){
+      if(isLocked(LESSONS[i])||state.completed[LESSONS[i].id]) continue;
+      return LESSONS[i];
+    }
+    return LESSONS.find((item,index)=>!state.completed[item.id]&&!isLocked(item)&&isAvailable(index))||LESSONS[Math.max(0,far)]||LESSONS[0];
   }
   function warmPlanLesson(skill){
     // If today's "new skill" is already completed (e.g. nothing else unlocked),
@@ -533,7 +536,7 @@
     return `${heading(course.title, course.blurb)}<p class="notice"><span>${courseDoneCount(course)} de ${course.steps.length} pasos</span></p><div class="lesson-list">${rows}</div><button class="btn ghost" data-nav="courses">Volver a los cursos</button>`;
   }
   function home(){
-    const nextIndex=LESSONS.findIndex(l=>!state.completed[l.id]&&!isLocked(l));const i=nextIndex<0?LESSONS.length-1:nextIndex,l=LESSONS[i],finish=completedCount();
+    const l=nextPlanLesson();const i=Math.max(0, LESSONS.indexOf(l));const finish=completedCount();
     const preview=LESSONS.slice(0,5).map((x,j)=>`<div class="mini-step ${state.completed[x.id]?'done':j===i?'current':''}"><i>${state.completed[x.id]?'✓':x.emoji}</i><b>${clean(x.title)}</b><small>${state.completed[x.id]?'Completada':j===i?'Siguiente':''}</small></div>`).join('');
     const nextChest=CHESTS.find(c=>!state.chests[c.id]);
     const chestLessonsLeft=nextChest?Math.max(0,nextChest.requires-finish):0;
@@ -569,8 +572,8 @@
   function path(){
     const units=[
       {title:'UNIDAD 1 · PRINCIPIANTE · GRATIS', items:LESSONS.filter(l=>l.unit===1)},
-      {title:'UNIDAD 3 · LECTURA, RITMO Y DOS MANOS · GRATIS', items:LESSONS.filter(l=>l.unit===3)},
-      {title:`UNIDAD 2 · INTERMEDIO · ${premiumAccess()?'ACCESO ESPECIAL':'SONATA COMPLETO'}`, items:LESSONS.filter(l=>l.unit===2)}
+      {title:'UNIDAD 2 · MÁS NOTAS · GRATIS', items:LESSONS.filter(l=>l.unit===2)},
+      {title:'UNIDAD 3 · LECTURA, RITMO Y DOS MANOS · GRATIS', items:LESSONS.filter(l=>l.unit===3)}
     ];
     const blocks=units.map(unit=>`<div class="unit-title">${unit.title}</div><div class="lesson-list">${unit.items.map(l=>lessonRow(l,LESSONS.indexOf(l))).join('')}</div>`).join('');
     return `${heading('Tu camino musical','Aprende con ejercicios cortos y ve desbloqueando el siguiente paso.',`${completedCount()}/${LESSONS.length} LECCIONES`)}
@@ -896,17 +899,27 @@
   function startActivity(type,id){
     const data=type==='lesson'?getLesson(id):getSong(id);
     if(!data)return;
+    let lessonBpmBefore=null, lessonBpmApplied=null;
     if(type==='lesson'){
       const index=LESSONS.findIndex(l=>l.id===id);
       if(isLocked(data)){navigate('premium');return}
-      if(!isAvailable(index)){toast('Completa primero las lecciones anteriores.');return}
+      if(!isAvailable(index)){toast((data.minStars||1)>1?'Consigue al menos dos estrellas en la lección anterior.':'Completa primero las lecciones anteriores.');return}
     }else if(songLocked(data)){navigate('premium');return}
+    if(type==='lesson'&&data.tempo!=null){
+      lessonBpmBefore=state.bpm;
+      lessonBpmApplied=Math.min(160, Math.max(40, Number(data.tempo)||state.bpm||80));
+      state.bpm=lessonBpmApplied;
+    }
     if(type==='song'){state.recentSongs=[id, ...state.recentSongs.filter(item=>item!==id)].slice(0,8); save();}
     stopInputs({mic:false});
-    const fixed=data.fixedHand||'';
     const chartNotes=type==='song'&&state.leadRole==='chords'?Music.leadChartNotes(data):null;
-    activity={type,id,title:data.title,notes:Music.normalizeScore(chartNotes||data.notes),index:0,correct:0,mistakes:0,attempts:0,source:'pantalla',finished:false,hand:fixed==='both'?'both':(fixed||'right'),handFocus:'both',chooseHand:!fixed&&!chartNotes,placeHands:!!fixed,waiting:false,loopStart:-1,loopEnd:-1,loopEnabled:false,loopClean:0,passMistakes:0,meter:data.meter||4,pickup:chartNotes?0:(data.pickup||0),fixedHand:fixed,collected:[],expectedBeat:chartNotes?0:-(data.pickup||0),onTime:0,timed:0,origin:null,counting:false,perform:false,missLog:[],stepMissed:false,beatShift:0};
-    if(state.duet){activity.handFocus=state.duetPart==='secondo'?'left':'right';activity.hand=activity.handFocus;activity.chooseHand=false;}
+    const notes=Music.normalizeScore(chartNotes||data.notes);
+    const hands=Music.songHand({notes, fixedHand:data.fixedHand});
+    const early=/^l[1-5]$/.test(id);
+    const skipped=!early && Array.isArray(state.handPosSkip) && state.handPosSkip.includes(id);
+    activity={type,id,title:data.title,notes,index:0,correct:0,mistakes:0,attempts:0,source:'pantalla',finished:false,hand:hands,handFocus:hands,chooseHand:false,placeHands:!skipped,waiting:false,loopStart:-1,loopEnd:-1,loopEnabled:false,loopClean:0,passMistakes:0,meter:data.meter||4,pickup:chartNotes?0:(data.pickup||0),fixedHand:hands,collected:[],expectedBeat:chartNotes?0:-(data.pickup||0),onTime:0,timed:0,origin:null,counting:false,perform:false,missLog:[],stepMissed:false,beatShift:0,showFingers:data.hints!==false,keepTime:!!data.keepTime,tempoBpm:data.tempo||0,lessonBpmBefore,lessonBpmApplied,challengeIntro:data.challengeIntro||'',shownWindows:{}};
+    if(state.duet){activity.handFocus=state.duetPart==='secondo'?'left':'right';activity.hand=activity.handFocus;}
+    if(skipped) activity.shownWindows[currentWindowKey()]=true;
     navigate('play');
     openMicForPractice();
   }
@@ -921,7 +934,8 @@
   function startSight(){
     const exercise=Music.sightExercise(state.sightLevel||1, Date.now()%100000);
     stopInputs({mic:false});
-    activity={type:'sight',id:'sight',title:'Lectura a primera vista',notes:Music.normalizeScore(exercise.notes),index:0,correct:0,mistakes:0,attempts:0,source:'pantalla',finished:false,hand:exercise.hands==='both'?'both':exercise.hands,handFocus:'both',chooseHand:false,placeHands:true,waiting:false,loopStart:-1,loopEnd:-1,loopEnabled:false,loopClean:0,passMistakes:0,meter:exercise.meter,pickup:0,fixedHand:exercise.hands,collected:[],expectedBeat:0,onTime:0,timed:0,origin:null,counting:false,perform:false,missLog:[],stepMissed:false,beatShift:0};
+    const sightHands=exercise.hands==='both'?'both':exercise.hands==='left'?'left':'right';
+    activity={type:'sight',id:'sight',title:'Lectura a primera vista',notes:Music.normalizeScore(exercise.notes),index:0,correct:0,mistakes:0,attempts:0,source:'pantalla',finished:false,hand:sightHands,handFocus:sightHands,chooseHand:false,placeHands:true,waiting:false,loopStart:-1,loopEnd:-1,loopEnabled:false,loopClean:0,passMistakes:0,meter:exercise.meter,pickup:0,fixedHand:sightHands,collected:[],expectedBeat:0,onTime:0,timed:0,origin:null,counting:false,perform:false,missLog:[],stepMissed:false,beatShift:0,showFingers:true,shownWindows:{}};
     navigate('play');
     openMicForPractice();
   }
@@ -1034,6 +1048,7 @@
     paintRhythmCells((now-rhythmRun.origin)/rhythmRun.beatMs);
   }
   function rhythmFrame(){
+    if(portraitHold) return;
     if(!rhythmRun||!rhythmRun.live||route!=='rhythm') return;
     const now=performance.now();
     const rawBeat=(now-rhythmRun.origin)/rhythmRun.beatMs;
@@ -1328,8 +1343,79 @@
     const hand=activity.hand==='both'?'both':activity.hand==='left'?'left':'right';
     return (lines[hand]&&lines[hand][base])||lines.right.Do;
   }
+  function handSentence(){
+    if(!activity) return 'Esta lección es solo con la mano derecha.';
+    if(activity.hand==='left') return 'Esta lección es solo con la mano izquierda.';
+    if(activity.hand==='both') return 'Esta lección usa las dos manos.';
+    return 'Esta lección es solo con la mano derecha.';
+  }
+  function placementNow(){
+    if(!activity) return null;
+    const from=Math.min(activity.index, activity.notes.length-1);
+    const latest=side=>{
+      for(let i=from;i>=0;i--){
+        const list=activity.notes[i]&&activity.notes[i][side];
+        if(list&&list[0]) return list[0];
+      }
+      return '';
+    };
+    const right=latest('right');
+    const left=latest('left');
+    const focus=activity.handFocus||activity.hand;
+    const anchor=focus==='left'?(left||right):(right||left);
+    return Music.placementFrame(activity.notes, activity.hand, anchor, {right, left});
+  }
+  function currentWindowKey(){
+    const frame=placementNow();
+    if(!frame) return '';
+    const left=(frame.left||[]).map(item=>item.name).join(',');
+    const right=(frame.right||[]).map(item=>item.name).join(',');
+    return `L:${left}|R:${right}`;
+  }
+  function drawPlacedHand(side, fingers, keys, keyW, keyH){
+    if(!fingers||!fingers.length) return '';
+    const tips=fingers.map(item=>{
+      const index=keys.indexOf(item.name);
+      if(index<0) return null;
+      return {x:index*keyW+keyW/2, finger:item.finger};
+    }).filter(Boolean);
+    if(!tips.length) return '';
+    const palmY=22+keyH*0.72;
+    const left=Math.min.apply(null, tips.map(tip=>tip.x))-16;
+    const right=Math.max.apply(null, tips.map(tip=>tip.x))+16;
+    const digits=tips.map(tip=>`<g><line x1="${tip.x}" y1="${palmY}" x2="${tip.x}" y2="${22+keyH*0.22}" stroke="#e2b08a" stroke-width="9" stroke-linecap="round"/><circle cx="${tip.x}" cy="${22+keyH*0.24}" r="8" fill="#f6c9a8" stroke="#b78462" stroke-width="1.5"/><text x="${tip.x}" y="${22+keyH*0.28}" text-anchor="middle" font-size="9" font-weight="800" fill="#5a3a28">${tip.finger}</text></g>`).join('');
+    return `<g class="place-hand">${digits}<rect x="${left}" y="${palmY-6}" width="${Math.max(20, right-left)}" height="22" rx="11" fill="#f6c9a8" stroke="#b78462"/></g>`;
+  }
+  function placementSvg(frame, compact){
+    const keys=frame.keys&&frame.keys.length?frame.keys:['Do','Re','Mi','Fa','Sol'];
+    const keyW=compact?34:46;
+    const keyH=compact?70:118;
+    const width=keys.length*keyW;
+    const height=keyH+36;
+    const noBlack={Mi:1,Si:1,Mi3:1,Si3:1,Mi5:1};
+    const whites=keys.map((name,index)=>{
+      const next=name===frame.first;
+      const middle=name==='Do';
+      const label=noteName(name);
+      return `<g><rect x="${index*keyW+2}" y="22" width="${keyW-4}" height="${keyH}" rx="6" fill="${next?'#ff9a3c':'#fffaf4'}" stroke="${next?'#d26512':'#c9d7e2'}" stroke-width="2"/>${next?`<text x="${index*keyW+keyW/2}" y="15" text-anchor="middle" font-size="12" font-weight="800" fill="#8a4510">${clean(label)}</text>`:''}${middle?`<text x="${index*keyW+keyW/2}" y="${keyH+34}" text-anchor="middle" font-size="11" font-weight="800" fill="#1d6eae">${clean(label)}</text>`:''}</g>`;
+    }).join('');
+    const blacks=keys.map((name,index)=>index<keys.length-1&&!noBlack[name]?`<rect x="${(index+1)*keyW-keyW*0.16}" y="22" width="${keyW*0.32}" height="${keyH*0.58}" rx="3" fill="#24384a"/>`:'').join('');
+    const hands=drawPlacedHand('right', frame.right, keys, keyW, keyH)+drawPlacedHand('left', frame.left, keys, keyW, keyH);
+    return `<svg class="place-keys" viewBox="0 0 ${width} ${height}" role="img" aria-label="Posición de las manos">${whites}${blacks}${hands}</svg>`;
+  }
+  function handRail(){
+    if(!activity||activity.placeHands) return '';
+    const frame=placementNow();
+    if(!frame) return '';
+    return `<div class="hand-rail">${placementSvg(frame, true)}</div>`;
+  }
   function placeHandsStep(){
-    return `<div class="hand-setup" id="handSetup" role="dialog" aria-modal="true" aria-label="Coloca tus manos"><div class="hand-setup-card"><div class="eyebrow">ANTES DE TOCAR</div><h2>Coloca tus manos</h2><p>${thumbLine()}</p><div class="hand-pair">${handFigure('left',activity.hand!=='right')}${handFigure('right',activity.hand!=='left')}</div><p class="hand-legend"><span>1 pulgar</span><span>2 índice</span><span>3 medio</span><span>4 anular</span><span>5 meñique</span></p><p>La vista es la de tus manos sobre el piano: el pulgar de la derecha queda a la izquierda, y el de la izquierda a la derecha.</p><button class="btn" id="handsReady">LISTO</button></div></div>`;
+    const frame=placementNow()||Music.placementFrame(activity.notes, activity.hand);
+    const early=/^l[1-5]$/.test(activity.id||'');
+    const intro=activity.challengeIntro?`<p class="challenge-intro">${activity.challengeIntro}</p>`:'';
+    const mic=micStream?'':`<button class="btn secondary" type="button" data-mic-ask>🎤 ACTIVAR MICRÓFONO</button><p class="mic-note">Sin micrófono puedes usar la pantalla o las letras C D E F G A B.</p>`;
+    const skip=early?'':`<label class="debug-label"><input id="skipHandPos" type="checkbox"><span>No volver a mostrar para esta lección</span></label>`;
+    return `<div class="hand-position" id="handChooser" role="dialog" aria-modal="true" aria-label="Coloca las manos"><div class="hand-position-card"><div class="eyebrow">ANTES DE EMPEZAR</div><h2>${handSentence()}</h2>${intro}${placementSvg(frame, false)}<div class="place-staff">${notePicture(activity.notes[activity.index])}</div>${mic}${skip}<button class="btn" type="button" id="startPiece">EMPEZAR</button></div></div>`;
   }
   function handStrip(){
     const step=activity.notes[activity.index];
@@ -1345,6 +1431,10 @@
     return `<div class="hand-strip" id="handStrip">${showLeft?mark('left'):''}${showRight?mark('right'):''}</div>`;
   }
   function paintKeyFingers(){
+    if(activity&&activity.showFingers===false){
+      document.querySelectorAll('.white-key').forEach(key=>{key.classList.remove('guide-target');key.querySelector('.key-finger')?.remove();});
+      return;
+    }
     const step=activity&&activity.notes[activity.index];
     const wanted=step?Music.focusedPitches(step, activity.handFocus||'both'):[];
     if(activity&&activity.type==='gym'){
@@ -1454,6 +1544,7 @@
       <button class="btn ghost" data-nav="home">Volver al inicio</button></section>`;
   }
   function scheduleImprov(){
+    if(portraitHold) return;
     if(!improvRun||!improvRun.live) return;
     const groove=Music.improvGroove(improvRun.groove);
     const beatMs=improvRun.beatMs;
@@ -1659,6 +1750,7 @@
     if(score) score.textContent=`Derecha: ${line('right')}. Izquierda: ${line('left')}.`;
   }
   function handsFrame(){
+    if(portraitHold) return;
     if(!handsRun||!handsRun.live||handsRun.done) return;
     const latency=Math.min(250, Math.max(0, state.latencyMs||0));
     const clock=(performance.now()-latency-handsRun.origin)/handsRun.beatMs;
@@ -1834,15 +1926,7 @@
       : '<button class="btn ghost" data-mic-ask id="enableMic">🎤 ACTIVAR MICRÓFONO</button>';
   }
   function handChooser(){
-    const micAsk=micStream?'':`<button class="btn" data-mic-ask>🎤 ACTIVAR MICRÓFONO</button><p class="mic-note">Sin micrófono puedes usar la pantalla o las letras C D E F G A B.</p>`;
-    return `<div class="hand-chooser" id="handChooser" role="dialog" aria-modal="true" aria-label="Elige tu modo de manos">
-      <div class="hand-chooser-card"><div class="eyebrow">ANTES DE EMPEZAR</div><h2>¿Con qué mano quieres practicar?</h2><p>Elige una mano y sigue las indicaciones de cada dedo.</p>
-      ${micAsk}
-      <button class="hand-choice" data-hand="right">🤚 Mano derecha <span>→</span></button>
-      <button class="hand-choice" data-hand="left">✋ Mano izquierda <span>→</span></button>
-      <button class="hand-choice" data-hand="both">🙌 Ambas manos (por turnos) <span>→</span></button>
-      <small>Por ahora las notas se practican de una en una. «Ambas manos» alterna la guía. Activa Dúo en la partitura si quieres que la aplicación toque la otra mano.</small></div>
-    </div>`;
+    return '';
   }
   function pieceUsesBoth(){return !!(activity&&activity.notes.some(step=>step.left.length&&step.right.length));}
   function handsInScore(){return !!(activity&&activity.notes.some(step=>step.left.length)&&activity.notes.some(step=>step.right.length));}
@@ -1863,9 +1947,10 @@
     const symbol=step.chord||(songNow?Music.leadSymbol(songNow, activity.expectedBeat):'');
     const chordHint=Music.stepPitches(step).length>1?'<p class="chord-note">Con el micrófono basta la nota más grave del acorde. La detección es aproximada.</p>':'';
     const coachHelp=activity.type==='coach'?'Toca estas notas. Son las que el plan ha elegido para hoy.':'';
-    return `<div class="lesson-top"><button class="back-btn" id="leaveLesson" aria-label="Salir de la lección">‹</button><div style="flex:1"><div class="lesson-header"><div><h1>${clean(activity.title)}</h1><p>Nota ${activity.index+1} de ${activity.notes.length}</p></div><button id="handSettings" class="small-settings" aria-label="Cambiar mano">${modeLabel}</button></div>${progressBarActivity(percent)}</div></div>
+    return `<div class="lesson-top"><button class="back-btn" id="leaveLesson" aria-label="Salir de la lección">‹</button><div style="flex:1"><div class="lesson-header"><div><h1>${clean(activity.title)}</h1><p>Nota ${activity.index+1} de ${activity.notes.length}</p></div><span class="small-settings">${modeLabel}</span></div>${progressBarActivity(percent)}</div></div>
     <section class="lesson-stage${noteView()==='fall'?' fall-view':''}" id="lessonStage">
       <div class="target-display">${symbol?`<div class="chord-symbol">${symbol}</div>`:''}<div class="note-label">${step.rest?'SILENCIO':'TOCA ESTA NOTA'}</div><div class="target-note" id="targetNote">${stepLabel(step)}</div></div>
+      ${handRail()}
       ${handStrip()}
       ${metroBar()}
       ${notePicture(step)}
@@ -1878,7 +1963,7 @@
     </section>
     <div class="lesson-controls"><button class="btn secondary" id="hearTarget">🔊 ESCUCHAR NOTA</button><button class="btn secondary" id="demoSequence">▶ ESCUCHAR FRAGMENTO</button>${activity.type==='song'?`<button class="btn ghost" id="togglePerform" aria-pressed="${activity.perform?'true':'false'}">${activity.perform?'PRÁCTICA':'ACTUACIÓN'}</button><button class="btn ghost" id="toggleRecord" aria-pressed="${activity.recording?'true':'false'}">${activity.recording?'DETENER TOMA':'GRABAR TOMA'}</button>`:''}<button class="btn ghost" id="toggleFall" aria-pressed="${noteView()==='fall'?'true':'false'}">${noteView()==='fall'?'PENTAGRAMA':'NOTAS QUE CAEN'}</button><button class="btn ghost" id="toggleLoop" aria-pressed="${activity.loopEnabled}">⟳ ${activity.loopEnabled?'QUITAR BUCLE':'REPETIR 4 NOTAS'}</button>${(activity.type==='song'||activity.type==='lesson')?'<button class="btn ghost" id="shareActivity">COMPARTIR ENLACE</button>':''}${micToggleButton()}<button class="btn ghost" data-nav="diagnose">DIAGNÓSTICO</button><button class="btn ghost" data-nav="calibrate">PROBAR DO</button><button class="btn ghost" id="enableMidi">🎹 MIDI</button></div>
     <div class="source-status" id="sourceStatus">Teclado del ordenador: C D E F G A B. Si la nota esperada es aguda, esa letra la toca. Mayús+letra fuerza la octava 5 y 8 es Do agudo. La pantalla, el micrófono y MIDI también valen.</div>
-    ${activity.chooseHand?handChooser():''}${activity.placeHands?placeHandsStep():''}`;
+    ${activity.placeHands?placeHandsStep():''}`;
   }
   function progressBarActivity(percent){return `<div class="lesson-progress" aria-label="Progreso del ejercicio"><span id="activityBar" style="width:${percent}%"></span></div>`}
   let takeTimers=[];
@@ -2171,6 +2256,7 @@
     if(banner) banner.hidden=navigator.onLine!==false;
   }
   function navigate(next){
+    if(PRACTICE_ROUTES[next]) askLandscape();
     if(coachIntent==='hands'&&next!=='hands') coachIntent='';
     else if(coachIntent==='rhythm'&&next!=='rhythm') coachIntent='';
     else if((coachIntent==='sight'||coachIntent==='notes'||coachIntent==='scale')&&(next!=='play'||(activity&&activity.type!=='sight'&&activity.type!=='coach'))) coachIntent='';
@@ -2219,6 +2305,7 @@
     if(next==='hands') paintHands();
     armChestClock();
     focusOpenDialog();
+    syncOrientation();
   }
   function playBackingTone(name){
     if(improvRun){
@@ -2431,7 +2518,7 @@
     const mode=activity&&state.songViews&&state.songViews[activity.id];
     return mode==='fall'?'fall':'staff';
   }
-  function inTime(){return !!(activity&&!state.rhythmOff&&(!state.waitMode||activity.perform));}
+  function inTime(){return !!(activity&&!state.rhythmOff&&(!state.waitMode||activity.perform||activity.keepTime));}
   function notePicture(step){
     const current=step||activity.notes[activity.index];
     if(noteView()==='fall') return `<div class="fall-board" id="fallBoard" aria-label="Notas que caen"><div class="fall-hit"></div><div class="fall-lanes" id="fallNotes"></div></div>`;
@@ -2655,6 +2742,42 @@
     // In wait mode for chord charts, schedule lead melody from the chord hit (acceptStep),
     // not from the UI index advance (advanceNote), to avoid early bar starts.
     if(!(playingChords()&&state.waitMode&&!activity.perform)) playLeadMelody();
+    maybeShiftPosition();
+    updateHandRail();
+  }
+  function maybeShiftPosition(){
+    if(!activity||activity.placeHands||activity.finished) return;
+    const key=currentWindowKey();
+    if(!key) return;
+    activity.shownWindows=activity.shownWindows||{};
+    if(activity.shownWindows[key]) return;
+    activity.placeHands=true;
+    navigate('play');
+  }
+  function updateHandRail(){
+    if(route!=='play'||!activity||activity.placeHands||activity.finished) return;
+    const rail=document.querySelector('.hand-rail');
+    if(!rail) return;
+    const frame=placementNow();
+    if(!frame) return;
+    rail.innerHTML=placementSvg(frame, true);
+  }
+  function beginPiece(){
+    if(!activity) return;
+    const box=document.getElementById('skipHandPos');
+    const early=/^l[1-5]$/.test(activity.id||'');
+    if(box&&box.checked&&!early){
+      const skip=Array.isArray(state.handPosSkip)?state.handPosSkip.slice():[];
+      if(!skip.includes(activity.id)) skip.push(activity.id);
+      state.handPosSkip=skip.slice(-40);
+      save();
+    }
+    activity.placeHands=false;
+    activity.shownWindows=activity.shownWindows||{};
+    const key=currentWindowKey();
+    if(key) activity.shownWindows[key]=true;
+    askLandscape();
+    navigate('play');
   }
   function rememberMiss(note){
     if(!note) return;
@@ -2665,7 +2788,7 @@
   function shownTempo(){return activity&&activity.type==='gym'&&activity.gymTempo!=null?activity.gymTempo:state.tempoScale;}
   function beatMs(){return 60000/Music.effectiveBpm(state.bpm, shownTempo());}
   function gradeTiming(){
-    if((state.waitMode&&!activity.perform)||state.rhythmOff||!activity.origin) return '';
+    if((state.waitMode&&!activity.perform&&!activity.keepTime)||state.rhythmOff||!activity.origin) return '';
     const delta=(performance.now()-(state.latencyMs||0)-activity.origin)/beatMs()-timelineBeat();
     return Music.judgeTiming(delta);
   }
@@ -2813,6 +2936,7 @@
   }
   function playClick(accent, force){
     if(!force&&!state.metroClick) return;
+    if(portraitHold) return;
     const shouldMuteMic=!(route==='composer'&&composerRun&&composerRun.recording);
     if(shouldMuteMic) muteMic(180);
     try{
@@ -2884,13 +3008,14 @@
   }
   function startMetronome(){
     stopMetronome();
+    const resuming=!!(activity&&activity.origin!=null);
     if(activity){
       // Reset lead melody timing whenever the metronome is (re)started,
       // so tempo/wait-mode changes don't keep stale timers.
       activity.leadBar=-1;
-      clearLeadMelody();
+      if(!resuming) clearLeadMelody();
     }
-    if(!activity||route!=='play'||activity.chooseHand||activity.placeHands||state.rhythmOff||(state.waitMode&&!activity.perform)){
+    if(!activity||route!=='play'||activity.chooseHand||activity.placeHands||state.rhythmOff||(state.waitMode&&!activity.perform&&!activity.keepTime)){
       paintBeat(state.waitMode?'Espera':state.rhythmOff?'Sin ritmo':'—', false);
       if(activity){activity.origin=null;activity.counting=false;activity.leadClock=0;}
       clearLeadMelody();
@@ -2899,15 +3024,17 @@
       if(state.rhythmOff&&activity&&!inTime()&&playingChords()) playLeadMelody();
       return;
     }
-    activity.origin=null;
-    activity.leadClock=0;
-    clearLeadMelody();
+    if(!resuming){
+      activity.origin=null;
+      activity.leadClock=0;
+      clearLeadMelody();
+      activity.beatShift=0;
+      activity.expectedBeat=-(activity.pickup||0);
+    }
     activity.counting=true;
-    activity.beatShift=0;
-    activity.expectedBeat=-(activity.pickup||0);
     let counted=0;
     const tick=()=>{
-      if(route!=='play'||!activity||state.rhythmOff||(state.waitMode&&!activity.perform)) return;
+      if(route!=='play'||!activity||state.rhythmOff||(state.waitMode&&!activity.perform&&!activity.keepTime)) return;
       const ms=beatMs();
       const meter=activity.meter||4;
       const pickup=activity.pickup||0;
@@ -3113,6 +3240,9 @@
     state.sessionHistory=state.sessionHistory.slice(-30);
     endPracticeClock();
     if(activity.recording||(activity.recordEvents&&activity.recordEvents.length)) saveTake();
+    if(activity.type==='lesson'&&activity.lessonBpmBefore!=null&&activity.lessonBpmApplied!=null&&state.bpm===activity.lessonBpmApplied){
+      state.bpm=activity.lessonBpmBefore;
+    }
     save();stopInputs();navigate('result');
   }
   function buyOrEquipSkin(id){
@@ -3305,6 +3435,8 @@
     focusOpenDialog();
   }
   function focusOpenDialog(){
+    const start=document.getElementById('startPiece');
+    if(start){start.focus();return;}
     const button=document.querySelector('#micOverlay.show button, #handChooser button, #handsReady, #rewardOverlay.show button');
     if(button) button.focus();
   }
@@ -3757,9 +3889,8 @@
       if(index>=0) latencyHits[index]=performance.now();
       return;
     }
-    const hand=e.target.closest('[data-hand]');if(hand&&activity){activity.hand=hand.dataset.hand;activity.chooseHand=false;activity.placeHands=true;if(state.micChoice==='granted'&&!micStream) requestMic();navigate('play');return}
-    if(e.target.closest('#handsReady')&&activity){activity.placeHands=false;navigate('play');return}
-    if(e.target.closest('#handSettings')&&activity){activity.chooseHand=true;activity.placeHands=false;navigate('play');return}
+    if(e.target.closest('#startPiece')&&activity){beginPiece();return}
+    if(e.target.closest('#handsReady')&&activity){beginPiece();return}
     const focus=e.target.closest('[data-focus]');if(focus&&activity){
       activity.handFocus=focus.dataset.focus;
       // Duet auto-advance depends on duetIndex/duetTimer; resync when the focus changes.
@@ -3816,11 +3947,28 @@
       save();
     }
     if(e.target.id==='bpmRange'){
+      const oldBeat=(route==='play'&&activity&&activity.origin!=null&&!activity.placeHands&&!activity.finished&&!state.rhythmOff)?beatMs():null;
       state.bpm=Math.min(160,Math.max(40,Number(e.target.value)||80));
       const read=document.getElementById('bpmRead');
       if(read) read.textContent=String(state.bpm);
       save();
-      if(route==='play') startMetronome();
+      if(route==='play'){
+        if(oldBeat!=null){
+          const now=performance.now();
+          const currentBeat=(activity.origin!=null)?(now-activity.origin)/oldBeat:null;
+          if(currentBeat!=null){
+            const newBeat=beatMs();
+            activity.origin=now-currentBeat*newBeat;
+          }
+        }
+        clearDuet();
+        if(activity) activity.duetIndex=-1;
+        clearLeadMelody();
+        if(activity) activity.leadClock=0;
+        startMetronome();
+        playDuetForCurrent();
+        playLeadMelody();
+      }
     }
     if(e.target.id==='tempoScale'||e.target.id==='tempoScaleProfile'){
       const nextTempo=Math.min(100,Math.max(50,Number(e.target.value)||100));
@@ -4129,7 +4277,104 @@
     }
     if(action==='reacquire') requestMic();
   }
+  function phoneTouch(){
+    const coarse=window.matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0;
+    return coarse && Math.min(window.innerWidth, window.innerHeight)<=520;
+  }
+  function phonePortrait(){return phoneTouch() && window.innerHeight>window.innerWidth;}
+  function ensureRotateOverlay(){
+    if(document.getElementById('rotateOverlay')) return;
+    const node=document.createElement('div');
+    node.id='rotateOverlay';
+    node.className='rotate-overlay';
+    node.hidden=true;
+    node.setAttribute('role','dialog');
+    node.setAttribute('aria-modal','true');
+    node.setAttribute('aria-label','Gira el móvil');
+    node.innerHTML='<div class="rotate-phone" aria-hidden="true"></div><h2>Gira el móvil</h2><p>La práctica se hace en horizontal.</p>';
+    document.body.appendChild(node);
+  }
+  function askLandscape(){
+    if(!phoneTouch()) return;
+    const lock=()=>{try{if(screen.orientation&&screen.orientation.lock){const pending=screen.orientation.lock('landscape');if(pending&&pending.catch) pending.catch(()=>{});}}catch(e){}};
+    try{
+      const root=document.documentElement;
+      if(root.requestFullscreen&&!document.fullscreenElement){
+        const pending=root.requestFullscreen();
+        if(pending&&pending.then){pending.then(lock).catch(lock);return;}
+      }
+    }catch(e){}
+    lock();
+  }
+  function holdClocks(){
+    const now=performance.now();
+    if(rhythmRun&&rhythmRun.live&&!rhythmRun.heldAt){rhythmRun.heldAt=now;if(rhythmRun.raf) cancelAnimationFrame(rhythmRun.raf);}
+    if(handsRun&&handsRun.live&&!handsRun.heldAt){handsRun.heldAt=now;if(handsRun.raf) cancelAnimationFrame(handsRun.raf);}
+    if(improvRun&&improvRun.live&&!improvRun.heldAt){improvRun.heldAt=now;(improvRun.timers||[]).forEach(id=>clearTimeout(id));improvRun.timers=[];}
+    if(composerRun&&(composerRun.recording||composerRun.playing)&&!composerRun.heldAt){
+      composerRun.heldAt=now;
+      (composerRun.timers||[]).forEach(id=>clearTimeout(id));
+      composerRun.timers=[];
+    }
+    if(practiceStamp){
+      flushPracticeSlice();
+      practiceStamp=0;
+      practicePortraitHeld=true;
+      clearInterval(practiceFlush);
+      practiceFlush=null;
+    }
+    if(route==='play'&&activity&&activity.origin!=null&&!activity.placeHands&&!activity.finished&&!activity.heldAt){
+      activity.heldAt=now;
+    }
+    stopMetronome();
+    clearDuet();
+    if(activity) activity.duetIndex=-1;
+    clearLeadMelody();
+    if(activity) activity.leadClock=0;
+  }
+  function releaseClocks(){
+    const now=performance.now();
+    if(rhythmRun&&rhythmRun.heldAt){rhythmRun.origin+=now-rhythmRun.heldAt;rhythmRun.heldAt=0;rhythmRun.raf=requestAnimationFrame(rhythmFrame);}
+    if(handsRun&&handsRun.heldAt){handsRun.origin+=now-handsRun.heldAt;handsRun.heldAt=0;handsRun.raf=requestAnimationFrame(handsFrame);}
+    if(improvRun&&improvRun.heldAt){improvRun.origin+=now-improvRun.heldAt;improvRun.heldAt=0;scheduleImprov();}
+    if(composerRun&&composerRun.heldAt){
+      composerRun.origin+=(now-composerRun.heldAt);
+      composerRun.heldAt=0;
+      if(composerRun.recording||composerRun.playing) scheduleComposer(true);
+    }
+    if(practicePortraitHeld){
+      practicePortraitHeld=false;
+      practiceStamp=performance.now();
+      clearInterval(practiceFlush);
+      practiceFlush=setInterval(flushPracticeSlice,20000);
+    }
+    if(route==='play'&&activity&&activity.heldAt&&activity.origin!=null&&!activity.placeHands&&!activity.finished){
+      activity.origin+=now-activity.heldAt;
+      activity.heldAt=0;
+    }
+    if(route==='play'&&activity&&!activity.placeHands&&!activity.finished){
+      clearDuet();
+      activity.duetIndex=-1;
+      clearLeadMelody();
+      activity.leadClock=0;
+      startMetronome();
+      playDuetForCurrent();
+      playLeadMelody();
+    }
+  }
+  function syncOrientation(){
+    ensureRotateOverlay();
+    const hold=phonePortrait()&&!!PRACTICE_ROUTES[route];
+    const overlay=document.getElementById('rotateOverlay');
+    if(overlay){overlay.hidden=!hold;overlay.setAttribute('aria-hidden', hold?'false':'true');}
+    if(hold&&!portraitHold){portraitHold=true;holdClocks();}
+    else if(!hold&&portraitHold){portraitHold=false;releaseClocks();}
+  }
   ['pointerdown','keydown','touchend'].forEach(type=>document.addEventListener(type, resumeMicFromGesture, true));
+  window.addEventListener('resize', syncOrientation);
+  window.addEventListener('orientationchange', syncOrientation);
+  ensureRotateOverlay();
+  syncOrientation();
   document.addEventListener('visibilitychange',()=>{
     const visible=document.visibilityState==='visible';
     const action=Mic.noteVisibility(micSession, visible);

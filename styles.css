@@ -436,3 +436,35 @@ html[data-skin="night"] .practice-keyboard .white-key.is-safe{box-shadow:inset 0
   body:has(.lesson-stage) .stage-keys .white-key{min-width:39px}
   body:has(.lesson-stage) .staff,body:has(.lesson-stage) .music-staff-svg{height:250px}
 }
+.hand-rail{display:none;width:100%;margin:0 auto 4px}
+.hand-rail .place-keys{width:100%;height:78px}
+.hand-position{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:12px;background:#14324ccc}
+.hand-position-card{width:min(920px,100%);max-height:100%;overflow:auto;background:#fff;border-radius:18px;padding:14px 16px 16px;text-align:center}
+.hand-position-card h2{font-size:20px;line-height:1.25;margin:8px 0}
+.hand-position .btn{min-height:44px;margin-top:8px}
+.place-keys{width:100%;height:auto;max-height:168px}
+.place-staff{margin:8px auto;max-width:520px}
+.place-staff .staff{position:relative}
+.place-staff .staff:before{content:'';position:absolute;left:18%;top:6px;bottom:6px;width:2px;background:#f08a12;border-radius:2px}
+.rotate-overlay{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#12324d;color:#fff;text-align:center;padding:24px}
+.rotate-overlay[hidden]{display:none}
+.rotate-overlay h2{margin:8px 0 0;font-size:28px}
+.rotate-overlay p{margin:0;color:#d5e6f4}
+.rotate-phone{width:54px;height:86px;border:4px solid #fff;border-radius:10px;animation:sonata-turn 1.6s ease-in-out infinite}
+@keyframes sonata-turn{0%,20%{transform:rotate(0)}45%,100%{transform:rotate(90deg)}}
+@media (min-width:768px) and (min-height:700px){
+  .hand-rail{display:block}
+}
+@media (orientation:landscape) and (max-height:430px) and (max-width:960px){
+  body:has(.lesson-stage) .lesson-stage{display:grid;grid-template-columns:24% 76%;grid-template-areas:'target staff' 'rail rail' 'keyboard keyboard' 'feedback feedback';gap:2px 8px;align-items:center}
+  body:has(.lesson-stage) .hand-rail{display:block;grid-area:rail;margin:0}
+  body:has(.lesson-stage) .hand-rail .place-keys{height:64px}
+  body:has(.lesson-stage) .staff,body:has(.lesson-stage) .lesson-help{display:block!important}
+  body:has(.lesson-stage) .staff{grid-area:staff;height:64px!important;margin:0}
+  body:has(.lesson-stage) .music-staff-svg{height:64px}
+  body:has(.lesson-stage) .target-display{grid-area:target}
+  body:has(.lesson-stage) .stage-keys,body:has(.lesson-stage) .practice-keyboard{grid-area:keyboard}
+  body:has(.lesson-stage) .practice-keyboard{height:78px}
+  body:has(.lesson-stage) #lessonFeedback{grid-area:feedback;min-height:22px;height:auto}
+  body:has(.lesson-stage) .hand-strip,body:has(.lesson-stage) .metro,body:has(.lesson-stage) .loop-bar,body:has(.lesson-stage) .listen-panel,body:has(.lesson-stage) .score-timeline,body:has(.lesson-stage) .source-status,body:has(.lesson-stage) .lesson-help{display:none!important}
+}
