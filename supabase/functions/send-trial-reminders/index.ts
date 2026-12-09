@@ -1,29 +1,11 @@
 import Stripe from 'https://esm.sh/stripe@17.7.0?target=denonext';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 
-function decodeJwtPayload(token: string) {
-  const parts = String(token || '').split('.');
-  if (parts.length < 2) return null;
-  const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
-  const pad = base64.length % 4 ? '='.repeat(4 - (base64.length % 4)) : '';
-  const json = atob(base64 + pad);
-  const bytes = Uint8Array.from(json, c => c.charCodeAt(0));
-  try {
-    return JSON.parse(new TextDecoder().decode(bytes));
-  } catch {
-    return null;
-  }
-}
-
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok');
   const cronSecret = Deno.env.get('CRON_SECRET') || '';
   const given = req.headers.get('x-cron-secret') || '';
   if (!cronSecret || given !== cronSecret) return Response.json({ error: 'forbidden' }, { status: 401 });
-  const authHeader = req.headers.get('Authorization') || '';
-  const token = authHeader.startsWith('Bearer ') ? authHeader.slice('Bearer '.length) : '';
-  const payload = decodeJwtPayload(token);
-  if (!payload || payload.role !== 'service_role') return new Response('forbidden', { status: 403 });
 
   const key = Deno.env.get('RESEND_API_KEY') || '';
   if (!key) return Response.json({ sent: 0, skipped: 'no-resend' });

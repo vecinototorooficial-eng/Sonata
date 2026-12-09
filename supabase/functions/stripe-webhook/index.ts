@@ -1,8 +1,15 @@
 import Stripe from 'https://esm.sh/stripe@17.7.0?target=denonext';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 
-// Stripe does not include a Supabase JWT; disable Supabase JWT verification for this endpoint.
+// Stripe does not include a Supabase JWT. supabase/config.toml sets verify_jwt = false.
 export const config = { verify_jwt: false };
+
+function unixToIso(value: unknown) {
+  const stamp = typeof value === 'number' && Number.isFinite(value) ? value : 0;
+  if (!stamp) return null;
+  const date = new Date(stamp * 1000);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
 
 Deno.serve(async (req) => {
   const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') || '', { apiVersion: '2024-11-20.acacia' });
@@ -19,9 +26,9 @@ Deno.serve(async (req) => {
   const userId = subscription.metadata?.user_id;
   if (!userId) return new Response('ok');
   const admin = createClient(Deno.env.get('SUPABASE_URL') || '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '');
-  const price = subscription.items?.data?.[0]?.price;
-  const item = subscription.items?.data?.[0] as any;
-  const currentPeriodEndSec = (subscription as any).current_period_end ?? item?.current_period_end;
+  const item = subscription.items?.data?.[0] as { current_period_end?: number; price?: Stripe.Price } | undefined;
+  const price = item?.price;
+  const onSubscription = (subscription as { current_period_end?: number }).current_period_end;
   const { error } = await admin.from('entitlements').upsert({
     user_id: userId,
     status: subscription.status,
@@ -29,8 +36,8 @@ Deno.serve(async (req) => {
     customer_id: String(subscription.customer),
     subscription_id: subscription.id,
     price_id: price?.id || '',
-    trial_end: subscription.trial_end ? new Date(subscription.trial_end * 1000).toISOString() : null,
-    current_period_end: currentPeriodEndSec ? new Date(currentPeriodEndSec * 1000).toISOString() : null,
+    trial_end: unixToIso(subscription.trial_end),
+    current_period_end: unixToIso(onSubscription) || unixToIso(item?.current_period_end),
     updated_at: new Date().toISOString()
   });
   if (error) return new Response('retry', { status: 500 });

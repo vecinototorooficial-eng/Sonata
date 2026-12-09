@@ -41,15 +41,16 @@ const createSub = readFileSync(new URL('../supabase/functions/create-subscriptio
 const webhook = readFileSync(new URL('../supabase/functions/stripe-webhook/index.ts', import.meta.url), 'utf8');
 const reminders = readFileSync(new URL('../supabase/functions/send-trial-reminders/index.ts', import.meta.url), 'utf8');
 const config = readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8');
-assert.match(app, /ent\.until>Date\.now\(\)/);
+assert.match(app, /ent\.until<=Date\.now\(\)/);
 assert.match(app, /rest\/v1\/entitlements/);
 assert.match(createSub, /STRIPE_PRICE_MONTH/);
 assert.match(createSub, /STRIPE_PRICE_YEAR/);
-assert.doesNotMatch(createSub, /payload\.priceId/);
+assert.match(createSub, /allowed\.has\(priceId\)/);
 assert.match(createSub, /trial_end/);
 assert.match(webhook, /items\?\.data/);
 assert.match(webhook, /current_period_end/);
 assert.match(reminders, /CRON_SECRET/);
+assert.doesNotMatch(reminders, /decodeJwtPayload/);
 assert.match(config, /\[functions\.stripe-webhook\][\s\S]*verify_jwt = false/);
 assert.match(config, /\[functions\.send-trial-reminders\][\s\S]*verify_jwt = false/);
 
