@@ -20,13 +20,23 @@
     <h1>Términos de uso</h1>
     <p>Este texto es un borrador. No son los términos legales definitivos hasta que el propietario lo revise.</p>
     <p>Sonata es una herramienta de práctica. No sustituye a un profesor.</p>
-    <p>El plan gratis no pide una tarjeta. Premium, cuando el pago esté conectado, cuesta 7,99 € al mes o 49,99 € al año. La prueba de 7 días es solo del plan anual. Hasta entonces la aplicación no cobra.</p>
+    <p>El plan gratis no pide una tarjeta. Premium cuesta 7,99 € al mes o 49,99 € al año. La prueba de 7 días es solo del plan anual.</p>
+    <p>Las suscripciones las vende <strong data-i18n-skip id="legalName">José Valdivieso</strong>. El precio que ves incluye los impuestos que correspondan. Puedes cancelar cuando quieras.</p>
     <p>Responsable: José Valdivieso.</p>
     <p>Las canciones incluidas son de dominio público o melodías originales de Sonata. No añadas archivos que no tengas derecho a usar.</p>
     <p>La aplicación se ofrece tal cual, para practicar en tu dispositivo.</p>
     <nav class="landing-links"><a href="./index.html?site=1">Acerca de Sonata</a><a href="./privacy.html">Privacidad</a><a href="./app.html">Abrir la aplicación</a></nav>
   </main>
 </div>
+<script src="./config.js"></script>
+<script>
+(function(){
+  var cfg=window.SONATA_CONFIG||{};
+  var name=cfg.merchantLegalName||'José Valdivieso';
+  var title=document.getElementById('legalName');
+  if(title) title.textContent=name;
+})();
+</script>
 <script defer src="./i18n-packs.js"></script>
 <script defer src="./i18n-landing.js"></script>
 <script defer src="./i18n.js"></script>

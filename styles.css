@@ -499,3 +499,44 @@ html[data-skin="night"] .practice-keyboard .white-key.is-safe{box-shadow:inset 0
   body:has(.lesson-stage) .practice-tools .metro,body:has(.lesson-stage) .practice-tools .loop-bar,body:has(.lesson-stage) .practice-tools .hand-focus{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:0}
   body:has(.lesson-stage) .metro-extra,body:has(.lesson-stage) .hand-strip,body:has(.lesson-stage) .listen-panel,body:has(.lesson-stage) .score-timeline,body:has(.lesson-stage) .source-status,body:has(.lesson-stage) .lesson-help{display:none!important}
 }
+body.offer-open{overflow:hidden}
+.offer-overlay{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:16px;background:#102033cc}
+.offer-overlay[hidden]{display:none}
+.offer-dim{width:min(980px,100%);max-height:100%;overflow:auto}
+.offer-card,.plan-modal,.pay-modal{background:#fff;color:#16324a;border-radius:22px;padding:22px 22px 18px;position:relative}
+.offer-card{width:min(440px,100%);margin:0 auto;text-align:center}
+.offer-card h2,.plan-copy h2{font-size:28px;line-height:1.15;margin:8px 0 12px}
+.offer-accent{color:#f08a12}
+.offer-art{width:84px;height:84px}
+.offer-name{font-weight:800;margin:0}
+.offer-benefits,.plan-checks{list-style:none;padding:0;margin:0 0 14px;text-align:left}
+.offer-benefits li,.plan-checks li{margin:8px 0 8px 28px;position:relative}
+.offer-benefits li:before,.plan-checks li:before{content:'✓';position:absolute;left:-28px;color:#1f9d6a;font-weight:800}
+.offer-next{min-height:48px;width:100%;background:#f08a12;border:0;color:#fff;border-radius:14px;font-weight:800}
+.offer-later,.offer-link{background:none;border:0;color:#5d7890;margin-top:10px;font-weight:700}
+.offer-x,.offer-back{position:absolute;top:12px;width:36px;height:36px;border:0;border-radius:50%;background:#f4f7fa;font-size:22px}
+.offer-x{right:12px}.offer-back{left:12px}
+.plan-modal{padding-top:54px}
+.plan-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:22px}
+.plan-card{display:flex;gap:10px;width:100%;text-align:left;border:2px solid #e4edf3;border-radius:16px;background:#fff;padding:14px;margin-bottom:10px}
+.plan-card.is-on{border-color:#f08a12}
+.plan-radio{width:18px;height:18px;border:2px solid #c5d4e0;border-radius:50%;flex:none;margin-top:2px}
+.plan-card.is-on .plan-radio{border-color:#f08a12;background:radial-gradient(circle,#f08a12 45%,transparent 48%)}
+.plan-pill{display:inline-block;margin-left:8px;background:#f08a12;color:#fff;border-radius:999px;padding:2px 8px;font-style:normal;font-size:12px}
+.plan-money{margin-left:auto;text-align:right}
+.plan-trust{color:#5d7890;font-size:13px}
+.pay-modal{padding:0;overflow:hidden}
+.pay-top{position:relative;height:48px}
+.pay-grid{display:grid;grid-template-columns:1fr 1fr;min-height:420px}
+.pay-dark{background:#14324d;color:#fff;padding:28px 22px}
+.pay-dark h3{margin:12px 0}
+.pay-now{font-size:28px;margin:6px 0}
+.pay-time{list-style:none;padding:0;margin:0}
+.pay-time li{margin:10px 0;padding-left:16px;border-left:2px solid #f08a12}
+.pay-form{padding:22px}
+.pay-error{color:#c62828;min-height:1.2em}
+.pay-mandate{font-size:12px;color:#5d7890}
+@media(max-width:800px){
+  .plan-grid,.pay-grid{grid-template-columns:1fr}
+  .offer-card h2{font-size:24px}
+}

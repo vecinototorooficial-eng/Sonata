@@ -20,8 +20,11 @@
     <p class="draft-banner">BORRADOR PARA REVISIÓN DEL PROPIETARIO</p>
     <h1>Política de privacidad</h1>
     <p>Este texto es un borrador. No es la política legal definitiva hasta que el propietario lo revise.</p>
-    <p>Sonata no crea una cuenta y no envía tu práctica a un servidor.</p>
-    <p>El progreso, los perfiles y los ajustes se guardan en el almacenamiento de este navegador.</p>
+    <p>El responsable del tratamiento y el vendedor de las suscripciones es <strong data-i18n-skip id="legalName">José Valdivieso</strong>.</p>
+    <p>Para ejercer tus derechos o preguntar por un pago, escribe a <a data-i18n-skip id="legalMail" href="mailto:hello@pianosonata.app">hello@pianosonata.app</a>.</p>
+    <p>Sin una cuenta, el progreso, el nombre y la edad que indiques se quedan en este navegador y no se envían a ningún sitio.</p>
+    <p>Si creas una cuenta, se guardan el correo y una copia del progreso para poder recuperarla en otro dispositivo.</p>
+    <p>Si activas una suscripción, el cobro lo procesa Stripe en nombre de José Valdivieso. El precio mostrado incluye los impuestos cuando Stripe Tax está activo.</p>
     <p>Si activas el micrófono, el sonido se procesa en el dispositivo para reconocer la nota. No se graba ni se sube.</p>
     <p>Sonata no usa analítica de terceros ni publicidad.</p>
     <p>Borrar los datos del sitio en el navegador elimina el progreso de este dispositivo.</p>
@@ -29,6 +32,18 @@
     <nav class="landing-links"><a href="./index.html?site=1">Acerca de Sonata</a><a href="./terms.html">Términos</a><a href="./app.html">Abrir la aplicación</a></nav>
   </main>
 </div>
+<script src="./config.js"></script>
+<script>
+(function(){
+  var cfg=window.SONATA_CONFIG||{};
+  var name=cfg.merchantLegalName||'José Valdivieso';
+  var email=cfg.contactEmail||'hello@pianosonata.app';
+  var title=document.getElementById('legalName');
+  if(title) title.textContent=name;
+  var mail=document.getElementById('legalMail');
+  if(mail){mail.textContent=email;mail.href='mailto:'+email;}
+})();
+</script>
 <script defer src="./i18n-packs.js"></script>
 <script defer src="./i18n-landing.js"></script>
 <script defer src="./i18n.js"></script>

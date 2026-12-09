@@ -339,7 +339,55 @@
       projects: sanitizeProjects(source.projects),
       improvGroove: improvGroove(source.improvGroove).id,
       improvTakes: sanitizeImprovTakes(source.improvTakes),
-      handPosSkip: sanitizeIdList(source.handPosSkip, 40)
+      handPosSkip: sanitizeIdList(source.handPosSkip, 40),
+      entitlement: sanitizeEntitlement(source.entitlement)
+    };
+  }
+  function sanitizeEntitlement(value){
+    if(!value||typeof value!=='object') return null;
+    const status=['active','trialing','canceled','past_due','none'].includes(value.status)?value.status:'none';
+    if(status==='none') return null;
+    const until=Number(value.until);
+    const trialEnd=Number(value.trialEnd);
+    return {
+      status,
+      plan:value.plan==='month'?'month':'year',
+      until:Number.isFinite(until)?until:0,
+      trialEnd:Number.isFinite(trialEnd)?trialEnd:0,
+      trialUsed:value.trialUsed===true
+    };
+  }
+  function premiumOffer(config, locale){
+    const cfg=config&&typeof config==='object'?config:{};
+    const prices=cfg.prices||{};
+    const month=Number(prices.month&&prices.month.amount);
+    const year=Number(prices.year&&prices.year.amount);
+    if(!(month>0)||!(year>0)) return null;
+    let currency=String(cfg.currency||'EUR').toUpperCase();
+    let monthAmount=month, yearAmount=year;
+    const region=String(locale||'').toUpperCase().split('-').pop();
+    const regionCurrency={NO:'NOK',SE:'SEK',DK:'DKK',GB:'GBP',US:'USD',CH:'CHF'};
+    const options=cfg.currencyOptions&&typeof cfg.currencyOptions==='object'?cfg.currencyOptions:{};
+    const guessed=regionCurrency[region];
+    if(guessed&&options[guessed]&&Number(options[guessed].month)>0&&Number(options[guessed].year)>0){
+      currency=guessed;
+      monthAmount=Number(options[guessed].month);
+      yearAmount=Number(options[guessed].year);
+    }
+    const savings=Math.max(0, Math.round((1-(yearAmount/12)/monthAmount)*100));
+    let fmt;
+    try{fmt=new Intl.NumberFormat(locale||'es',{style:'currency',currency});}
+    catch(e){fmt=new Intl.NumberFormat('es',{style:'currency',currency:'EUR'});}
+    const money=amount=>fmt.format(amount/100);
+    return {
+      currency, monthAmount, yearAmount, savings,
+      trialDays:Math.min(30, Math.max(1, Math.round(Number(cfg.trialDays)||7))),
+      reminderDay:Math.min(6, Math.max(1, Math.round(Number(cfg.reminderDay)||5))),
+      month:money(monthAmount), year:money(yearAmount), perMonth:money(yearAmount/12),
+      monthPriceId:String(prices.month&&prices.month.priceId||''),
+      yearPriceId:String(prices.year&&prices.year.priceId||''),
+      hosted:cfg.hostedCheckout===true,
+      merchant:String(cfg.merchantLegalName||'José Valdivieso').replace(/[<>]/g,'').slice(0,80)
     };
   }
   function sanitizeGym(value){
@@ -2037,7 +2085,7 @@
     handsPlan, handsPattern, nextHandsLevel,
     improvGroove, improvList, improvInScale, improvBeatEvents, improvScore,
     quantizeBeat, sanitizeProjects, encodeMidi, midiFromName, encodeShare, decodeShare,
-    judgeTiming, midiStatus, pitchClass, noteDistance, micOctaveGlitch, micPenalty, scoreReason, chordBySlug, chordDrill, euroAmount, billingFacts, prevDate, chestTier, rollChestReward, claimDecision, seasonEvent, seasonReward, sanitizeProgress, attachProfiles, PROFILE_AVATARS, sanitizeTakes, takeOverlay,
+    judgeTiming, midiStatus, pitchClass, noteDistance, micOctaveGlitch, micPenalty, scoreReason, chordBySlug, chordDrill, euroAmount, billingFacts, prevDate, chestTier, rollChestReward, claimDecision, seasonEvent, seasonReward, sanitizeProgress, premiumOffer, attachProfiles, PROFILE_AVATARS, sanitizeTakes, takeOverlay,
     drawCurrent, glyph, validateCatalog, cosmeticSet
   };
   if(typeof window!=='undefined') window.SonataMusic = api;
