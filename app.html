@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#218fe0">
+<meta name="description" content="Sonata: learn piano with interactive lessons, songs and rewards. Practice stays on this device.">
+<meta property="og:title" content="Sonata — Learn piano">
+<meta property="og:description" content="Free piano practice in the browser. Lessons, public-domain songs and a microphone that never leaves the device.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pianosonata.app/app.html">
+<meta property="og:image" content="https://pianosonata.app/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://pianosonata.app/app.html">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Sonata">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="icon" href="./icons/favicon.png" type="image/png">
+<link rel="stylesheet" href="./styles.css">
+<title>Sonata — Learn piano</title>
+<noscript><style>.offline-preview{display:block}</style></noscript>
+<style>
+/* Fallback visible cuando Android abre el archivo sin ejecutar JavaScript. */
+html:not(.sonata-interactiva) .bottom-nav{display:none!important}
+html:not(.sonata-interactiva) .brand,html:not(.sonata-interactiva) .top-avatar{pointer-events:none}
+.fallback-actions{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;margin:18px 0}
+.fallback-actions a{display:inline-block;border:0;border-radius:11px;padding:11px 14px;background:#1686d9;color:#fff;text-decoration:none;font-size:13px;font-weight:800}
+.fallback-actions a:nth-child(2){background:#7b64b1}
+.fallback-actions a:nth-child(3){background:#b7832c}
+.fallback-section{scroll-margin-top:75px;margin:14px 0;padding:15px;border:1px solid #dfeaf2;border-radius:13px;background:#fff;text-align:left}
+.fallback-section h2{font-size:16px;margin:0 0 6px}
+.fallback-section p{font-size:12px;margin:0;color:#68869b}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#mainContent">Saltar al contenido</a>
+<p id="offlineBanner" class="offline-banner" hidden role="status">Estás sin conexión. La práctica guardada sigue disponible.</p>
+<div id="app">
+  <header class="topbar">
+    <button class="brand" data-nav="home" aria-label="Sonata, ir al inicio"><span class="brand-icon">♫</span><span>sonata</span></button>
+    <div class="top-right"><label class="language-toggle" data-i18n-skip><span class="sr-only">Idioma</span><select id="languageSelect" aria-label="Idioma"><option value="es">Español</option><option value="en" selected>English</option><option value="pt">Português</option><option value="fr">Français</option><option value="it">Italiano</option><option value="de">Deutsch</option></select></label><span class="top-coins" id="topCoins"><span id="topCoinSlot" aria-hidden="true"></span> <b id="topCoinsValue" aria-hidden="true">0</b><span class="sr-only" id="topCoinsLabel">0 monedas</span></span><span class="top-xp"><span aria-hidden="true">✦</span> <b id="topXP">0</b> XP</span><button class="top-avatar" data-nav="profile" aria-label="Ir al perfil">P</button></div>
+  </header>
+  <div id="installHint" class="install-hint" hidden>
+    <p id="installText">Instala Sonata en la pantalla de inicio para abrirla como una aplicación.</p>
+    <div class="install-actions"><button class="btn" id="installNow" type="button" hidden>INSTALAR</button><button class="btn ghost" id="installDismiss" type="button">AHORA NO</button></div>
+  </div>
+  <main id="mainContent" tabindex="-1">
+<section class="offline-preview" aria-label="Inicio de Sonata">
+  <div style="max-width:640px;margin:26px auto;padding:22px;border:1px solid #dceaf4;border-radius:20px;background:#f7fbff;text-align:center">
+    <div style="font-size:44px">🎹</div>
+    <h1 style="font-size:24px;margin:10px 0;color:#195e98">Welcome to Sonata!</h1>
+    <p style="color:#617f98;line-height:1.5">Your app for learning piano, finishing lessons and earning chests.</p>
+    <p style="margin:18px 0;color:#496d89;font-size:13px"><strong>This viewer has not started the interactive app.</strong> To play lessons and open chests, open Sonata as a web page in Chrome, Safari or Edge. On Android, a file preview can also block JavaScript, so publish the app over HTTPS to try it reliably.</p>
+    <div style="padding:10px;background:white;border-radius:12px;font-size:13px">♫ 8 lessons · 🎂 Happy Birthday · 🎁 Chests · 🛍️ Shop</div>
+    <div class="fallback-actions" aria-label="Previews"><a href="#sonata-cursos">🎹 View lessons</a><a href="#sonata-songs">♫ Songs</a><a href="#sonata-cofres">🎁 View chests</a></div>
+    <div style="background:#fff3da;padding:12px;border-radius:12px;font-size:12px;color:#785f28;text-align:left"><strong>Notice:</strong> If you see this message, the game has not started. The links above show a static preview. To play and earn XP, open Sonata in a browser that runs JavaScript. For reliable mobile testing, publish the app at an HTTPS address.</div>
+    <section id="sonata-cursos" class="fallback-section"><h2>🎹 Lessons</h2><p>Meet the piano · Your first notes · Find middle C · Your first rhythm · Your first melody. To play them, open the app in Chrome from an HTTPS address.</p></section>
+    <section id="sonata-songs" class="fallback-section"><h2>♫ Songs</h2><p>C Walk · Blue Breeze · Happy Birthday · Road to Sunshine · Sonata Stars. Playback works in the interactive app.</p></section>
+    <section id="sonata-cofres" class="fallback-section"><h2>🎁 Chests</h2><p>Common · Rare · Epic · Legendary · Mythic. Rewards need the interactive app to save your progress.</p></section>
+  </div>
+</section>
+</main>
+  <nav class="bottom-nav" aria-label="Navegación principal">
+    <button data-nav="home" class="nav-item selected"><span class="nav-icon">⌂</span><span>Inicio</span></button>
+    <button data-nav="path" class="nav-item"><span class="nav-icon">♬</span><span>Aprender</span></button>
+    <button data-nav="songs" class="nav-item"><span class="nav-icon">♫</span><span>Canciones</span></button>
+    <button data-nav="rewards" class="nav-item"><span class="nav-icon">✦</span><span>Cofres</span></button>
+    <button data-nav="shop" class="nav-item"><span class="nav-icon">🛍</span><span>Tienda</span></button>
+    <button data-nav="profile" class="nav-item"><span class="nav-icon">◯</span><span>Perfil</span></button>
+  </nav>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="overlay" id="rewardOverlay" aria-hidden="true"></div>
+  <div class="overlay" id="micOverlay" aria-hidden="true"></div>
+</div>
+<script defer src="./i18n.js"></script>
+<script defer src="./music.js"></script>
+<script defer src="./mic-session.js"></script>
+<script defer src="./app.js"></script>
+</body>
+</html>

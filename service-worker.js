@@ -1,11 +1,12 @@
-const CACHE = 'sonata-mvp-v50';
-const ASSETS = ['./','./index.html','./styles.css','./app.js','./pitch.js','./music.js','./mic-session.js','./i18n.js','./i18n-packs.js','./i18n-landing.js','./manifest.webmanifest','./icons/favicon.png','./icons/icon-192.png','./icons/icon-512.png','./icons/maskable-512.png','./icons/mano-superpuesta.webp','./landing/','./landing/index.html','./landing/images/home.png','./landing/images/practice.png','./landing/images/songs.png','./privacy.html','./terms.html','./og.png','./sitemap.xml','./robots.txt'];
+const CACHE = 'sonata-mvp-v54';
+const ASSETS = ['./','./index.html','./app.html','./site.css','./site.js','./site-langs.js','./styles.css','./app.js','./pitch.js','./music.js','./mic-session.js','./i18n.js','./i18n-packs.js','./i18n-landing.js','./manifest.webmanifest','./icons/favicon.png','./icons/icon-192.png','./icons/icon-512.png','./icons/maskable-512.png','./icons/mano-superpuesta.webp','./images/marketing/home.webp','./images/marketing/learn.webp','./images/marketing/songs.webp','./images/marketing/daily.webp','./images/marketing/chest.webp','./images/marketing/rewards.webp','./images/marketing/shop.webp','./images/marketing/hands.webp','./images/marketing/falling.webp','./images/marketing/rhythm.webp','./images/marketing/gym.webp','./landing/','./landing/index.html','./landing/images/home.png','./landing/images/practice.png','./landing/images/songs.png','./privacy.html','./terms.html','./og.png','./sitemap.xml','./robots.txt'];
 const TIMEOUT_MS = 2500;
 function cached(req){
   return caches.match(req).then(found=>{
     if(found) return found;
     const url=new URL(req.url);
-    if(/\/landing\/$/.test(url.pathname)) return caches.match('./landing/index.html');
+    if(/\/app\.html$/.test(url.pathname)) return caches.match('./app.html');
+    if(/\/landing\/?$/.test(url.pathname)) return caches.match('./landing/index.html');
     if(req.mode==='navigate'||url.pathname.endsWith('/')) return caches.match('./index.html');
     return undefined;
   });

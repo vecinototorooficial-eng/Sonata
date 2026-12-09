@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://vecinototorooficial-eng.github.io/Sonata/sitemap.xml
+Sitemap: https://pianosonata.app/sitemap.xml
