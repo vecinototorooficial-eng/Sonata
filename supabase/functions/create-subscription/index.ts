@@ -87,8 +87,13 @@ Deno.serve(async (req) => {
     if (unfinished) await stripe.subscriptions.cancel(current.id);
     else return json({ error: 'subscribed' }, 409);
   }
-  const openOther = listed.data.find((item) => OPEN.has(item.status) && subscriptionPriceId(item) !== priceId);
-  if (openOther) return json({ error: 'subscribed' }, 409);
+  const others = listed.data.filter((item) => OPEN.has(item.status) && subscriptionPriceId(item) !== priceId);
+  const abandoned = (item: Stripe.Subscription) => item.status === 'incomplete' || (item.status === 'trialing' && !item.default_payment_method) || awaitingCard(item);
+  const settledOther = others.find((item) => !abandoned(item));
+  if (settledOther) return json({ error: 'subscribed' }, 409);
+  for (const item of others) {
+    if (abandoned(item)) await stripe.subscriptions.cancel(item.id);
+  }
   const admin = createClient(Deno.env.get('SUPABASE_URL') || '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '');
   const { data: row } = await admin.from('entitlements').select('status,trial_end').eq('user_id', user.id).maybeSingle();
   const trialUsed = listed.data.some((item) => item.trial_end != null && !!item.default_payment_method)
