@@ -1380,11 +1380,42 @@
       return {x:index*keyW+keyW/2, finger:item.finger};
     }).filter(Boolean);
     if(!tips.length) return '';
-    const palmY=22+keyH*0.72;
-    const left=Math.min.apply(null, tips.map(tip=>tip.x))-16;
-    const right=Math.max.apply(null, tips.map(tip=>tip.x))+16;
-    const digits=tips.map(tip=>`<g><line x1="${tip.x}" y1="${palmY}" x2="${tip.x}" y2="${22+keyH*0.22}" stroke="#e2b08a" stroke-width="9" stroke-linecap="round"/><circle cx="${tip.x}" cy="${22+keyH*0.24}" r="8" fill="#f6c9a8" stroke="#b78462" stroke-width="1.5"/><text x="${tip.x}" y="${22+keyH*0.28}" text-anchor="middle" font-size="9" font-weight="800" fill="#5a3a28">${tip.finger}</text></g>`).join('');
-    return `<g class="place-hand">${digits}<rect x="${left}" y="${palmY-6}" width="${Math.max(20, right-left)}" height="22" rx="11" fill="#f6c9a8" stroke="#b78462"/></g>`;
+    const reach={1:0.72,2:0.9,3:1,4:0.86,5:0.7};
+    const n=v=>Math.round(v*10)/10;
+    const minX=Math.min.apply(null, tips.map(tip=>tip.x));
+    const maxX=Math.max.apply(null, tips.map(tip=>tip.x));
+    const mid=(minX+maxX)/2;
+    const knuckleY=22+keyH*0.7;
+    const wristY=22+keyH*0.98;
+    const longFinger=keyH*0.5;
+    const thick=Math.max(10, keyW*0.46);
+    const outward=side==='right'?-1:1;
+    const fingerPath=(tip)=>{
+      const color=FINGER_COLORS[tip.finger-1]||'#c4926e';
+      const thumb=tip.finger===1;
+      const tipY=22+keyH*(thumb?0.34:0.2+(1-(reach[tip.finger]||0.85))*0.22);
+      const kx=thumb?mid+outward*keyW*0.15:mid+(tip.x-mid)*0.62;
+      const ky=thumb?knuckleY+keyH*0.06:knuckleY;
+      const dx=tip.x-kx, dy=tipY-ky;
+      const dist=Math.hypot(dx,dy)||1;
+      const px=-dy/dist, py=dx/dist;
+      const w1=(thumb?thick*0.92:thick)*0.5;
+      const w2=w1*0.78;
+      const bend=thumb?outward*keyW*0.42:(tip.x-kx)*0.12;
+      const q=(x,y)=>`${n(x)} ${n(y)}`;
+      const body=`<path d="M ${q(kx+px*w1,ky+py*w1)} Q ${q((kx+tip.x)/2+px*w1*0.2+bend,(ky+tipY)/2)} ${q(tip.x+px*w2,tipY+py*w2)} A ${n(w2)} ${n(w2)} 0 0 1 ${q(tip.x-px*w2,tipY-py*w2)} Q ${q((kx+tip.x)/2-px*w1*0.2+bend,(ky+tipY)/2)} ${q(kx-px*w1,ky-py*w1)} Z" fill="${color}" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>`;
+      const knuckle=`<ellipse cx="${n(kx)}" cy="${n(ky)}" rx="${n(w1*0.95)}" ry="${n(w1*0.62)}" fill="#efc09a" stroke="#c4926e" stroke-width="0.7"/>`;
+      const nail=`<circle cx="${n(tip.x)}" cy="${n(tipY)}" r="${n(Math.max(6,w2*1.15))}" fill="${color}" stroke="#fff" stroke-width="1.2"/><text x="${n(tip.x)}" y="${n(tipY+w2*0.42)}" text-anchor="middle" font-size="${n(Math.max(9,w2*1.5))}" font-weight="800" fill="#fff">${tip.finger}</text>`;
+      return body+knuckle+nail;
+    };
+    const palmLeft=minX+thick*0.35;
+    const palmRight=maxX-thick*0.15;
+    const bulge=outward<0?minX-thick*0.15:maxX+thick*0.15;
+    const skin=`fill="#f6c9a8" stroke="#c4926e" stroke-width="1.2" stroke-linejoin="round"`;
+    const palm=outward<0
+      ? `<path d="M ${n(palmLeft)} ${n(knuckleY)} C ${n(mid-thick)} ${n(knuckleY-thick*0.35)}, ${n(mid+thick)} ${n(knuckleY-thick*0.35)}, ${n(palmRight)} ${n(knuckleY)} C ${n(palmRight+thick*0.2)} ${n((knuckleY+wristY)/2)}, ${n(mid+thick*0.4)} ${n(wristY)}, ${n(mid)} ${n(wristY)} C ${n(mid-thick)} ${n(wristY)}, ${n(bulge)} ${n(knuckleY+longFinger*0.15)}, ${n(palmLeft)} ${n(knuckleY)} Z" ${skin}/>`
+      : `<path d="M ${n(palmRight)} ${n(knuckleY)} C ${n(mid+thick)} ${n(knuckleY-thick*0.35)}, ${n(mid-thick)} ${n(knuckleY-thick*0.35)}, ${n(palmLeft)} ${n(knuckleY)} C ${n(palmLeft-thick*0.2)} ${n((knuckleY+wristY)/2)}, ${n(mid-thick*0.4)} ${n(wristY)}, ${n(mid)} ${n(wristY)} C ${n(mid+thick)} ${n(wristY)}, ${n(bulge)} ${n(knuckleY+longFinger*0.15)}, ${n(palmRight)} ${n(knuckleY)} Z" ${skin}/>`;
+    return `<g class="place-hand">${palm}${tips.map(fingerPath).join('')}</g>`;
   }
   function placementSvg(frame, compact){
     const keys=frame.keys&&frame.keys.length?frame.keys:['Do','Re','Mi','Fa','Sol'];
@@ -1393,11 +1424,18 @@
     const width=keys.length*keyW;
     const height=keyH+36;
     const noBlack={Mi:1,Si:1,Mi3:1,Si3:1,Mi5:1};
+    const fingerOn={};
+    (frame.right||[]).forEach(item=>{fingerOn[item.name]=item.finger;});
+    (frame.left||[]).forEach(item=>{if(!fingerOn[item.name]) fingerOn[item.name]=item.finger;});
     const whites=keys.map((name,index)=>{
+      const finger=fingerOn[name];
+      const color=finger?FINGER_COLORS[finger-1]:'';
       const next=name===frame.first;
       const middle=name==='Do';
       const label=noteName(name);
-      return `<g><rect x="${index*keyW+2}" y="22" width="${keyW-4}" height="${keyH}" rx="6" fill="${next?'#ff9a3c':'#fffaf4'}" stroke="${next?'#d26512':'#c9d7e2'}" stroke-width="2"/>${next?`<text x="${index*keyW+keyW/2}" y="15" text-anchor="middle" font-size="12" font-weight="800" fill="#8a4510">${clean(label)}</text>`:''}${middle?`<text x="${index*keyW+keyW/2}" y="${keyH+34}" text-anchor="middle" font-size="11" font-weight="800" fill="#1d6eae">${clean(label)}</text>`:''}</g>`;
+      const stroke=color||(next?'#d26512':'#c9d7e2');
+      const wash=color?`<rect x="${index*keyW+2}" y="22" width="${keyW-4}" height="${keyH}" rx="6" fill="${color}"/><rect x="${index*keyW+2}" y="22" width="${keyW-4}" height="${keyH}" rx="6" fill="#fff" fill-opacity="0.55"/>`:`<rect x="${index*keyW+2}" y="22" width="${keyW-4}" height="${keyH}" rx="6" fill="#fffaf4"/>`;
+      return `<g>${wash}<rect x="${index*keyW+2}" y="22" width="${keyW-4}" height="${keyH}" rx="6" fill="none" stroke="${stroke}" stroke-width="2"/>${next?`<text x="${index*keyW+keyW/2}" y="15" text-anchor="middle" font-size="12" font-weight="800" fill="#24384a">${clean(label)}</text>`:''}${middle?`<text x="${index*keyW+keyW/2}" y="${keyH+34}" text-anchor="middle" font-size="11" font-weight="800" fill="#1d6eae">${clean(label)}</text>`:''}</g>`;
     }).join('');
     const blacks=keys.map((name,index)=>index<keys.length-1&&!noBlack[name]?`<rect x="${(index+1)*keyW-keyW*0.16}" y="22" width="${keyW*0.32}" height="${keyH*0.58}" rx="3" fill="#24384a"/>`:'').join('');
     const hands=drawPlacedHand('right', frame.right, keys, keyW, keyH)+drawPlacedHand('left', frame.left, keys, keyW, keyH);

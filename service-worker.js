@@ -1,4 +1,4 @@
-const CACHE = 'sonata-mvp-v50';
+const CACHE = 'sonata-mvp-v50a';
 const ASSETS = ['./','./index.html','./styles.css','./app.js','./pitch.js','./music.js','./mic-session.js','./i18n.js','./i18n-packs.js','./i18n-landing.js','./manifest.webmanifest','./icons/favicon.png','./icons/icon-192.png','./icons/icon-512.png','./icons/maskable-512.png','./icons/mano-superpuesta.webp','./landing/','./landing/index.html','./landing/images/home.png','./landing/images/practice.png','./landing/images/songs.png','./privacy.html','./terms.html','./og.png','./sitemap.xml','./robots.txt'];
 const TIMEOUT_MS = 2500;
 function cached(req){
