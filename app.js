@@ -1108,12 +1108,7 @@
         if(!pending&&state.entitlement){state.entitlement=null;save();}
         return;
       }
-      const live=row.status==='active'||row.status==='trialing';
-      if(!live){
-        if(pending&&(row.status==='incomplete'||row.status==='none')) return;
-        if(state.entitlement){state.entitlement=null;save();}
-        return;
-      }
+      if(pending&&(row.status==='incomplete'||row.status==='none'||row.status==='canceled')) return;
       const end=row.status==='trialing'&&row.trial_end?row.trial_end:row.current_period_end;
       const until=Date.parse(end);
       const trialEnd=Date.parse(row.trial_end);

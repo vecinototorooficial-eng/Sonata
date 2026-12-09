@@ -20,7 +20,15 @@ Deno.serve(async (req) => {
     const email = userData?.user?.email;
     if (!email) continue;
     const when = new Date(row.trial_end).toLocaleDateString('es');
-    const price = row.price_id ? await stripe.prices.retrieve(row.price_id) : null;
+    let price = null;
+    if (row.price_id) {
+      try {
+        price = await stripe.prices.retrieve(row.price_id);
+      } catch (_error) {
+        // If a price lookup fails (e.g. invalid/deleted price), keep sending the rest of the batch.
+        price = null;
+      }
+    }
     const unitAmount = price && typeof price.unit_amount === 'number' ? price.unit_amount : 0;
     const currency = String(price?.currency || 'EUR').toUpperCase();
     const money = new Intl.NumberFormat('es', { style: 'currency', currency }).format(unitAmount / 100);
