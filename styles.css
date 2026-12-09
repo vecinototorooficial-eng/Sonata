@@ -437,7 +437,7 @@ html[data-skin="night"] .practice-keyboard .white-key.is-safe{box-shadow:inset 0
   body:has(.lesson-stage) .staff,body:has(.lesson-stage) .music-staff-svg{height:250px}
 }
 .hand-rail{display:none;width:100%;margin:0 auto 4px}
-.hand-rail .place-keys{width:100%;height:78px}
+.hand-rail .place-keys{width:100%;height:120px}
 .hand-position{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:8px;background:#14324ccc;overflow:auto}
 .hand-position-card{width:min(920px,100%);max-height:none;background:#fff;border-radius:18px;padding:10px 14px 12px;text-align:center}
 .hand-position-card h2{font-size:20px;line-height:1.2;margin:4px 0}
@@ -471,7 +471,7 @@ html[data-skin="night"] .practice-keyboard .white-key.is-safe{box-shadow:inset 0
 @media (orientation:landscape) and (max-height:430px) and (max-width:960px){
   body:has(.lesson-stage) .lesson-stage{display:grid;grid-template-columns:24% 76%;grid-template-areas:'target staff' 'rail rail' 'keyboard keyboard' 'feedback feedback';gap:2px 8px;align-items:center}
   body:has(.lesson-stage) .hand-rail{display:block;grid-area:rail;margin:0}
-  body:has(.lesson-stage) .hand-rail .place-keys{height:64px}
+  body:has(.lesson-stage) .hand-rail .place-keys{height:100px}
   body:has(.lesson-stage) .staff,body:has(.lesson-stage) .lesson-help{display:block!important}
   body:has(.lesson-stage) .staff{grid-area:staff;height:64px!important;margin:0}
   body:has(.lesson-stage) .music-staff-svg{height:64px}
