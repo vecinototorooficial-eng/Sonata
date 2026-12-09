@@ -1385,77 +1385,90 @@
     const by={};
     placed.forEach(tip=>{by[tip.finger]=tip;});
     const skin='#f6c9a8', line='#b88868', nail='#fff8f2', crease='#c99578';
-    const hw=keyW*0.2;
+    const hw=keyW*0.4;
     const len=hw*6;
     const keyBottom=22+keyH;
     const knuckle=keyBottom+len*(2/3);
-    const tipShift={2:hw*0.15,3:-hw*0.25,4:hw*0.2,5:hw*0.55};
+    const tipShift={2:len*0.04,3:-len*0.03,4:len*0.05,5:len*0.1};
     const tipY=finger=>keyBottom-len/3+(tipShift[finger]||0);
-    const order=side==='right'?[5,4,3,2]:[5,4,3,2];
-    const seq=order.filter(finger=>by[finger]);
+    const baseHw=hw, tipHw=hw*0.78;
+    const seq=[5,4,3,2].filter(finger=>by[finger]);
     const sign=side==='right'?1:-1;
-    const xs=seq.map(finger=>by[finger].x);
-    const palmL=Math.min.apply(null, xs.concat(placed.map(tip=>tip.x)))-hw*0.2;
-    const palmR=Math.max.apply(null, xs.concat(placed.map(tip=>tip.x)))+hw*0.2;
-    const used=seq.length?xs:[placed[0].x];
-    const sideL=Math.min.apply(null, used)-hw*1.15;
-    const sideR=Math.max.apply(null, used)+hw*1.15;
+    const xs=seq.length?seq.map(finger=>by[finger].x):placed.map(tip=>tip.x);
+    const sideOuter=Math.max.apply(null, xs)+baseHw*1.05;
+    const sideInner=Math.min.apply(null, xs)-baseHw*1.05;
+    const sideR=sign>0?sideOuter:sideInner;
+    const sideL=sign>0?sideInner:sideOuter;
     const palmMid=(sideL+sideR)/2;
-    const palmDrop=len*0.58;
-    const wristH=len*0.42;
-    const wristW=(sideR-sideL)*0.34;
+    const palmSpan=Math.abs(sideR-sideL);
+    const palmDrop=len*0.5;
+    const wristH=len*0.4;
     const wristT=knuckle+palmDrop;
     const wristB=wristT+wristH;
-    const wristL=palmMid-wristW/2;
-    const wristR=palmMid+wristW/2;
-    const outer0=seq.length?by[seq[0]].x+sign*hw:palmMid;
-    const pinkyRight=sign>0;
-    let d=pinkyRight
-      ? `M ${P(wristL,wristB)} L ${P(wristR,wristB)} L ${P(wristR,wristT)} Q ${P(sideR,wristT)} ${P(outer0,knuckle)}`
-      : `M ${P(wristR,wristB)} L ${P(wristL,wristB)} L ${P(wristL,wristT)} Q ${P(sideL,wristT)} ${P(outer0,knuckle)}`;
+    const wristHalf=palmSpan*0.16;
+    const wristL=palmMid-wristHalf;
+    const wristR=palmMid+wristHalf;
+    const palmHalf=palmSpan*0.3;
+    const outer0=seq.length?by[seq[0]].x+sign*baseHw:palmMid;
+    let d=sign>0
+      ? `M ${P(wristL,wristB)} C ${P(palmMid-wristHalf*0.2,wristB+hw*0.35)} ${P(palmMid+wristHalf*0.2,wristB+hw*0.35)} ${P(wristR,wristB)} C ${P(wristR+hw*0.15,wristT)} ${P(palmMid+palmHalf,wristT-palmDrop*0.15)} ${P(outer0,knuckle)}`
+      : `M ${P(wristR,wristB)} C ${P(palmMid+wristHalf*0.2,wristB+hw*0.35)} ${P(palmMid-wristHalf*0.2,wristB+hw*0.35)} ${P(wristL,wristB)} C ${P(wristL-hw*0.15,wristT)} ${P(palmMid-palmHalf,wristT-palmDrop*0.15)} ${P(outer0,knuckle)}`;
     seq.forEach((finger,index)=>{
       const cx=by[finger].x;
       const yTip=tipY(finger);
-      const outer=cx+sign*hw;
-      const inner=cx-sign*hw;
-      d+=` L ${P(outer,yTip+hw)} Q ${P(outer,yTip)} ${P(cx,yTip)} Q ${P(inner,yTip)} ${P(inner,yTip+hw)} L ${P(inner,knuckle)}`;
+      const outer=cx+sign*baseHw;
+      const inner=cx-sign*baseHw;
+      const oTip=cx+sign*tipHw;
+      const iTip=cx-sign*tipHw;
+      const midY=(knuckle+yTip)/2;
+      d+=` C ${P(outer,midY)} ${P(oTip,yTip+tipHw)} ${P(cx,yTip)}`;
+      d+=` C ${P(iTip,yTip+tipHw)} ${P(inner,midY)} ${P(inner,knuckle)}`;
       const next=seq[index+1];
-      if(next) d+=` L ${P(by[next].x+sign*hw,knuckle)}`;
+      if(next){
+        const nextOuter=by[next].x+sign*baseHw;
+        d+=` Q ${P((inner+nextOuter)/2,knuckle+baseHw*0.45)} ${P(nextOuter,knuckle)}`;
+      }
     });
     const thumb=by[1];
-    if(thumb && seq.length){
-      const indexX=by[2]?by[2].x:seq[seq.length-1]&&by[seq[seq.length-1]].x;
-      const crotch=indexX-sign*hw;
-      const tHw=hw*0.86;
-      const tTip=keyBottom-len*0.18;
-      d+=` Q ${P(crotch-sign*hw*0.2,knuckle+len*0.08)} ${P(thumb.x+sign*tHw,tTip+tHw)}`;
-      d+=` Q ${P(thumb.x+sign*tHw,tTip)} ${P(thumb.x,tTip)} Q ${P(thumb.x-sign*tHw,tTip)} ${P(thumb.x-sign*tHw,tTip+tHw*1.3)}`;
-      d+=` Q ${P(thumb.x-sign*hw*1.1,knuckle+palmDrop*0.35)} ${P(sign>0?sideL:sideR,knuckle+palmDrop*0.62)}`;
+    if(thumb&&seq.length){
+      const indexX=by[2]?by[2].x:by[seq[seq.length-1]].x;
+      const crotch=indexX-sign*baseHw;
+      const tHw=hw*1.15;
+      const tTip=keyBottom-len*0.2;
+      d+=` C ${P(crotch-sign*hw*0.15,knuckle+len*0.16)} ${P(thumb.x+sign*tHw,tTip+len*0.22)} ${P(thumb.x+sign*tHw*0.15,tTip)}`;
+      d+=` C ${P(thumb.x-sign*tHw*0.85,tTip-hw*0.15)} ${P(thumb.x-sign*tHw*1.15,tTip+hw*0.8)} ${P(thumb.x-sign*tHw*0.2,tTip+len*0.28)}`;
+      d+=` C ${P(thumb.x-sign*hw*0.3,knuckle+palmDrop*0.55)} ${P((sign>0?sideL:sideR)-sign*hw*0.2,wristT-hw)} ${P(sign>0?wristL:wristR,wristB)}`;
+    }else{
+      d+=sign>0
+        ? ` C ${P(sideL,knuckle+palmDrop*0.2)} ${P(wristL-hw*0.1,wristT)} ${P(wristL,wristB)}`
+        : ` C ${P(sideR,knuckle+palmDrop*0.2)} ${P(wristR+hw*0.1,wristT)} ${P(wristR,wristB)}`;
     }
-    d+=pinkyRight
-      ? ` Q ${P(sideL,wristT)} ${P(wristL,wristT)} L ${P(wristL,wristB)} Z`
-      : ` Q ${P(sideR,wristT)} ${P(wristR,wristT)} L ${P(wristR,wristB)} Z`;
-    const outline=`<path d="${d}" fill="${skin}" stroke="${line}" stroke-width="1.6" stroke-linejoin="round"/>`;
+    d+=' Z';
+    const outline=`<path d="${d}" fill="${skin}" stroke="${line}" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>`;
     const details=seq.map(finger=>{
       const cx=by[finger].x;
       const yTip=tipY(finger);
       const color=FINGER_COLORS[finger-1];
-      const inset=1.6;
-      const tint=`<path d="M ${P(cx-hw+inset,knuckle)} L ${P(cx-hw+inset,yTip+hw)} Q ${P(cx-hw+inset,yTip+inset)} ${P(cx,yTip+inset)} Q ${P(cx+hw-inset,yTip+inset)} ${P(cx+hw-inset,yTip+hw)} L ${P(cx+hw-inset,knuckle)} Z" fill="${color}" fill-opacity="0.55"/>`;
-      const nailMark=`<ellipse cx="${n(cx)}" cy="${n(yTip+hw*0.55)}" rx="${n(hw*0.42)}" ry="${n(hw*0.28)}" fill="${nail}" stroke="${line}" stroke-width="0.7"/>`;
-      const marks=[0.32,0.55].map(at=>{
+      const tint=`<path d="M ${P(cx-baseHw+1.2,knuckle-1)} C ${P(cx-baseHw+1.2,(knuckle+yTip)/2)} ${P(cx-tipHw+1,yTip+tipHw)} ${P(cx,yTip+2)} C ${P(cx+tipHw-1,yTip+tipHw)} ${P(cx+baseHw-1.2,(knuckle+yTip)/2)} ${P(cx+baseHw-1.2,knuckle-1)} Z" fill="${color}" fill-opacity="0.78"/>`;
+      const nailW=tipHw*0.95, nailH=Math.max(5,tipHw*0.42);
+      const nailMark=`<rect x="${n(cx-nailW/2)}" y="${n(yTip+tipHw*0.22)}" width="${n(nailW)}" height="${n(nailH)}" rx="${n(nailH*0.45)}" fill="${nail}" stroke="${line}" stroke-width="0.6"/>`;
+      const marks=[0.34,0.58].map(at=>{
         const y=yTip+(knuckle-yTip)*at;
-        return `<line x1="${n(cx-hw*0.55)}" y1="${n(y)}" x2="${n(cx+hw*0.55)}" y2="${n(y)}" stroke="${crease}" stroke-width="1.15" stroke-linecap="round"/>`;
+        const half=baseHw*(at<0.5?0.62:0.72);
+        return `<line x1="${n(cx-half)}" y1="${n(y)}" x2="${n(cx+half)}" y2="${n(y)}" stroke="${crease}" stroke-width="1.25" stroke-linecap="round"/>`;
       }).join('');
-      const byy=yTip+hw*1.15;
-      const badge=`<circle cx="${n(cx)}" cy="${n(byy)}" r="${n(Math.max(6,hw*0.72))}" fill="${color}" stroke="#fff" stroke-width="1.1"/><text x="${n(cx)}" y="${n(byy+hw*0.28)}" text-anchor="middle" font-size="${n(Math.max(9,hw*0.95))}" font-weight="800" fill="#fff">${finger}</text>`;
+      const byy=yTip+tipHw*0.95;
+      const badge=`<circle cx="${n(cx)}" cy="${n(byy)}" r="${n(Math.max(6.5,tipHw*0.55))}" fill="${color}" stroke="#fff" stroke-width="1.2"/><text x="${n(cx)}" y="${n(byy+tipHw*0.2)}" text-anchor="middle" font-size="${n(Math.max(9,tipHw*0.7))}" font-weight="800" fill="#fff">${finger}</text>`;
       return tint+marks+nailMark+badge;
     }).join('');
     let thumbDetail='';
     if(thumb){
       const color=FINGER_COLORS[0];
-      const tTip=keyBottom-len*0.18;
-      thumbDetail=`<ellipse cx="${n(thumb.x)}" cy="${n(tTip+hw*0.35)}" rx="${n(hw*0.34)}" ry="${n(hw*0.22)}" fill="${nail}" stroke="${line}" stroke-width="0.7"/><circle cx="${n(thumb.x)}" cy="${n(tTip+hw*0.95)}" r="${n(Math.max(6,hw*0.72))}" fill="${color}" stroke="#fff" stroke-width="1.1"/><text x="${n(thumb.x)}" y="${n(tTip+hw*1.22)}" text-anchor="middle" font-size="${n(Math.max(9,hw*0.95))}" font-weight="800" fill="#fff">1</text>`;
+      const indexX=by[2]?by[2].x:thumb.x+sign*keyW;
+      const crotch=indexX-sign*baseHw;
+      const tHw=hw*1.15;
+      const tTip=keyBottom-len*0.2;
+      thumbDetail=`<path d="M ${P(crotch,knuckle+len*0.08)} C ${P(thumb.x+sign*tHw*0.7,tTip+len*0.2)} ${P(thumb.x+sign*tHw*0.2,tTip+4)} ${P(thumb.x,tTip+3)} C ${P(thumb.x-sign*tHw*0.7,tTip+6)} ${P(thumb.x-sign*hw*0.2,knuckle+palmDrop*0.4)} ${P(crotch-sign*hw*0.1,knuckle+palmDrop*0.48)} Z" fill="${color}" fill-opacity="0.78"/><rect x="${n(thumb.x-tHw*0.28)}" y="${n(tTip+2)}" width="${n(tHw*0.5)}" height="${n(Math.max(4,tHw*0.28))}" rx="${n(tHw*0.12)}" fill="${nail}" stroke="${line}" stroke-width="0.6"/><circle cx="${n(thumb.x)}" cy="${n(tTip+tHw*0.55)}" r="${n(Math.max(6.5,hw*0.42))}" fill="${color}" stroke="#fff" stroke-width="1.2"/><text x="${n(thumb.x)}" y="${n(tTip+tHw*0.72)}" text-anchor="middle" font-size="${n(Math.max(9,hw*0.55))}" font-weight="800" fill="#fff">1</text>`;
     }
     return `<g class="place-hand">${outline}${details}${thumbDetail}</g>`;
   }
@@ -1464,8 +1477,8 @@
     const keyW=compact?34:46;
     const keyH=compact?70:118;
     const width=keys.length*keyW;
-    const handHw=keyW*0.2, handLen=handHw*6, keyBottom=22+keyH, knuckle=keyBottom+handLen*(2/3);
-    const height=knuckle+handLen*0.58+handLen*0.42+16;
+    const handHw=keyW*0.4, handLen=handHw*6, keyBottom=22+keyH, knuckle=keyBottom+handLen*(2/3);
+    const height=knuckle+handLen*0.5+handLen*0.4+14;
     const noBlack={Mi:1,Si:1,Mi3:1,Si3:1,Mi5:1};
     const fingerOn={};
     (frame.right||[]).forEach(item=>{fingerOn[item.name]=item.finger;});
@@ -1497,7 +1510,7 @@
     const intro=activity.challengeIntro?`<p class="challenge-intro">${activity.challengeIntro}</p>`:'';
     const mic=micStream?'':`<button class="btn secondary" type="button" data-mic-ask>🎤 ACTIVAR MICRÓFONO</button><p class="mic-note">Sin micrófono puedes usar la pantalla o las letras C D E F G A B.</p>`;
     const skip=early?'':`<label class="debug-label"><input id="skipHandPos" type="checkbox"><span>No volver a mostrar para esta lección</span></label>`;
-    return `<div class="hand-position" id="handChooser" role="dialog" aria-modal="true" aria-label="Coloca las manos"><div class="hand-position-card"><div class="eyebrow">ANTES DE EMPEZAR</div><h2>${handSentence()}</h2>${intro}${placementSvg(frame, false)}<div class="place-staff">${notePicture(activity.notes[activity.index])}</div>${mic}${skip}<button class="btn" type="button" id="startPiece">EMPEZAR</button></div></div>`;
+    return `<div class="hand-position" id="handChooser" role="dialog" aria-modal="true" aria-label="Coloca las manos"><div class="hand-position-card"><div class="eyebrow">ANTES DE EMPEZAR</div><h2>${handSentence()}</h2>${intro}<div class="place-frame">${placementSvg(frame, false)}</div><div class="place-staff">${notePicture(activity.notes[activity.index])}</div>${mic}${skip}<button class="btn" type="button" id="startPiece">EMPEZAR</button></div></div>`;
   }
   function handStrip(){
     const step=activity.notes[activity.index];
