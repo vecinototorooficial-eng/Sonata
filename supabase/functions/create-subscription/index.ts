@@ -40,14 +40,6 @@ function intentFrom(subscription: Stripe.Subscription) {
   return { type: setupSecret ? 'setup' : 'payment', clientSecret };
 }
 
-function subscriptionPriceId(subscription: Stripe.Subscription): string {
-  const item = subscription.items?.data?.[0];
-  const price = item?.price;
-  if (!price) return '';
-  if (typeof price === 'string') return price;
-  return price.id || '';
-}
-
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
@@ -73,19 +65,22 @@ Deno.serve(async (req) => {
     metadata: { user_id: user.id }
   });
   const listed = await stripe.subscriptions.list({ customer: customer.id, status: 'all', limit: 20 });
-  const open = listed.data.find((item) => OPEN.has(item.status) && subscriptionPriceId(item) === priceId);
-  if (open) {
-    const current = await stripe.subscriptions.retrieve(open.id, {
+  const opens = listed.data.filter((item) => OPEN.has(item.status));
+  const settled = opens.find((item) => item.status !== 'incomplete' && !awaitingCard(item));
+  if (settled) return json({ error: 'subscribed' }, 409);
+  const same = opens.find((item) => priceOf(item) === priceId);
+  for (const item of opens) {
+    if (!same || item.id !== same.id) await stripe.subscriptions.cancel(item.id);
+  }
+  if (same) {
+    const current = await stripe.subscriptions.retrieve(same.id, {
       expand: ['latest_invoice.payment_intent', 'pending_setup_intent']
     });
-    const unfinished = current.status === 'incomplete' || awaitingCard(current);
-    if (unfinished && priceOf(current) === priceId) {
+    if (priceOf(current) === priceId) {
       const reused = intentFrom(current);
       if (!reused) return json({ error: 'intent' }, 502);
       return json(reused);
     }
-    if (unfinished) await stripe.subscriptions.cancel(current.id);
-    else return json({ error: 'subscribed' }, 409);
   }
   const admin = createClient(Deno.env.get('SUPABASE_URL') || '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '');
   const { data: row } = await admin.from('entitlements').select('status,trial_end').eq('user_id', user.id).maybeSingle();
