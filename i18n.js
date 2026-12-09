@@ -163,6 +163,8 @@
   "SONATA COMPLETO · 7,99 € / mes": "SONATA PREMIUM · €7.99 / month",
   "SONATA COMPLETO · 7,99 €": "SONATA PREMIUM · €7.99",
   "SONATA COMPLETO · 10 €": "SONATA PREMIUM · €10",
+  "7,99 € / mes": "€7.99 / month",
+  "Premium cuesta 7,99 € al mes o 49,99 € al año. Incluye las lecciones intermedias y todas las canciones de esta versión.": "Premium is €7.99 a month or €49.99 a year. It includes the intermediate lessons and every song in this version.",
   "TOCAR →": "PLAY →",
   "Cuanto más aprendes, mejores recompensas consigues.": "The more you learn, the better the rewards.",
   "RECOMPENSAS SONATA": "SONATA REWARDS",

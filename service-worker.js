@@ -1,4 +1,4 @@
-const CACHE = 'sonata-mvp-v52';
+const CACHE = 'sonata-mvp-v53';
 const ASSETS = ['./','./index.html','./app.html','./site.css','./site.js','./site-langs.js','./styles.css','./app.js','./pitch.js','./music.js','./mic-session.js','./i18n.js','./i18n-packs.js','./i18n-landing.js','./manifest.webmanifest','./icons/favicon.png','./icons/icon-192.png','./icons/icon-512.png','./icons/maskable-512.png','./icons/mano-superpuesta.webp','./images/marketing/home.webp','./images/marketing/learn.webp','./images/marketing/songs.webp','./images/marketing/daily.webp','./images/marketing/chest.webp','./images/marketing/rewards.webp','./images/marketing/shop.webp','./images/marketing/hands.webp','./images/marketing/falling.webp','./images/marketing/rhythm.webp','./images/marketing/gym.webp','./landing/','./landing/index.html','./landing/images/home.png','./landing/images/practice.png','./landing/images/songs.png','./privacy.html','./terms.html','./og.png','./sitemap.xml','./robots.txt'];
 const TIMEOUT_MS = 2500;
 function cached(req){
