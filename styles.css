@@ -457,8 +457,8 @@ html[data-skin="night"] .practice-keyboard .white-key.is-safe{box-shadow:inset 0
   .place-frame .place-keys{max-height:104px}
   .hand-position .place-staff,.hand-position .place-staff .staff,.hand-position .place-staff .staff.grand{max-height:56px;height:56px;margin:2px auto}
   .hand-position .place-staff .music-staff-svg,.hand-position .place-staff .staff.grand .music-staff-svg{height:56px}
-  .hand-position .fall-board{height:56px}
-  .hand-position .fall-hit{top:44px}
+  body:has(.lesson-stage) .hand-position .fall-board{height:56px;max-height:56px}
+  body:has(.lesson-stage) .hand-position .fall-hit{top:44px}
   .hand-position .btn{min-height:40px;margin-top:2px}
 }
 .place-staff .staff{position:relative}
