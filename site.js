@@ -110,6 +110,10 @@ var SONATA_STORES = {
     }
   };
 
+  // Keep the original Spanish content so we can restore it when switching back
+  // without requiring a full STRINGS.es pack.
+  var esFallback = null;
+
   var sheet = document.getElementById('getSheet');
   var langButton = document.getElementById('langToggle');
   var lastFocus = null;
@@ -132,6 +136,25 @@ var SONATA_STORES = {
     return document.documentElement.lang === 'en' ? 'en' : 'es';
   }
 
+  function captureEsFallback() {
+    var metaTitle = document.title;
+    var desc = document.querySelector('meta[name="description"]');
+    var metaDesc = desc ? desc.getAttribute('content') : '';
+    var i18n = {};
+    document.querySelectorAll('[data-i18n]').forEach(function (node) {
+      var key = node.getAttribute('data-i18n');
+      if (!key || i18n[key] != null) return;
+      i18n[key] = node.textContent;
+    });
+    var i18nAlt = {};
+    document.querySelectorAll('[data-i18n-alt]').forEach(function (node) {
+      var key = node.getAttribute('data-i18n-alt');
+      if (!key || i18nAlt[key] != null) return;
+      i18nAlt[key] = node.getAttribute('alt') || '';
+    });
+    esFallback = { metaTitle: metaTitle, metaDesc: metaDesc, i18n: i18n, i18nAlt: i18nAlt };
+  }
+
   function apply(lang) {
     document.documentElement.lang = lang;
     var pack = STRINGS[lang];
@@ -147,6 +170,22 @@ var SONATA_STORES = {
       if (pack['meta.title']) document.title = pack['meta.title'];
       var desc = document.querySelector('meta[name="description"]');
       if (desc && pack['meta.desc']) desc.setAttribute('content', pack['meta.desc']);
+    } else if (lang === 'es' && esFallback) {
+      // Restore the original Spanish copy for the current DOM, which is already
+      // server-rendered in Spanish.
+      document.querySelectorAll('[data-i18n]').forEach(function (node) {
+        var key = node.getAttribute('data-i18n');
+        var text = esFallback.i18n[key];
+        if (text) node.textContent = text;
+      });
+      document.querySelectorAll('[data-i18n-alt]').forEach(function (node) {
+        var key = node.getAttribute('data-i18n-alt');
+        var text = esFallback.i18nAlt[key];
+        if (text != null) node.setAttribute('alt', text);
+      });
+      if (esFallback.metaTitle) document.title = esFallback.metaTitle;
+      var desc = document.querySelector('meta[name="description"]');
+      if (desc && esFallback.metaDesc != null) desc.setAttribute('content', esFallback.metaDesc);
     }
     if (langButton) {
       langButton.textContent = lang === 'en' ? 'Español' : 'English';
@@ -193,6 +232,16 @@ var SONATA_STORES = {
         } else {
           card.removeAttribute('href');
         }
+      }
+      else if (ready && href) {
+        // For store cards implemented as <button>, navigate manually when ready.
+        card.onclick = function (event) {
+          event.preventDefault();
+          if (id === 'web') window.location.href = href;
+          else window.open(href, '_blank', 'noopener noreferrer');
+        };
+      } else {
+        card.onclick = null;
       }
       var flag = card.querySelector('[data-soon]');
       if (flag) flag.hidden = ready;
@@ -284,6 +333,7 @@ var SONATA_STORES = {
   }
 
   var initial = queryLang() || storedLang() || 'es';
+  captureEsFallback();
   apply(initial);
 
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {

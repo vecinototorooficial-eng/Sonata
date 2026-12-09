@@ -10,7 +10,13 @@
   try { standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) {}
   var forceApp = /(?:^|[?&])app=1(?:&|$)/.test(q);
   var seeSite = /(?:^|[?&])site=1(?:&|$)/.test(q);
-  if ((standalone || forceApp) && !seeSite) location.replace('app.html' + location.hash);
+  var hash = location.hash || '';
+  var shareLike = /^#v1\.(?:song|lesson|import|sketch)\./.test(hash);
+  if (shareLike) {
+    location.replace('app.html' + hash);
+    return;
+  }
+  if ((standalone || forceApp) && !seeSite) location.replace('app.html');
 })();
 </script>
 <meta name="theme-color" content="#218fe0">
@@ -67,7 +73,7 @@
 <body>
 <header class="site-header" id="siteHeader">
   <a class="skip" href="#contenido">Saltar al contenido</a>
-  <a class="logo" href="./"><span class="logo-mark" aria-hidden="true">♫</span> sonata</a>
+  <a class="logo" href="./index.html?site=1"><span class="logo-mark" aria-hidden="true">♫</span> sonata</a>
   <nav class="top-nav" aria-label="Secciones">
     <a href="#como" data-i18n="nav.how">Cómo funciona</a>
     <a href="#precios" data-i18n="nav.price">Planes</a>
@@ -186,7 +192,7 @@
 <footer class="site-footer" id="siteFooter">
   <div class="wrap foot-grid">
     <div>
-      <a class="logo" href="./" style="color:#fff"><span class="logo-mark" aria-hidden="true">♫</span> sonata</a>
+      <a class="logo" href="./index.html?site=1" style="color:#fff"><span class="logo-mark" aria-hidden="true">♫</span> sonata</a>
       <p data-i18n="foot.blurb">Práctica de piano en el navegador. Hecho por José Valdivieso.</p>
     </div>
     <div>
