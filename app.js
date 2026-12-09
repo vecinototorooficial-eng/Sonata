@@ -1349,16 +1349,18 @@
     if(activity.hand==='both') return 'Esta lección usa las dos manos.';
     return 'Esta lección es solo con la mano derecha.';
   }
-  function currentWindowKey(){
-    if(!activity) return '';
+  function placementNow(){
+    if(!activity) return null;
     const step=activity.notes[activity.index];
-    if(!step) return '';
-    const fixedHand=activity.handFocus||activity.hand;
-    const frame=Music.placementFrame([step], fixedHand);
-    const left=(frame.left||[]).map(item=>`${item.name}:${item.finger}`).join(',');
-    const right=(frame.right||[]).map(item=>`${item.name}:${item.finger}`).join(',');
-    // Keep the key tied to the 5-finger window + finger mapping; `frame.first` changes per pitch.
-    return `${fixedHand}:${frame.keys.join('-')}|L:${left}|R:${right}`;
+    const anchor=step?Music.focusedPitches(step, activity.handFocus||activity.hand)[0]:'';
+    return Music.placementFrame(activity.notes, activity.hand, anchor);
+  }
+  function currentWindowKey(){
+    const frame=placementNow();
+    if(!frame) return '';
+    const left=(frame.left||[]).map(item=>item.name).join(',');
+    const right=(frame.right||[]).map(item=>item.name).join(',');
+    return `L:${left}|R:${right}`;
   }
   function drawPlacedHand(side, fingers, keys, keyW, keyH){
     if(!fingers||!fingers.length) return '';
@@ -1393,14 +1395,12 @@
   }
   function handRail(){
     if(!activity||activity.placeHands) return '';
-    const fixedHand=activity.handFocus||activity.hand;
-    const frame=Music.placementFrame(activity.notes, fixedHand);
+    const frame=placementNow();
+    if(!frame) return '';
     return `<div class="hand-rail">${placementSvg(frame, true)}</div>`;
   }
   function placeHandsStep(){
-    const step=activity.notes[activity.index];
-    const fixedHand=activity.handFocus||activity.hand;
-    const frame=Music.placementFrame(activity.notes, fixedHand);
+    const frame=placementNow()||Music.placementFrame(activity.notes, activity.hand);
     const early=/^l[1-5]$/.test(activity.id||'');
     const intro=activity.challengeIntro?`<p class="challenge-intro">${activity.challengeIntro}</p>`:'';
     const mic=micStream?'':`<button class="btn secondary" type="button" data-mic-ask>🎤 ACTIVAR MICRÓFONO</button><p class="mic-note">Sin micrófono puedes usar la pantalla o las letras C D E F G A B.</p>`;

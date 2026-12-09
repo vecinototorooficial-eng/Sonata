@@ -634,15 +634,17 @@
   ];
   function windowFor(note, pool){
     if(String(note).endsWith('3')) return HAND_WINDOWS[4];
-    let best=HAND_WINDOWS[0], score=-1;
-    HAND_WINDOWS.slice(0,4).forEach(item=>{
-      if(!item.notes.includes(note)) return;
+    const candidates=HAND_WINDOWS.slice(0,4).filter(item=>item.notes.includes(note));
+    if(!candidates.length) return HAND_WINDOWS[0];
+    let best=candidates[0], score=-1;
+    candidates.forEach(item=>{
       const overlap=item.notes.filter(name=>pool.includes(name)).length;
-      if(overlap>score){score=overlap; best=item;}
+      const rank=overlap*10+(item.notes[0]===note?3:0);
+      if(rank>score){score=rank; best=item;}
     });
     return best;
   }
-  function placementFrame(notes, fixedHand){
+  function placementFrame(notes, fixedHand, anchor){
     const score=normalizeScore(notes);
     const hands=songHand({notes:score, fixedHand});
     const pool=[];
@@ -655,13 +657,16 @@
     });
     const firstStep=score.find(step=>focusedPitches(step, hands).length)||score.find(step=>stepPitches(step).length);
     const first=firstStep?(focusedPitches(firstStep, hands)[0]||leadPitch(firstStep)):'Do';
+    const highlight=anchor&&FREQ[anchor]?anchor:first;
     const useRight=hands!=='left';
     const useLeft=hands!=='right';
-    const right=useRight?windowFor(rightPool[0]||first, rightPool.length?rightPool:[first]):null;
-    const left=useLeft?windowFor(leftPool[0]||'Do3', leftPool.length?leftPool:['Do3']):null;
+    const rightNote=rightPool.includes(highlight)?highlight:(rightPool[0]||'');
+    const leftNote=leftPool.includes(highlight)?highlight:(leftPool[0]||'');
+    const right=useRight&&rightNote?windowFor(rightNote, rightPool):null;
+    const left=useLeft&&leftNote?windowFor(leftNote, leftPool):null;
     const used=[];
     [right,left].forEach(item=>{if(item) item.notes.forEach(name=>{if(!used.includes(name)) used.push(name);});});
-    if(first&&!used.includes(first)) used.push(first);
+    if(highlight&&!used.includes(highlight)) used.push(highlight);
     let indexes=used.map(name=>KEYBOARD_NOTES.indexOf(name)).filter(index=>index>=0);
     if(!indexes.length) indexes=[KEYBOARD_NOTES.indexOf('Do')];
     let lo=Math.min.apply(null, indexes);
@@ -675,7 +680,7 @@
       if(hi-lo<7 && hi<KEYBOARD_NOTES.length-1) hi++;
     }
     const fingers=item=>item?item.notes.map((name,index)=>({name, finger:item===left?5-index:index+1})):null;
-    return {hands, first:FREQ[first]?first:'Do', keys:KEYBOARD_NOTES.slice(lo, hi+1), right:fingers(right), left:fingers(left)};
+    return {hands, first:FREQ[highlight]?highlight:'Do', keys:KEYBOARD_NOTES.slice(lo, hi+1), right:fingers(right), left:fingers(left)};
   }
   function lessonOpen(lesson, lessons, progress){
     const saved=progress&&typeof progress==='object'?progress:{};

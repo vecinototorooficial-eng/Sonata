@@ -13,6 +13,13 @@ assert.equal(music.songHand({notes: music.LESSONS.find(item => item.id === 'l1')
 assert.equal(music.songHand({notes: music.LESSONS.find(item => item.id === 'l13').notes, fixedHand: 'left'}), 'left');
 assert.equal(music.songHand({notes: music.LESSONS.find(item => item.id === 'l14').notes, fixedHand: 'both'}), 'both');
 
+const gPos = music.placementFrame(['Sol','La','Si','Do5','Re5'], 'right', 'Sol');
+assert.equal(gPos.right[0].name, 'Sol');
+assert.equal(gPos.right[0].finger, 1);
+assert.equal(gPos.first, 'Sol');
+const cPos = music.placementFrame(['Do','Re','Mi','Fa','Sol'], 'right', 'Sol');
+assert.equal(cPos.right[0].name, 'Do');
+assert.equal(cPos.first, 'Sol');
 const right = music.placementFrame(['Do', 'Re', 'Mi'], 'right');
 assert.equal(right.hands, 'right');
 assert.equal(right.first, 'Do');
