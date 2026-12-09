@@ -1103,9 +1103,15 @@
       const rows=await res.json();
       if(!Array.isArray(rows)) return;
       const row=rows[0];
+      const pending=state.entitlement&&(state.entitlement.status==='active'||state.entitlement.status==='trialing')&&state.entitlement.until>Date.now()&&state.entitlement.until-Date.now()<16*60*1000;
       if(!row){
-        const pending=state.entitlement&&state.entitlement.until>Date.now()&&state.entitlement.until-Date.now()<16*60*1000;
         if(!pending&&state.entitlement){state.entitlement=null;save();}
+        return;
+      }
+      const live=row.status==='active'||row.status==='trialing';
+      if(!live){
+        if(pending&&(row.status==='incomplete'||row.status==='none')) return;
+        if(state.entitlement){state.entitlement=null;save();}
         return;
       }
       const end=row.status==='trialing'&&row.trial_end?row.trial_end:row.current_period_end;

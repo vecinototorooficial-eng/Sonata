@@ -29,14 +29,16 @@ Deno.serve(async (req) => {
   const item = subscription.items?.data?.[0] as { current_period_end?: number; price?: Stripe.Price } | undefined;
   const price = item?.price;
   const onSubscription = (subscription as { current_period_end?: number }).current_period_end;
+  const awaitingCard = !subscription.default_payment_method && !!subscription.pending_setup_intent;
+  const status = awaitingCard && (subscription.status === 'trialing' || subscription.status === 'active') ? 'incomplete' : subscription.status;
   const { error } = await admin.from('entitlements').upsert({
     user_id: userId,
-    status: subscription.status,
+    status,
     plan: price?.recurring?.interval === 'month' ? 'month' : 'year',
     customer_id: String(subscription.customer),
     subscription_id: subscription.id,
     price_id: price?.id || '',
-    trial_end: unixToIso(subscription.trial_end),
+    trial_end: awaitingCard ? null : unixToIso(subscription.trial_end),
     current_period_end: unixToIso(onSubscription) || unixToIso(item?.current_period_end),
     updated_at: new Date().toISOString()
   });

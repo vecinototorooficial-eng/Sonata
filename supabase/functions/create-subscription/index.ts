@@ -20,6 +20,15 @@ function allowedPrices() {
     .filter((item) => item.startsWith('price_')));
 }
 
+function priceOf(subscription: Stripe.Subscription) {
+  const price = subscription.items?.data?.[0]?.price;
+  return typeof price === 'string' ? price : price?.id || '';
+}
+
+function awaitingCard(subscription: Stripe.Subscription) {
+  return !subscription.default_payment_method && !!subscription.pending_setup_intent;
+}
+
 function intentFrom(subscription: Stripe.Subscription) {
   const setup = subscription.pending_setup_intent;
   const invoice = subscription.latest_invoice;
@@ -58,21 +67,27 @@ Deno.serve(async (req) => {
   const listed = await stripe.subscriptions.list({ customer: customer.id, status: 'all', limit: 20 });
   const open = listed.data.find((item) => OPEN.has(item.status));
   if (open) {
-    if (open.status !== 'incomplete') return json({ error: 'subscribed' }, 409);
     const current = await stripe.subscriptions.retrieve(open.id, {
       expand: ['latest_invoice.payment_intent', 'pending_setup_intent']
     });
-    const reused = intentFrom(current);
-    if (!reused) return json({ error: 'intent' }, 502);
-    return json(reused);
+    const unfinished = current.status === 'incomplete' || awaitingCard(current);
+    if (unfinished && priceOf(current) === priceId) {
+      const reused = intentFrom(current);
+      if (!reused) return json({ error: 'intent' }, 502);
+      return json(reused);
+    }
+    if (unfinished) await stripe.subscriptions.cancel(current.id);
+    else return json({ error: 'subscribed' }, 409);
   }
   const admin = createClient(Deno.env.get('SUPABASE_URL') || '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '');
-  const { data: row } = await admin.from('entitlements').select('trial_end').eq('user_id', user.id).maybeSingle();
-  const trialUsed = listed.data.some((item) => item.trial_end != null) || !!row?.trial_end;
+  const { data: row } = await admin.from('entitlements').select('status,trial_end').eq('user_id', user.id).maybeSingle();
+  const trialUsed = listed.data.some((item) => item.trial_end != null && !!item.default_payment_method)
+    || (!!row?.trial_end && row.status !== 'incomplete');
   const subscription = await stripe.subscriptions.create({
     customer: customer.id,
     items: [{ price: priceId }],
     trial_period_days: plan === 'year' && !trialUsed ? 7 : undefined,
+    trial_settings: { end_behavior: { missing_payment_method: 'cancel' } },
     payment_behavior: 'default_incomplete',
     payment_settings: { save_default_payment_method: 'on_subscription' },
     automatic_tax: { enabled: true },
