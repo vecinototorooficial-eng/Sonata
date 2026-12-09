@@ -466,6 +466,7 @@
   "Completada": "Done",
   "Siguiente": "Next",
   "7,99 € · PREMIUM": "€7.99 · PREMIUM",
+  "7,99 € / mes · PREMIUM": "€7.99 / month · PREMIUM",
   "10 € · PREMIUM": "€10 · PREMIUM",
   "Repitiendo este fragmento de 4 notas.": "Looping this 4-note phrase.",
   "Necesitas más monedas. ¡Practica a diario y abre cofres!": "You need more coins. Practice daily and open chests!",

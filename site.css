@@ -54,6 +54,7 @@ a { color: var(--deep); }
   z-index: 20;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 18px;
   min-height: 72px;
   padding: 10px 16px;
@@ -318,12 +319,13 @@ h2 { font-size: clamp(28px, 3vw, 40px); margin: 0 0 12px; }
 .compare th[scope="row"] { width: 18%; }
 .shot-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 22px; justify-items: center; }
 .phone.small { width: min(180px, 100%); }
-.phone.small figcaption, .shot-row figcaption { text-align: center; font-size: 14px; font-weight: 700; margin-top: 8px; }
+.phone.small figcaption, .shot-row figcaption { text-align: center; font-size: 14px; font-weight: 700; margin-top: 8px; color: var(--sky); }
 .game-steps { grid-template-columns: repeat(4, 1fr); list-style: none; padding: 0; }
 @media (max-width: 860px) {
   .hero, .steps, .features, .audience, .prices, .catalog, .foot-grid, .game-steps { grid-template-columns: 1fr; }
   .shot-row { grid-template-columns: 1fr 1fr; }
   .top-nav { display: none; }
+  .top-actions { width: 100%; margin-left: 0; justify-content: space-between; }
   .phone.side { display: none; }
   .phone { width: min(280px, 78vw); }
   .hero { padding-top: 28px; }
