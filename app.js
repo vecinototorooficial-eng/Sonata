@@ -1384,7 +1384,7 @@
     const P=(x,y)=>`${n(x)} ${n(y)}`;
     const by={};
     placed.forEach(tip=>{by[tip.finger]=tip;});
-    const skin='#f6c9a8', line='#b88868', nail='#fff8f2', crease='#c99578';
+    const skin='#f6c9a8', line='#9a6b52', nail='#fff8f2', crease='#c99578';
     const hw=keyW*0.4;
     const len=hw*6;
     const keyBottom=22+keyH;
@@ -1418,59 +1418,91 @@
       const yTip=tipY(finger);
       const outer=cx+sign*baseHw;
       const inner=cx-sign*baseHw;
-      const oTip=cx+sign*tipHw;
-      const iTip=cx-sign*tipHw;
-      const midY=(knuckle+yTip)/2;
-      d+=` C ${P(outer,midY)} ${P(oTip,yTip+tipHw)} ${P(cx,yTip)}`;
-      d+=` C ${P(iTip,yTip+tipHw)} ${P(inner,midY)} ${P(inner,knuckle)}`;
+      const shoulder=yTip+tipHw*1.15;
+      d+=` C ${P(outer,shoulder)} ${P(cx+sign*tipHw,yTip)} ${P(cx,yTip)}`;
+      d+=` C ${P(cx-sign*tipHw,yTip)} ${P(inner,shoulder)} ${P(inner,knuckle)}`;
       const next=seq[index+1];
       if(next){
         const nextOuter=by[next].x+sign*baseHw;
-        d+=` Q ${P((inner+nextOuter)/2,knuckle+baseHw*0.45)} ${P(nextOuter,knuckle)}`;
+        d+=` Q ${P((inner+nextOuter)/2,knuckle+baseHw*0.28)} ${P(nextOuter,knuckle)}`;
       }
     });
     const thumb=by[1];
-    if(thumb&&seq.length){
+    function thumbShape(inset){
+      if(!thumb||!seq.length) return null;
       const indexX=by[2]?by[2].x:by[seq[seq.length-1]].x;
-      const crotch=indexX-sign*baseHw;
-      const tHw=hw*1.15;
-      const tTip=keyBottom-len*0.2;
-      d+=` C ${P(crotch-sign*hw*0.15,knuckle+len*0.16)} ${P(thumb.x+sign*tHw,tTip+len*0.22)} ${P(thumb.x+sign*tHw*0.15,tTip)}`;
-      d+=` C ${P(thumb.x-sign*tHw*0.85,tTip-hw*0.15)} ${P(thumb.x-sign*tHw*1.15,tTip+hw*0.8)} ${P(thumb.x-sign*tHw*0.2,tTip+len*0.28)}`;
-      d+=` C ${P(thumb.x-sign*hw*0.3,knuckle+palmDrop*0.55)} ${P((sign>0?sideL:sideR)-sign*hw*0.2,wristT-hw)} ${P(sign>0?wristL:wristR,wristB)}`;
+      const tw=Math.max(8, hw*0.98-inset);
+      const tx=thumb.x;
+      const ty=keyBottom-len*0.24+inset*0.6;
+      const ax=tx+sign*tw*0.32;
+      const ay=knuckle+palmDrop*0.56;
+      const dx=tx-ax, dy=ty-ay;
+      const mag=Math.hypot(dx,dy)||1;
+      const ux=dx/mag, uy=dy/mag;
+      let px=-uy, py=ux;
+      if(px*sign<0){px=-px; py=-py;}
+      const capx=tx-ux*tw, capy=ty-uy*tw;
+      const at=(x,y,k)=>[x+px*tw*k, y+py*tw*k];
+      const cwX=-py, cwY=px;
+      return {
+        ix:indexX-sign*baseHw, tx, ty, tw, ux, uy, px, py,
+        baseIn:at(ax,ay,1), baseOut:at(ax,ay,-1),
+        capIn:at(capx,capy,1), capOut:at(capx,capy,-1),
+        sweep:(cwX*ux+cwY*uy)>0?1:0
+      };
+    }
+    const thumbGeom=thumbShape(0);
+    if(thumbGeom){
+      const t=thumbGeom;
+      const wristSide=sign>0?wristL:wristR;
+      const [bix,biy]=t.baseIn, [box,boy]=t.baseOut, [cix,ciy]=t.capIn, [cox,coy]=t.capOut;
+      d+=` C ${P(t.ix-sign*hw*0.1,knuckle+hw*0.45)} ${P(bix+t.px*t.tw*0.25,biy+hw*0.15)} ${P(bix,biy)}`;
+      d+=` Q ${P((bix+cix)/2+t.px*1.6,(biy+ciy)/2+t.py*1.6)} ${P(cix,ciy)}`;
+      d+=` A ${n(t.tw)} ${n(t.tw)} 0 0 ${t.sweep} ${P(cox,coy)}`;
+      d+=` Q ${P((box+cox)/2-t.px*1.6,(boy+coy)/2-t.py*1.6)} ${P(box,boy)}`;
+      d+=` C ${P(box-t.px*hw*0.2,boy+hw*0.7)} ${P(wristSide-sign*hw*0.35,wristB-hw*0.45)} ${P(wristSide,wristB)}`;
     }else{
       d+=sign>0
         ? ` C ${P(sideL,knuckle+palmDrop*0.2)} ${P(wristL-hw*0.1,wristT)} ${P(wristL,wristB)}`
         : ` C ${P(sideR,knuckle+palmDrop*0.2)} ${P(wristR+hw*0.1,wristT)} ${P(wristR,wristB)}`;
     }
     d+=' Z';
-    const outline=`<path d="${d}" fill="${skin}" stroke="${line}" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>`;
+    const fill=`<path d="${d}" fill="${skin}"/>`;
+    const stroke=`<path d="${d}" fill="none" stroke="${line}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>`;
+    const badges=[];
     const details=seq.map(finger=>{
       const cx=by[finger].x;
       const yTip=tipY(finger);
       const color=FINGER_COLORS[finger-1];
-      const tint=`<path d="M ${P(cx-baseHw+1.2,knuckle-1)} C ${P(cx-baseHw+1.2,(knuckle+yTip)/2)} ${P(cx-tipHw+1,yTip+tipHw)} ${P(cx,yTip+2)} C ${P(cx+tipHw-1,yTip+tipHw)} ${P(cx+baseHw-1.2,(knuckle+yTip)/2)} ${P(cx+baseHw-1.2,knuckle-1)} Z" fill="${color}" fill-opacity="0.78"/>`;
-      const nailW=tipHw*0.95, nailH=Math.max(5,tipHw*0.42);
-      const nailMark=`<rect x="${n(cx-nailW/2)}" y="${n(yTip+tipHw*0.22)}" width="${n(nailW)}" height="${n(nailH)}" rx="${n(nailH*0.45)}" fill="${nail}" stroke="${line}" stroke-width="0.6"/>`;
-      const marks=[0.34,0.58].map(at=>{
+      const shoulder=yTip+tipHw*1.15;
+      const tint=`<path d="M ${P(cx-baseHw+1.6,knuckle-1)} C ${P(cx-baseHw+1.6,shoulder)} ${P(cx-tipHw+1.4,yTip+2.2)} ${P(cx,yTip+2.2)} C ${P(cx+tipHw-1.4,yTip+2.2)} ${P(cx+baseHw-1.6,shoulder)} ${P(cx+baseHw-1.6,knuckle-1)} Z" fill="${color}" fill-opacity="0.8"/>`;
+      const nailW=tipHw*0.78, nailH=Math.max(6,tipHw*0.46);
+      const nailMark=`<rect x="${n(cx-nailW/2)}" y="${n(yTip+tipHw*0.32)}" width="${n(nailW)}" height="${n(nailH)}" rx="${n(nailH*0.48)}" fill="${nail}" stroke="${line}" stroke-width="0.7"/>`;
+      const marks=[0.36,0.6].map(at=>{
         const y=yTip+(knuckle-yTip)*at;
-        const half=baseHw*(at<0.5?0.62:0.72);
-        return `<line x1="${n(cx-half)}" y1="${n(y)}" x2="${n(cx+half)}" y2="${n(y)}" stroke="${crease}" stroke-width="1.25" stroke-linecap="round"/>`;
+        const half=baseHw*(at<0.5?0.58:0.68);
+        return `<path d="M ${P(cx-half,y)} Q ${P(cx,y+1.4)} ${P(cx+half,y)}" fill="none" stroke="${crease}" stroke-width="1.35" stroke-linecap="round"/>`;
       }).join('');
-      const byy=yTip+tipHw*0.95;
-      const badge=`<circle cx="${n(cx)}" cy="${n(byy)}" r="${n(Math.max(6.5,tipHw*0.55))}" fill="${color}" stroke="#fff" stroke-width="1.2"/><text x="${n(cx)}" y="${n(byy+tipHw*0.2)}" text-anchor="middle" font-size="${n(Math.max(9,tipHw*0.7))}" font-weight="800" fill="#fff">${finger}</text>`;
-      return tint+marks+nailMark+badge;
+      const byy=yTip+tipHw*1.35;
+      badges.push(`<circle cx="${n(cx)}" cy="${n(byy)}" r="${n(Math.max(6.5,tipHw*0.52))}" fill="${color}" stroke="#fff" stroke-width="1.2"/><text x="${n(cx)}" y="${n(byy+tipHw*0.18)}" text-anchor="middle" font-size="${n(Math.max(9,tipHw*0.68))}" font-weight="800" fill="#fff">${finger}</text>`);
+      return tint+marks+nailMark;
     }).join('');
     let thumbDetail='';
-    if(thumb){
+    const thumbFill=thumbShape(2.6);
+    if(thumbFill){
       const color=FINGER_COLORS[0];
-      const indexX=by[2]?by[2].x:thumb.x+sign*keyW;
-      const crotch=indexX-sign*baseHw;
-      const tHw=hw*1.15;
-      const tTip=keyBottom-len*0.2;
-      thumbDetail=`<path d="M ${P(crotch,knuckle+len*0.08)} C ${P(thumb.x+sign*tHw*0.7,tTip+len*0.2)} ${P(thumb.x+sign*tHw*0.2,tTip+4)} ${P(thumb.x,tTip+3)} C ${P(thumb.x-sign*tHw*0.7,tTip+6)} ${P(thumb.x-sign*hw*0.2,knuckle+palmDrop*0.4)} ${P(crotch-sign*hw*0.1,knuckle+palmDrop*0.48)} Z" fill="${color}" fill-opacity="0.78"/><rect x="${n(thumb.x-tHw*0.28)}" y="${n(tTip+2)}" width="${n(tHw*0.5)}" height="${n(Math.max(4,tHw*0.28))}" rx="${n(tHw*0.12)}" fill="${nail}" stroke="${line}" stroke-width="0.6"/><circle cx="${n(thumb.x)}" cy="${n(tTip+tHw*0.55)}" r="${n(Math.max(6.5,hw*0.42))}" fill="${color}" stroke="#fff" stroke-width="1.2"/><text x="${n(thumb.x)}" y="${n(tTip+tHw*0.72)}" text-anchor="middle" font-size="${n(Math.max(9,hw*0.55))}" font-weight="800" fill="#fff">1</text>`;
+      const t=thumbFill;
+      const [bix,biy]=t.baseIn, [box,boy]=t.baseOut, [cix,ciy]=t.capIn, [cox,coy]=t.capOut;
+      const heelX=(bix+box)/2-t.ux*t.tw*0.45;
+      const heelY=(biy+boy)/2-t.uy*t.tw*0.45;
+      thumbDetail=`<path d="M ${P(bix,biy)} Q ${P((bix+cix)/2+t.px*1.2,(biy+ciy)/2+t.py*1.2)} ${P(cix,ciy)} A ${n(t.tw)} ${n(t.tw)} 0 0 ${t.sweep} ${P(cox,coy)} Q ${P((box+cox)/2-t.px*1.2,(boy+coy)/2-t.py*1.2)} ${P(box,boy)} Q ${P(heelX,heelY)} ${P(bix,biy)} Z" fill="${color}" fill-opacity="0.8"/>`;
+      const nailW=t.tw*0.72, nailH=Math.max(5,t.tw*0.38);
+      const nailX=t.tx-t.ux*t.tw*0.42, nailY=t.ty-t.uy*t.tw*0.42;
+      thumbDetail+=`<rect x="${n(nailX-nailW/2)}" y="${n(nailY-nailH/2)}" width="${n(nailW)}" height="${n(nailH)}" rx="${n(nailH*0.48)}" fill="${nail}" stroke="${line}" stroke-width="0.7"/>`;
+      const badgeX=t.tx-t.ux*t.tw*1.15, badgeY=t.ty-t.uy*t.tw*1.15;
+      badges.push(`<circle cx="${n(badgeX)}" cy="${n(badgeY)}" r="${n(Math.max(6.5,t.tw*0.5))}" fill="${color}" stroke="#fff" stroke-width="1.2"/><text x="${n(badgeX)}" y="${n(badgeY+t.tw*0.16)}" text-anchor="middle" font-size="${n(Math.max(9,t.tw*0.64))}" font-weight="800" fill="#fff">1</text>`);
     }
-    return `<g class="place-hand">${outline}${details}${thumbDetail}</g>`;
+    return `<g class="place-hand">${fill}${details}${thumbDetail}${stroke}${badges.join('')}</g>`;
   }
   function placementSvg(frame, compact){
     const keys=frame.keys&&frame.keys.length?frame.keys:['Do','Re','Mi','Fa','Sol'];
@@ -1488,11 +1520,10 @@
       const finger=fingerOn[name];
       const color=finger?FINGER_COLORS[finger-1]:'';
       const next=name===frame.first;
-      const middle=name==='Do';
       const label=noteName(name);
       const stroke=color||(next?'#d26512':'#c9d7e2');
       const wash=color?`<rect x="${index*keyW+2}" y="22" width="${keyW-4}" height="${keyH}" rx="6" fill="${color}"/><rect x="${index*keyW+2}" y="22" width="${keyW-4}" height="${keyH}" rx="6" fill="#fff" fill-opacity="0.55"/>`:`<rect x="${index*keyW+2}" y="22" width="${keyW-4}" height="${keyH}" rx="6" fill="#fffaf4"/>`;
-      return `<g>${wash}<rect x="${index*keyW+2}" y="22" width="${keyW-4}" height="${keyH}" rx="6" fill="none" stroke="${stroke}" stroke-width="2"/>${next?`<text x="${index*keyW+keyW/2}" y="15" text-anchor="middle" font-size="12" font-weight="800" fill="#24384a">${clean(label)}</text>`:''}${middle?`<text x="${index*keyW+keyW/2}" y="${height-6}" text-anchor="middle" font-size="11" font-weight="800" fill="#1d6eae">${clean(label)}</text>`:''}</g>`;
+      return `<g>${wash}<rect x="${index*keyW+2}" y="22" width="${keyW-4}" height="${keyH}" rx="6" fill="none" stroke="${stroke}" stroke-width="2"/>${next?`<text x="${index*keyW+keyW/2}" y="14" text-anchor="middle" font-size="13" font-weight="800" fill="#24384a">${clean(label)}</text>`:''}</g>`;
     }).join('');
     const blacks=keys.map((name,index)=>index<keys.length-1&&!noBlack[name]?`<rect x="${(index+1)*keyW-keyW*0.16}" y="22" width="${keyW*0.32}" height="${keyH*0.58}" rx="3" fill="#24384a"/>`:'').join('');
     const hands=drawPlacedHand('right', frame.right, keys, keyW, keyH)+drawPlacedHand('left', frame.left, keys, keyW, keyH);
