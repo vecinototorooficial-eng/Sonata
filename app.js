@@ -566,7 +566,7 @@
   }
   function lessonRow(l,i){
     const done=state.completed[l.id],locked=isLocked(l),available=isAvailable(i),disabled=!locked&&!available;
-    let label=locked?'10 € · PREMIUM':done?'REPETIR':available?'EMPEZAR':'BLOQUEADO';
+    let label=locked?'7,99 € · PREMIUM':done?'REPETIR':available?'EMPEZAR':'BLOQUEADO';
     return `<article class="lesson-row ${done?'completed':''} ${available&&!done&&!locked?'current':''} ${locked?'premium-row':''}"><div class="lesson-symbol">${done?'✅':locked?'🔒':l.emoji}</div><div class="lesson-copy"><b>${clean(l.title)}</b><small><span>${clean(l.subtitle)}</span> · <span>${l.notes.length} notas</span></small>${done?`<div class="mini-stars">${'★'.repeat(done.stars)}${'☆'.repeat(3-done.stars)}</div>`:''}</div><button class="btn ${done||disabled?'secondary':''}" ${disabled?'disabled':''} data-lesson="${l.id}">${label}</button></article>`;
   }
   function path(){
@@ -602,7 +602,7 @@
     const chart=Music.leadSymbol(song, 0)?' · <span>Cifrado</span>':'';
     const meta=`${GRADE_LABEL[song.grade]||'Fácil'} · ${GENRE_LABEL[Music.songGenre(song)]||'Tradicional'} · ${hand}${chart}`;
     const stars=state.songScores[song.id]?` · ${'★'.repeat(state.songScores[song.id])}`:'';
-    return `<article class="song-card"><div class="song-art">${song.emoji||'🎵'}</div><div class="song-details"><h3><span>${clean(song.title)}</span>${songLocked(song)?'<span aria-hidden="true"> 🔒</span>':''}</h3><p><span>${song.personal?'Tu archivo':song.desc}</span><span>${stars}</span></p><p class="song-meta">${meta}</p><div class="song-actions"><button class="btn ${songLocked(song)?'secondary':''}" data-song="${song.id}">${songLocked(song)?'SONATA COMPLETO · 10 €':'TOCAR →'}</button><button class="btn ghost" data-fav="${song.id}" aria-pressed="${fav?'true':'false'}">${fav?'EN FAVORITAS':'FAVORITA'}</button>${song.personal?`<button class="btn ghost" data-delete-song="${song.id}">QUITAR</button>`:''}</div></div></article>`;
+    return `<article class="song-card"><div class="song-art">${song.emoji||'🎵'}</div><div class="song-details"><h3><span>${clean(song.title)}</span>${songLocked(song)?'<span aria-hidden="true"> 🔒</span>':''}</h3><p><span>${song.personal?'Tu archivo':song.desc}</span><span>${stars}</span></p><p class="song-meta">${meta}</p><div class="song-actions"><button class="btn ${songLocked(song)?'secondary':''}" data-song="${song.id}">${songLocked(song)?'SONATA COMPLETO · 7,99 €':'TOCAR →'}</button><button class="btn ghost" data-fav="${song.id}" aria-pressed="${fav?'true':'false'}">${fav?'EN FAVORITAS':'FAVORITA'}</button>${song.personal?`<button class="btn ghost" data-delete-song="${song.id}">QUITAR</button>`:''}</div></div></article>`;
   }
   function libraryCards(){
     const list=visibleSongs();
