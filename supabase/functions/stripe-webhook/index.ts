@@ -1,18 +1,8 @@
 import Stripe from 'https://esm.sh/stripe@17.7.0?target=denonext';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 
-function unixToIso(value: unknown) {
-  const stamp = typeof value === 'number' ? value : 0;
-  if (!stamp) return null;
-  const date = new Date(stamp * 1000);
-  return Number.isNaN(date.getTime()) ? null : date.toISOString();
-}
-
-function periodEnd(subscription: Stripe.Subscription) {
-  const onSubscription = (subscription as { current_period_end?: number }).current_period_end;
-  const item = subscription.items?.data?.[0] as { current_period_end?: number } | undefined;
-  return unixToIso(onSubscription) || unixToIso(item?.current_period_end);
-}
+// Stripe does not include a Supabase JWT; disable Supabase JWT verification for this endpoint.
+export const config = { verify_jwt: false };
 
 Deno.serve(async (req) => {
   const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') || '', { apiVersion: '2024-11-20.acacia' });
@@ -30,6 +20,8 @@ Deno.serve(async (req) => {
   if (!userId) return new Response('ok');
   const admin = createClient(Deno.env.get('SUPABASE_URL') || '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '');
   const price = subscription.items.data[0]?.price;
+  const item = subscription.items.data[0] as any;
+  const currentPeriodEndSec = (subscription as any).current_period_end ?? item?.current_period_end;
   const { error } = await admin.from('entitlements').upsert({
     user_id: userId,
     status: subscription.status,
@@ -37,8 +29,8 @@ Deno.serve(async (req) => {
     customer_id: String(subscription.customer),
     subscription_id: subscription.id,
     price_id: price?.id || '',
-    trial_end: unixToIso(subscription.trial_end),
-    current_period_end: periodEnd(subscription),
+    trial_end: subscription.trial_end ? new Date(subscription.trial_end * 1000).toISOString() : null,
+    current_period_end: currentPeriodEndSec ? new Date(currentPeriodEndSec * 1000).toISOString() : null,
     updated_at: new Date().toISOString()
   });
   if (error) return new Response('retry', { status: 500 });

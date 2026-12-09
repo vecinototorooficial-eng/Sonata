@@ -365,6 +365,8 @@
     if(!(month>0)||!(year>0)) return null;
     let currency=String(cfg.currency||'EUR').toUpperCase();
     let monthAmount=month, yearAmount=year;
+    let monthPriceId=String(prices.month&&prices.month.priceId||'');
+    let yearPriceId=String(prices.year&&prices.year.priceId||'');
     const region=String(locale||'').toUpperCase().split('-').pop();
     const regionCurrency={NO:'NOK',SE:'SEK',DK:'DKK',GB:'GBP',US:'USD',CH:'CHF'};
     const options=cfg.currencyOptions&&typeof cfg.currencyOptions==='object'?cfg.currencyOptions:{};
@@ -373,6 +375,11 @@
       currency=guessed;
       monthAmount=Number(options[guessed].month);
       yearAmount=Number(options[guessed].year);
+      const opt=options[guessed];
+      const nextMonthId=String(opt.monthPriceId||opt.month&&opt.month.priceId||'');
+      const nextYearId=String(opt.yearPriceId||opt.year&&opt.year.priceId||'');
+      if(nextMonthId) monthPriceId=nextMonthId;
+      if(nextYearId) yearPriceId=nextYearId;
     }
     const savings=Math.max(0, Math.round((1-(yearAmount/12)/monthAmount)*100));
     let fmt;
@@ -384,8 +391,8 @@
       trialDays:Math.min(30, Math.max(1, Math.round(Number(cfg.trialDays)||7))),
       reminderDay:Math.min(6, Math.max(1, Math.round(Number(cfg.reminderDay)||5))),
       month:money(monthAmount), year:money(yearAmount), perMonth:money(yearAmount/12),
-      monthPriceId:String(prices.month&&prices.month.priceId||''),
-      yearPriceId:String(prices.year&&prices.year.priceId||''),
+      monthPriceId,
+      yearPriceId,
       hosted:cfg.hostedCheckout===true,
       merchant:String(cfg.merchantLegalName||'José Valdivieso').replace(/[<>]/g,'').slice(0,80)
     };

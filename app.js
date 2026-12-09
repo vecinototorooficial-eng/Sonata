@@ -930,7 +930,7 @@
   function paymentsOffer(){
     const cfg=window.SONATA_CONFIG;
     if(!cfg||cfg.payments!==true) return null;
-    return Music.premiumOffer(cfg, document.documentElement.lang||navigator.language||'es');
+    return Music.premiumOffer(cfg, navigator.language||document.documentElement.lang||'es');
   }
   function trialAvailable(){return !(state.entitlement&&state.entitlement.trialUsed);}
   function offerName(){
@@ -1011,6 +1011,38 @@
       return raw&&raw.access_token||'';
     }catch(e){return '';}
   }
+  async function syncEntitlementFromServer(){
+    const cfg=window.SONATA_CONFIG||{};
+    const token=accessToken();
+    if(!cfg.supabaseUrl||!token) return;
+    try{
+      const userRes=await fetch(`${cfg.supabaseUrl}/auth/v1/user`,{headers:{Authorization:`Bearer ${token}`}});
+      if(!userRes.ok) return;
+      const user=(await userRes.json()).user;
+      const userId=user&&user.id;
+      if(!userId) return;
+      const entRes=await fetch(`${cfg.supabaseUrl}/rest/v1/entitlements?select=status,plan,trial_end,current_period_end&user_id=eq.${userId}`,{headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'}});
+      if(!entRes.ok) return;
+      const rows=await entRes.json();
+      const row=Array.isArray(rows)?rows[0]:rows;
+      if(!row){
+        state.entitlement=null;
+        save();
+        return;
+      }
+      if(!['active','trialing','canceled','past_due','none'].includes(row.status)){
+        state.entitlement=null;
+        save();
+        return;
+      }
+      const dateToMs=d=>{const ms=Date.parse(d||'');return Number.isFinite(ms)?ms:0};
+      const status=row.status;
+      const until=dateToMs(row.current_period_end);
+      const trialEnd=dateToMs(row.trial_end);
+      state.entitlement={status,plan:row.plan==='month'?'month':'year',until,trialEnd,trialUsed:!!trialEnd};
+      save();
+    }catch(e){}
+  }
   async function startCheckout(){
     const offer=paymentsOffer();
     const cfg=window.SONATA_CONFIG||{};
@@ -1073,8 +1105,8 @@
     if(btn){btn.disabled=true;btn.textContent='Un momento…';}
     const err=document.getElementById('payError');
     const result=payMode==='payment'
-      ? await stripeHandle.confirmPayment({elements:stripeElements,redirect:'if_required'})
-      : await stripeHandle.confirmSetup({elements:stripeElements,redirect:'if_required'});
+      ? await stripeHandle.confirmPayment({elements:stripeElements,redirect:'if_required',confirmParams:{return_url:window.location.href}})
+      : await stripeHandle.confirmSetup({elements:stripeElements,redirect:'if_required',confirmParams:{return_url:window.location.href}});
     payBusy=false;
     if(result.error){if(err) err.textContent=result.error.message||'';if(btn) btn.disabled=false;return;}
     const offer=paymentsOffer();
@@ -4719,11 +4751,15 @@
     navigate('play');
     openMicForPractice();
   }
-  syncHeader();navigate('home');applyComfort();document.documentElement.classList.add('sonata-interactiva');
-  if(state.midiOn) enableMIDI(true);
-  openChordLink();
-  openShare();
-  window.addEventListener('hashchange', openShare);
+  const redirectStatus=(()=>{try{return new URLSearchParams(location.search).get('redirect_status')||'';}catch(e){return ''}})();
+  syncEntitlementFromServer().finally(()=>{
+    syncHeader();navigate('home');applyComfort();document.documentElement.classList.add('sonata-interactiva');
+    if(state.midiOn) enableMIDI(true);
+    openChordLink();
+    openShare();
+    window.addEventListener('hashchange', openShare);
+    if(redirectStatus) setTimeout(()=>syncEntitlementFromServer(), 4000);
+  });
   (function setupInstall(){
     const box=document.getElementById('installHint');
     if(!box) return;
