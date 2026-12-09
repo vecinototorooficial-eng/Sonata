@@ -899,13 +899,16 @@
   function startActivity(type,id){
     const data=type==='lesson'?getLesson(id):getSong(id);
     if(!data)return;
+    let lessonBpmBefore=null, lessonBpmApplied=null;
     if(type==='lesson'){
       const index=LESSONS.findIndex(l=>l.id===id);
       if(isLocked(data)){navigate('premium');return}
       if(!isAvailable(index)){toast((data.minStars||1)>1?'Consigue al menos dos estrellas en la lección anterior.':'Completa primero las lecciones anteriores.');return}
     }else if(songLocked(data)){navigate('premium');return}
     if(type==='lesson'&&data.tempo!=null){
-      state.bpm=Math.min(160, Math.max(40, Number(data.tempo)||state.bpm||80));
+      lessonBpmBefore=state.bpm;
+      lessonBpmApplied=Math.min(160, Math.max(40, Number(data.tempo)||state.bpm||80));
+      state.bpm=lessonBpmApplied;
     }
     if(type==='song'){state.recentSongs=[id, ...state.recentSongs.filter(item=>item!==id)].slice(0,8); save();}
     stopInputs({mic:false});
@@ -914,7 +917,7 @@
     const hands=Music.songHand({notes, fixedHand:data.fixedHand});
     const early=/^l[1-5]$/.test(id);
     const skipped=!early && Array.isArray(state.handPosSkip) && state.handPosSkip.includes(id);
-    activity={type,id,title:data.title,notes,index:0,correct:0,mistakes:0,attempts:0,source:'pantalla',finished:false,hand:hands,handFocus:hands,chooseHand:false,placeHands:!skipped,waiting:false,loopStart:-1,loopEnd:-1,loopEnabled:false,loopClean:0,passMistakes:0,meter:data.meter||4,pickup:chartNotes?0:(data.pickup||0),fixedHand:hands,collected:[],expectedBeat:chartNotes?0:-(data.pickup||0),onTime:0,timed:0,origin:null,counting:false,perform:false,missLog:[],stepMissed:false,beatShift:0,showFingers:data.hints!==false,keepTime:!!data.keepTime,tempoBpm:data.tempo||0,challengeIntro:data.challengeIntro||'',shownWindows:{}};
+    activity={type,id,title:data.title,notes,index:0,correct:0,mistakes:0,attempts:0,source:'pantalla',finished:false,hand:hands,handFocus:hands,chooseHand:false,placeHands:!skipped,waiting:false,loopStart:-1,loopEnd:-1,loopEnabled:false,loopClean:0,passMistakes:0,meter:data.meter||4,pickup:chartNotes?0:(data.pickup||0),fixedHand:hands,collected:[],expectedBeat:chartNotes?0:-(data.pickup||0),onTime:0,timed:0,origin:null,counting:false,perform:false,missLog:[],stepMissed:false,beatShift:0,showFingers:data.hints!==false,keepTime:!!data.keepTime,tempoBpm:data.tempo||0,lessonBpmBefore,lessonBpmApplied,challengeIntro:data.challengeIntro||'',shownWindows:{}};
     if(state.duet){activity.handFocus=state.duetPart==='secondo'?'left':'right';activity.hand=activity.handFocus;}
     if(skipped) activity.shownWindows[currentWindowKey()]=true;
     navigate('play');
@@ -1354,7 +1357,8 @@
     const frame=Music.placementFrame([step], fixedHand);
     const left=(frame.left||[]).map(item=>`${item.name}:${item.finger}`).join(',');
     const right=(frame.right||[]).map(item=>`${item.name}:${item.finger}`).join(',');
-    return `${fixedHand}:${frame.first}:${frame.keys.join('-')}|L:${left}|R:${right}`;
+    // Keep the key tied to the 5-finger window + finger mapping; `frame.first` changes per pitch.
+    return `${fixedHand}:${frame.keys.join('-')}|L:${left}|R:${right}`;
   }
   function drawPlacedHand(side, fingers, keys, keyW, keyH){
     if(!fingers||!fingers.length) return '';
@@ -1389,15 +1393,14 @@
   }
   function handRail(){
     if(!activity||activity.placeHands) return '';
-    const step=activity.notes[activity.index];
     const fixedHand=activity.handFocus||activity.hand;
-    const frame=Music.placementFrame(step?[step]:activity.notes, fixedHand);
+    const frame=Music.placementFrame(activity.notes, fixedHand);
     return `<div class="hand-rail">${placementSvg(frame, true)}</div>`;
   }
   function placeHandsStep(){
     const step=activity.notes[activity.index];
     const fixedHand=activity.handFocus||activity.hand;
-    const frame=Music.placementFrame(step?[step]:activity.notes, fixedHand);
+    const frame=Music.placementFrame(activity.notes, fixedHand);
     const early=/^l[1-5]$/.test(activity.id||'');
     const intro=activity.challengeIntro?`<p class="challenge-intro">${activity.challengeIntro}</p>`:'';
     const mic=micStream?'':`<button class="btn secondary" type="button" data-mic-ask>🎤 ACTIVAR MICRÓFONO</button><p class="mic-note">Sin micrófono puedes usar la pantalla o las letras C D E F G A B.</p>`;
@@ -3218,6 +3221,9 @@
     state.sessionHistory=state.sessionHistory.slice(-30);
     endPracticeClock();
     if(activity.recording||(activity.recordEvents&&activity.recordEvents.length)) saveTake();
+    if(activity.type==='lesson'&&activity.lessonBpmBefore!=null&&activity.lessonBpmApplied!=null&&state.bpm===activity.lessonBpmApplied){
+      state.bpm=activity.lessonBpmBefore;
+    }
     save();stopInputs();navigate('result');
   }
   function buyOrEquipSkin(id){
@@ -3922,11 +3928,22 @@
       save();
     }
     if(e.target.id==='bpmRange'){
+      const oldBeat=(route==='play'&&activity&&activity.origin!=null&&!activity.placeHands&&!activity.finished&&!state.rhythmOff)?beatMs():null;
       state.bpm=Math.min(160,Math.max(40,Number(e.target.value)||80));
       const read=document.getElementById('bpmRead');
       if(read) read.textContent=String(state.bpm);
       save();
-      if(route==='play') startMetronome();
+      if(route==='play'){
+        if(oldBeat!=null){
+          const now=performance.now();
+          const currentBeat=(activity.origin!=null)?(now-activity.origin)/oldBeat:null;
+          if(currentBeat!=null){
+            const newBeat=beatMs();
+            activity.origin=now-currentBeat*newBeat;
+          }
+        }
+        startMetronome();
+      }
     }
     if(e.target.id==='tempoScale'||e.target.id==='tempoScaleProfile'){
       const nextTempo=Math.min(100,Math.max(50,Number(e.target.value)||100));
@@ -4281,6 +4298,9 @@
       clearInterval(practiceFlush);
       practiceFlush=null;
     }
+    if(route==='play'&&activity&&activity.origin!=null&&!activity.placeHands&&!activity.finished&&!activity.heldAt){
+      activity.heldAt=now;
+    }
     stopMetronome();
   }
   function releaseClocks(){
@@ -4298,6 +4318,10 @@
       practiceStamp=performance.now();
       clearInterval(practiceFlush);
       practiceFlush=setInterval(flushPracticeSlice,20000);
+    }
+    if(route==='play'&&activity&&activity.heldAt&&activity.origin!=null&&!activity.placeHands&&!activity.finished){
+      activity.origin+=now-activity.heldAt;
+      activity.heldAt=0;
     }
     if(route==='play'&&activity&&!activity.placeHands&&!activity.finished) startMetronome();
   }
