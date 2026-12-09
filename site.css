@@ -53,8 +53,9 @@ a { color: var(--deep); }
   top: 0;
   z-index: 20;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 18px;
+  gap: 10px 18px;
   min-height: 72px;
   padding: 10px 16px;
   background: rgba(255, 255, 255, .94);
@@ -317,12 +318,17 @@ h2 { font-size: clamp(28px, 3vw, 40px); margin: 0 0 12px; }
 .compare thead th { background: var(--sky); }
 .compare th[scope="row"] { width: 18%; }
 .shot-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 22px; justify-items: center; }
-.phone.small { width: min(180px, 100%); }
-.phone.small figcaption, .shot-row figcaption { text-align: center; font-size: 14px; font-weight: 700; margin-top: 8px; }
+.shot { width: min(180px, 100%); margin: 0; }
+.shot .phone.small { width: 100%; }
+.shot figcaption { text-align: center; font-size: 14px; font-weight: 700; margin-top: 8px; color: var(--ink); }
 .game-steps { grid-template-columns: repeat(4, 1fr); list-style: none; padding: 0; }
 @media (max-width: 860px) {
   .hero, .steps, .features, .audience, .prices, .catalog, .foot-grid, .game-steps { grid-template-columns: 1fr; }
   .shot-row { grid-template-columns: 1fr 1fr; }
+  .site-header { padding: 8px 12px; }
+  .logo { margin-right: auto; }
+  .top-actions { margin-left: 0; }
+  .top-actions .btn { padding: 8px 12px; font-size: 14px; }
   .top-nav { display: none; }
   .phone.side { display: none; }
   .phone { width: min(280px, 78vw); }
