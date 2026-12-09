@@ -40,7 +40,7 @@ var SONATA_STORES = {
       'feat.3.t': 'Chests and streaks',
       'feat.3.b': 'Finish the day, open a chest and keep the streak on this device.',
       'feat.4.t': 'Coloured fingers',
-      'feat.4.b': 'Hand guides paint each finger, from the thumb to the little finger, on the key you need.',
+      'feat.4.b': 'Hand guides mark each finger, from the thumb to the little finger, on the key you need.',
       'feat.5.t': 'MIDI',
       'feat.5.b': 'A digital piano can connect with MIDI where the browser allows it. The on-screen keys and the letter keys still work.',
       'feat.6.t': 'Works offline',
@@ -69,12 +69,14 @@ var SONATA_STORES = {
       'price.title': 'Plain prices',
       'price.lead': 'No trial buried in small print. The 7-day trial is only on the yearly plan.',
       'price.free.k': 'Free',
-      'price.free.n': '0 €',
+      'nav.diff': 'Why Sonata',
+      'nav.game': 'Rewards',
+      'price.free.n': '€0',
       'price.free.b': 'The first course, the daily plan, chests and the basic games.',
       'price.free.c': 'Start free',
       'price.pro.k': 'Premium',
-      'price.pro.n': '7,99 € / month',
-      'price.pro.y': 'or 49,99 € / year',
+      'price.pro.n': '€7.99 / month',
+      'price.pro.y': 'or €49.99 / year',
       'price.pro.b': 'The rest of the courses, the song library and the full practice tools. The yearly plan includes 7 days of trial. The monthly plan does not.',
       'price.pro.note': 'If you cancel during those 7 days, the year is not charged. Until in-app checkout is connected, nothing is billed: the button inside the app still says the purchase is not available.',
       'price.pro.c': 'See Premium in the app',
@@ -88,7 +90,61 @@ var SONATA_STORES = {
       'faq.4.q': 'Does it work offline?',
       'faq.4.a': 'After the first visit, yes. Sonata is a web app you can install and open without a network.',
       'faq.5.q': 'How much does it cost?',
-      'faq.5.a': 'Free covers the first course, the daily plan, chests and the basic games. Premium is 7,99 € a month or 49,99 € a year. The 7-day trial is only on the yearly plan. Cancel during the trial and the year is not charged.',
+      'faq.5.a': 'Free covers the first course, the daily plan, chests and the basic games. Premium is €7.99 a month or €49.99 a year. The 7-day trial is only on the yearly plan. Cancel during the trial and the year is not charged.',
+      'faq.7.q': 'Are the coins real money?',
+      'faq.7.a': 'No. Coins come from practice and chests. The shop spends them on looks. They are not sold for real money, and they do not unlock lessons.',
+      'diff.title': 'Why Sonata is different',
+      'diff.lead': 'These are things Sonata does today. The other column is only a general picture of many piano apps, not a review of any one of them, and it does not quote their prices.',
+      'diff.cap': 'What Sonata does, next to many other piano apps',
+      'diff.h0': ' ',
+      'diff.h2': 'Many piano apps',
+      'diff.r1.k': 'Getting started',
+      'diff.r1.us': 'Opens in the browser. You can add it to your home screen, and you do not have to install it from a store first.',
+      'diff.r1.them': 'Often start with an app-store download.',
+      'diff.r2.k': 'Offline',
+      'diff.r2.us': 'After the first visit, the app opens with no network.',
+      'diff.r2.them': 'Depends on the app.',
+      'diff.r3.k': 'Listening',
+      'diff.r3.us': 'Microphone or MIDI. Microphone audio is processed on the device. It is not recorded and it is not uploaded.',
+      'diff.r3.them': 'Many listen with a microphone. What happens to that audio varies.',
+      'diff.r4.k': 'Fingers',
+      'diff.r4.us': 'Lessons can show a hand guide that colours each finger on the key.',
+      'diff.r4.them': 'Not something this page claims about other apps.',
+      'diff.r5.k': 'Free to start',
+      'diff.r5.us': 'The first course, the daily plan, chests and the basic games are free. Some later songs are marked Premium. The purchase button in the app does not charge anything yet.',
+      'diff.r5.them': 'Free tiers differ. This page does not list them.',
+      'diff.r6.k': 'Price',
+      'diff.r6.us': '€7.99 a month, or €49.99 a year. The 7-day trial is only on the yearly plan. Cancel during those days and the year is not charged.',
+      'diff.r6.them': 'Prices are not compared here.',
+      'diff.r7.k': 'Account',
+      'diff.r7.us': 'None. Progress stays in this browser.',
+      'diff.r7.them': 'Many apps ask you to create an account before you play.',
+      'game.title': 'Learning that feels like a game',
+      'game.lead': 'Practice, then earn, then open a chest, then spend the coins in the shop. The coins are not real money, and the shop does not sell them.',
+      'game.1.t': 'Practise',
+      'game.1.b': 'Finish a lesson, a song, or a short game: rhythm, sight-reading or the technique gym.',
+      'game.2.t': 'Earn',
+      'game.2.b': 'You receive XP. The first exercise you finish each day also gives 40 coins, and daily or weekly missions add more. A practice streak counts on the home screen.',
+      'game.3.t': 'Open a chest',
+      'game.3.b': 'The daily chest opens once after you practise. Five more chests open a single time, after enough lessons. Miss a day and the chest streak returns to bronze. What you already earned stays.',
+      'game.4.t': 'Spend in the shop',
+      'game.4.b': 'Coins buy keyboard looks, note styles and a celebration when you finish. They do not unlock lessons, and they are not bought with real money.',
+      'cap.hands': 'Finger colours',
+      'cap.fall': 'Falling notes',
+      'cap.daily': 'Daily plan',
+      'cap.chest': 'A chest',
+      'cap.rewards': 'Rewards',
+      'cap.shop': 'Shop',
+      'cap.rhythm': 'Rhythm game',
+      'cap.gym': 'Technique gym',
+      'alt.hands': 'Coloured finger guide before a Sonata lesson',
+      'alt.fall': 'A Sonata lesson with falling notes',
+      'alt.daily': 'Sonata daily plan and chest streak',
+      'alt.chest': 'Opening a chest in Sonata',
+      'alt.rewards': 'Sonata chest collection and coins',
+      'alt.shop': 'Sonata shop, where coins buy keyboard looks',
+      'alt.rhythm': 'Sonata rhythm game',
+      'alt.gym': 'Sonata technique gym',
       'faq.6.q': 'When will it be in the stores?',
       'faq.6.a': 'The web app is available now. The App Store and Google Play listings are not published yet.',
       'sheet.title': 'Get Sonata',
@@ -110,89 +166,79 @@ var SONATA_STORES = {
     }
   };
 
-  // Keep the original Spanish content so we can restore it when switching back
-  // without requiring a full STRINGS.es pack.
-  var esFallback = null;
-
+  var LANGS = ['en', 'es', 'fr', 'de', 'pt', 'it'];
+  var extra = window.SONATA_SITE_LANGS || {};
+  Object.keys(extra).forEach(function (code) { STRINGS[code] = extra[code]; });
+  var NAMES = {en:'English', es:'Español', fr:'Français', de:'Deutsch', pt:'Português', it:'Italiano'};
   var sheet = document.getElementById('getSheet');
-  var langButton = document.getElementById('langToggle');
+  var langButton = document.getElementById('langButton');
+  var langList = document.getElementById('langList');
+  var activeLang = 'en';
   var lastFocus = null;
 
+  function known(value) {
+    return LANGS.indexOf(value) >= 0 ? value : '';
+  }
+
   function queryLang() {
-    var value = new URLSearchParams(location.search).get('lang');
-    return value === 'en' || value === 'es' ? value : '';
+    return known(new URLSearchParams(location.search).get('lang'));
   }
 
   function storedLang() {
-    try {
-      var value = localStorage.getItem('sonata_ui_language');
-      return value === 'en' || value === 'es' ? value : '';
-    } catch (error) {
-      return '';
+    try { return known(localStorage.getItem('sonata_ui_language')); }
+    catch (error) { return ''; }
+  }
+
+  function browserLang() {
+    var list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en'];
+    for (var i = 0; i < list.length; i++) {
+      var code = known(String(list[i] || '').toLowerCase().split('-')[0]);
+      if (code) return code;
     }
+    return 'en';
   }
 
-  function currentLang() {
-    return document.documentElement.lang === 'en' ? 'en' : 'es';
+  function phrase(lang, key) {
+    var pack = STRINGS[lang] || {};
+    return pack[key] || (STRINGS.en && STRINGS.en[key]) || '';
   }
 
-  function captureEsFallback() {
-    var metaTitle = document.title;
-    var desc = document.querySelector('meta[name="description"]');
-    var metaDesc = desc ? desc.getAttribute('content') : '';
-    var i18n = {};
-    document.querySelectorAll('[data-i18n]').forEach(function (node) {
-      var key = node.getAttribute('data-i18n');
-      if (!key || i18n[key] != null) return;
-      i18n[key] = node.textContent;
-    });
-    var i18nAlt = {};
-    document.querySelectorAll('[data-i18n-alt]').forEach(function (node) {
-      var key = node.getAttribute('data-i18n-alt');
-      if (!key || i18nAlt[key] != null) return;
-      i18nAlt[key] = node.getAttribute('alt') || '';
-    });
-    esFallback = { metaTitle: metaTitle, metaDesc: metaDesc, i18n: i18n, i18nAlt: i18nAlt };
-  }
+  function currentLang() { return activeLang; }
 
   function apply(lang) {
-    document.documentElement.lang = lang;
-    var pack = STRINGS[lang];
-    if (pack) {
-      document.querySelectorAll('[data-i18n]').forEach(function (node) {
-        var text = pack[node.getAttribute('data-i18n')];
-        if (text) node.textContent = text;
+    activeLang = known(lang) || 'en';
+    document.documentElement.lang = activeLang;
+    document.querySelectorAll('[data-i18n]').forEach(function (node) {
+      var text = phrase(activeLang, node.getAttribute('data-i18n'));
+      if (text) node.textContent = text;
+    });
+    document.querySelectorAll('[data-i18n-alt]').forEach(function (node) {
+      var text = phrase(activeLang, node.getAttribute('data-i18n-alt'));
+      if (text) node.setAttribute('alt', text);
+    });
+    var title = phrase(activeLang, 'meta.title');
+    var description = phrase(activeLang, 'meta.desc');
+    if (title) document.title = title;
+    var desc = document.querySelector('meta[name="description"]');
+    if (desc && description) desc.setAttribute('content', description);
+    var href = activeLang === 'en' ? 'https://pianosonata.app/' : 'https://pianosonata.app/?lang=' + activeLang;
+    var canon = document.getElementById('canonical');
+    if (canon) canon.setAttribute('href', href);
+    var og = document.querySelector('meta[property="og:url"]');
+    if (og) og.setAttribute('content', href);
+    if (langButton) langButton.textContent = NAMES[activeLang] || 'English';
+    if (langList) {
+      langList.querySelectorAll('[data-lang]').forEach(function (item) {
+        item.setAttribute('aria-selected', item.getAttribute('data-lang') === activeLang ? 'true' : 'false');
       });
-      document.querySelectorAll('[data-i18n-alt]').forEach(function (node) {
-        var text = pack[node.getAttribute('data-i18n-alt')];
-        if (text) node.setAttribute('alt', text);
-      });
-      if (pack['meta.title']) document.title = pack['meta.title'];
-      var desc = document.querySelector('meta[name="description"]');
-      if (desc && pack['meta.desc']) desc.setAttribute('content', pack['meta.desc']);
-    } else if (lang === 'es' && esFallback) {
-      // Restore the original Spanish copy for the current DOM, which is already
-      // server-rendered in Spanish.
-      document.querySelectorAll('[data-i18n]').forEach(function (node) {
-        var key = node.getAttribute('data-i18n');
-        var text = esFallback.i18n[key];
-        if (text) node.textContent = text;
-      });
-      document.querySelectorAll('[data-i18n-alt]').forEach(function (node) {
-        var key = node.getAttribute('data-i18n-alt');
-        var text = esFallback.i18nAlt[key];
-        if (text != null) node.setAttribute('alt', text);
-      });
-      if (esFallback.metaTitle) document.title = esFallback.metaTitle;
-      var desc = document.querySelector('meta[name="description"]');
-      if (desc && esFallback.metaDesc != null) desc.setAttribute('content', esFallback.metaDesc);
-    }
-    if (langButton) {
-      langButton.textContent = lang === 'en' ? 'Español' : 'English';
-      langButton.setAttribute('aria-pressed', lang === 'en' ? 'true' : 'false');
-      langButton.setAttribute('aria-label', lang === 'en' ? 'Cambiar a español' : 'Switch to English');
     }
     buildStores();
+  }
+
+  function setLangOpen(open) {
+    if (!langList || !langButton) return;
+    langList.hidden = !open;
+    langButton.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
 
   function deviceStore() {
@@ -212,8 +258,8 @@ var SONATA_STORES = {
 
   function buildStores() {
     var lang = currentLang();
-    var soon = lang === 'en' ? 'Coming soon' : 'Próximamente';
-    var suggest = lang === 'en' ? 'Suggested for this device' : 'Sugerido para este dispositivo';
+    var soon = phrase(lang, 'soon');
+    var suggest = phrase(lang, 'suggest');
     var preferred = deviceStore();
     document.querySelectorAll('[data-store]').forEach(function (card) {
       var id = card.getAttribute('data-store');
@@ -321,19 +367,54 @@ var SONATA_STORES = {
     }
   });
 
-  if (langButton) {
-    langButton.addEventListener('click', function () {
-      var next = currentLang() === 'en' ? 'es' : 'en';
-      try { localStorage.setItem('sonata_ui_language', next); } catch (error) {}
-      var url = new URL(location.href);
-      url.searchParams.set('lang', next);
-      history.replaceState(null, '', url.pathname + url.search + url.hash);
-      apply(next);
+  function remember(next) {
+    try { localStorage.setItem('sonata_ui_language', next); } catch (error) {}
+    var url = new URL(location.href);
+    if (next === 'en') url.searchParams.delete('lang');
+    else url.searchParams.set('lang', next);
+    history.replaceState(null, '', url.pathname + url.search + url.hash);
+    apply(next);
+  }
+
+  if (langButton && langList) {
+    langButton.addEventListener('click', function () { setLangOpen(langList.hidden); });
+    langList.addEventListener('click', function (event) {
+      var item = event.target.closest('[data-lang]');
+      if (!item) return;
+      setLangOpen(false);
+      remember(item.getAttribute('data-lang'));
+    });
+    document.addEventListener('click', function (event) {
+      if (!event.target.closest('.lang-menu')) setLangOpen(false);
+    });
+    langButton.addEventListener('keydown', function (event) {
+      if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        setLangOpen(true);
+        var current = langList.querySelector('[aria-selected="true"]') || langList.querySelector('[data-lang]');
+        if (current) current.focus();
+      }
+    });
+    langList.addEventListener('keydown', function (event) {
+      var items = Array.prototype.slice.call(langList.querySelectorAll('[data-lang]'));
+      var index = items.indexOf(document.activeElement);
+      if (event.key === 'Escape') { event.preventDefault(); setLangOpen(false); langButton.focus(); }
+      if (event.key === 'ArrowDown' && index < items.length - 1) { event.preventDefault(); items[index + 1].focus(); }
+      if (event.key === 'ArrowUp' && index > 0) { event.preventDefault(); items[index - 1].focus(); }
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        var item = items[index];
+        if (item) { setLangOpen(false); remember(item.getAttribute('data-lang')); langButton.focus(); }
+      }
     });
   }
 
-  var initial = queryLang() || storedLang() || 'es';
-  captureEsFallback();
+  var fromQuery = queryLang();
+  var fromStore = storedLang();
+  var initial = fromQuery || fromStore || browserLang();
+  if (!fromStore || fromQuery) {
+    try { localStorage.setItem('sonata_ui_language', initial); } catch (error) {}
+  }
   apply(initial);
 
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
