@@ -646,14 +646,18 @@
     const score=normalizeScore(notes);
     const hands=songHand({notes:score, fixedHand});
     const pool=[];
-    score.forEach(step=>stepPitches(step).forEach(name=>{if(FREQ[name]&&!pool.includes(name)) pool.push(name);}));
+    const rightPool=[];
+    const leftPool=[];
+    score.forEach(step=>{
+      stepPitches(step).forEach(name=>{if(FREQ[name]&&!pool.includes(name)) pool.push(name);});
+      (step.right||[]).forEach(name=>{if(FREQ[name]&&!rightPool.includes(name)) rightPool.push(name);});
+      (step.left||[]).forEach(name=>{if(FREQ[name]&&!leftPool.includes(name)) leftPool.push(name);});
+    });
     const firstStep=score.find(step=>focusedPitches(step, hands).length)||score.find(step=>stepPitches(step).length);
     const first=firstStep?(focusedPitches(firstStep, hands)[0]||leadPitch(firstStep)):'Do';
     const useRight=hands!=='left';
     const useLeft=hands!=='right';
-    const rightPool=pool.filter(name=>!String(name).endsWith('3'));
-    const leftPool=pool.filter(name=>String(name).endsWith('3'));
-    const right=useRight?windowFor(rightPool[0]||(String(first).endsWith('3')?'Do':first), rightPool.length?rightPool:[first]):null;
+    const right=useRight?windowFor(rightPool[0]||first, rightPool.length?rightPool:[first]):null;
     const left=useLeft?windowFor(leftPool[0]||'Do3', leftPool.length?leftPool:['Do3']):null;
     const used=[];
     [right,left].forEach(item=>{if(item) item.notes.forEach(name=>{if(!used.includes(name)) used.push(name);});});

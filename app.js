@@ -161,7 +161,7 @@
   }
   applyMicChoice();
   let libraryQuery='', libraryGrade='', libraryGenre='', libraryHand='', libraryFav=false;
-  let metroTimer=null, metroTick=null, restTimer=null, performTimer=null, fallRaf=0, practiceStamp=0, chestClock=null;
+  let metroTimer=null, metroTick=null, restTimer=null, performTimer=null, fallRaf=0, practiceStamp=0, practicePortraitHeld=false, chestClock=null;
   let midiInput=null,midiAccess=null,sustainDown=false,latencyExpect=[],latencyHits=[],latencyTimer=null,latencyClickTimers=[],toastTimeout,feedbackTimer=null,demoTimer=null;
   const main=document.getElementById('mainContent');
   const clean = value => String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -904,6 +904,9 @@
       if(isLocked(data)){navigate('premium');return}
       if(!isAvailable(index)){toast((data.minStars||1)>1?'Consigue al menos dos estrellas en la lección anterior.':'Completa primero las lecciones anteriores.');return}
     }else if(songLocked(data)){navigate('premium');return}
+    if(type==='lesson'&&data.tempo!=null){
+      state.bpm=Math.min(160, Math.max(40, Number(data.tempo)||state.bpm||80));
+    }
     if(type==='song'){state.recentSongs=[id, ...state.recentSongs.filter(item=>item!==id)].slice(0,8); save();}
     stopInputs({mic:false});
     const chartNotes=type==='song'&&state.leadRole==='chords'?Music.leadChartNotes(data):null;
@@ -1346,12 +1349,12 @@
   function currentWindowKey(){
     if(!activity) return '';
     const step=activity.notes[activity.index];
-    const note=step?Music.focusedPitches(step, activity.handFocus||activity.hand)[0]:'';
-    if(!note) return '';
-    const hand=String(note).endsWith('3')?'left':'right';
-    const frame=Music.placementFrame([note], hand);
-    const fingers=(hand==='left'?frame.left:frame.right)||[];
-    return hand+':'+fingers.map(item=>item.name).join(',');
+    if(!step) return '';
+    const fixedHand=activity.handFocus||activity.hand;
+    const frame=Music.placementFrame([step], fixedHand);
+    const left=(frame.left||[]).map(item=>`${item.name}:${item.finger}`).join(',');
+    const right=(frame.right||[]).map(item=>`${item.name}:${item.finger}`).join(',');
+    return `${fixedHand}:${frame.first}:${frame.keys.join('-')}|L:${left}|R:${right}`;
   }
   function drawPlacedHand(side, fingers, keys, keyW, keyH){
     if(!fingers||!fingers.length) return '';
@@ -1386,13 +1389,15 @@
   }
   function handRail(){
     if(!activity||activity.placeHands) return '';
-    const frame=Music.placementFrame(activity.notes, activity.hand);
     const step=activity.notes[activity.index];
-    const current=step?Music.focusedPitches(step, activity.handFocus||activity.hand)[0]:'';
-    return `<div class="hand-rail">${placementSvg(Object.assign({}, frame, {first:current||frame.first}), true)}</div>`;
+    const fixedHand=activity.handFocus||activity.hand;
+    const frame=Music.placementFrame(step?[step]:activity.notes, fixedHand);
+    return `<div class="hand-rail">${placementSvg(frame, true)}</div>`;
   }
   function placeHandsStep(){
-    const frame=Music.placementFrame(activity.notes, activity.hand);
+    const step=activity.notes[activity.index];
+    const fixedHand=activity.handFocus||activity.hand;
+    const frame=Music.placementFrame(step?[step]:activity.notes, fixedHand);
     const early=/^l[1-5]$/.test(activity.id||'');
     const intro=activity.challengeIntro?`<p class="challenge-intro">${activity.challengeIntro}</p>`:'';
     const mic=micStream?'':`<button class="btn secondary" type="button" data-mic-ask>🎤 ACTIVAR MICRÓFONO</button><p class="mic-note">Sin micrófono puedes usar la pantalla o las letras C D E F G A B.</p>`;
@@ -2759,7 +2764,7 @@
     save();
   }
   function shownTempo(){return activity&&activity.type==='gym'&&activity.gymTempo!=null?activity.gymTempo:state.tempoScale;}
-  function beatMs(){const bpm=activity&&activity.tempoBpm?activity.tempoBpm:state.bpm;return 60000/Music.effectiveBpm(bpm, shownTempo());}
+  function beatMs(){return 60000/Music.effectiveBpm(state.bpm, shownTempo());}
   function gradeTiming(){
     if((state.waitMode&&!activity.perform&&!activity.keepTime)||state.rhythmOff||!activity.origin) return '';
     const delta=(performance.now()-(state.latencyMs||0)-activity.origin)/beatMs()-timelineBeat();
@@ -2909,6 +2914,7 @@
   }
   function playClick(accent, force){
     if(!force&&!state.metroClick) return;
+    if(portraitHold) return;
     const shouldMuteMic=!(route==='composer'&&composerRun&&composerRun.recording);
     if(shouldMuteMic) muteMic(180);
     try{
@@ -2980,13 +2986,14 @@
   }
   function startMetronome(){
     stopMetronome();
+    const resuming=!!(activity&&activity.origin!=null);
     if(activity){
       // Reset lead melody timing whenever the metronome is (re)started,
       // so tempo/wait-mode changes don't keep stale timers.
       activity.leadBar=-1;
-      clearLeadMelody();
+      if(!resuming) clearLeadMelody();
     }
-    if(!activity||route!=='play'||activity.chooseHand||activity.placeHands||state.rhythmOff||(state.waitMode&&!activity.perform)){
+    if(!activity||route!=='play'||activity.chooseHand||activity.placeHands||state.rhythmOff||(state.waitMode&&!activity.perform&&!activity.keepTime)){
       paintBeat(state.waitMode?'Espera':state.rhythmOff?'Sin ritmo':'—', false);
       if(activity){activity.origin=null;activity.counting=false;activity.leadClock=0;}
       clearLeadMelody();
@@ -2995,15 +3002,17 @@
       if(state.rhythmOff&&activity&&!inTime()&&playingChords()) playLeadMelody();
       return;
     }
-    activity.origin=null;
-    activity.leadClock=0;
-    clearLeadMelody();
+    if(!resuming){
+      activity.origin=null;
+      activity.leadClock=0;
+      clearLeadMelody();
+      activity.beatShift=0;
+      activity.expectedBeat=-(activity.pickup||0);
+    }
     activity.counting=true;
-    activity.beatShift=0;
-    activity.expectedBeat=-(activity.pickup||0);
     let counted=0;
     const tick=()=>{
-      if(route!=='play'||!activity||state.rhythmOff||(state.waitMode&&!activity.perform)) return;
+      if(route!=='play'||!activity||state.rhythmOff||(state.waitMode&&!activity.perform&&!activity.keepTime)) return;
       const ms=beatMs();
       const meter=activity.meter||4;
       const pickup=activity.pickup||0;
@@ -4260,6 +4269,18 @@
     if(rhythmRun&&rhythmRun.live&&!rhythmRun.heldAt){rhythmRun.heldAt=now;if(rhythmRun.raf) cancelAnimationFrame(rhythmRun.raf);}
     if(handsRun&&handsRun.live&&!handsRun.heldAt){handsRun.heldAt=now;if(handsRun.raf) cancelAnimationFrame(handsRun.raf);}
     if(improvRun&&improvRun.live&&!improvRun.heldAt){improvRun.heldAt=now;(improvRun.timers||[]).forEach(id=>clearTimeout(id));improvRun.timers=[];}
+    if(composerRun&&(composerRun.recording||composerRun.playing)&&!composerRun.heldAt){
+      composerRun.heldAt=now;
+      (composerRun.timers||[]).forEach(id=>clearTimeout(id));
+      composerRun.timers=[];
+    }
+    if(practiceStamp){
+      flushPracticeSlice();
+      practiceStamp=0;
+      practicePortraitHeld=true;
+      clearInterval(practiceFlush);
+      practiceFlush=null;
+    }
     stopMetronome();
   }
   function releaseClocks(){
@@ -4267,6 +4288,17 @@
     if(rhythmRun&&rhythmRun.heldAt){rhythmRun.origin+=now-rhythmRun.heldAt;rhythmRun.heldAt=0;rhythmRun.raf=requestAnimationFrame(rhythmFrame);}
     if(handsRun&&handsRun.heldAt){handsRun.origin+=now-handsRun.heldAt;handsRun.heldAt=0;handsRun.raf=requestAnimationFrame(handsFrame);}
     if(improvRun&&improvRun.heldAt){improvRun.origin+=now-improvRun.heldAt;improvRun.heldAt=0;scheduleImprov();}
+    if(composerRun&&composerRun.heldAt){
+      composerRun.origin+=(now-composerRun.heldAt);
+      composerRun.heldAt=0;
+      if(composerRun.recording||composerRun.playing) scheduleComposer(true);
+    }
+    if(practicePortraitHeld){
+      practicePortraitHeld=false;
+      practiceStamp=performance.now();
+      clearInterval(practiceFlush);
+      practiceFlush=setInterval(flushPracticeSlice,20000);
+    }
     if(route==='play'&&activity&&!activity.placeHands&&!activity.finished) startMetronome();
   }
   function syncOrientation(){
