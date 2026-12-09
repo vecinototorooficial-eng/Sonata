@@ -17,6 +17,9 @@ function decodeJwtPayload(token: string) {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok');
+  const cronSecret = Deno.env.get('CRON_SECRET') || '';
+  const given = req.headers.get('x-cron-secret') || '';
+  if (!cronSecret || given !== cronSecret) return Response.json({ error: 'forbidden' }, { status: 401 });
   const authHeader = req.headers.get('Authorization') || '';
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice('Bearer '.length) : '';
   const payload = decodeJwtPayload(token);

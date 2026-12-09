@@ -36,15 +36,10 @@ Deno.serve(async (req) => {
   if (!user?.email) return json({ error: 'auth' }, 401);
   const payload = await req.json().catch(() => ({}));
   const planRequested = payload.plan === 'month' ? 'month' : 'year';
-  const priceId = String(payload.priceId || '');
-  if (!priceId.startsWith('price_')) return json({ error: 'price' }, 400);
+  const priceId = planRequested === 'month' ? (Deno.env.get('STRIPE_PRICE_MONTH') || '') : (Deno.env.get('STRIPE_PRICE_YEAR') || '');
+  if (!priceId.startsWith('price_')) return json({ error: 'price' }, 500);
   const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') || '', { apiVersion: '2024-11-20.acacia' });
-
-  const stripePrice = await stripe.prices.retrieve(priceId);
-  const interval = stripePrice.recurring?.interval;
-  const planFromPrice = interval === 'month' ? 'month' : interval === 'year' ? 'year' : null;
-  if (!planFromPrice) return json({ error: 'price-plan' }, 400);
-  if (planRequested !== planFromPrice) return json({ error: 'plan' }, 400);
+  const planFromPrice = planRequested;
 
   const { data: currentEntitlement } = await supabase
     .from('entitlements')

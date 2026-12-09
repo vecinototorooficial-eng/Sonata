@@ -19,8 +19,8 @@ Deno.serve(async (req) => {
   const userId = subscription.metadata?.user_id;
   if (!userId) return new Response('ok');
   const admin = createClient(Deno.env.get('SUPABASE_URL') || '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '');
-  const price = subscription.items.data[0]?.price;
-  const item = subscription.items.data[0] as any;
+  const price = subscription.items?.data?.[0]?.price;
+  const item = subscription.items?.data?.[0] as any;
   const currentPeriodEndSec = (subscription as any).current_period_end ?? item?.current_period_end;
   const { error } = await admin.from('entitlements').upsert({
     user_id: userId,
