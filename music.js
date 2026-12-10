@@ -1966,6 +1966,48 @@
       return {ok:false};
     }
   }
+  const CHORD_ROOTS = [
+    {slug:'c', en:'C', es:'Do', semi:0},
+    {slug:'c-sharp', en:'C♯', es:'Do♯', semi:1},
+    {slug:'d', en:'D', es:'Re', semi:2},
+    {slug:'e-flat', en:'E♭', es:'Mi♭', semi:3},
+    {slug:'e', en:'E', es:'Mi', semi:4},
+    {slug:'f', en:'F', es:'Fa', semi:5},
+    {slug:'f-sharp', en:'F♯', es:'Fa♯', semi:6},
+    {slug:'g', en:'G', es:'Sol', semi:7},
+    {slug:'a-flat', en:'A♭', es:'La♭', semi:8},
+    {slug:'a', en:'A', es:'La', semi:9},
+    {slug:'b-flat', en:'B♭', es:'Si♭', semi:10},
+    {slug:'b', en:'B', es:'Si', semi:11}
+  ];
+  const TAUGHT_NOTE = {
+    60:'Do', 62:'Re', 64:'Mi', 65:'Fa', 67:'Sol', 69:'La', 71:'Si',
+    72:'Do5', 74:'Re5', 76:'Mi5', 77:'Fa5', 79:'Sol5'
+  };
+  function chordBySlug(slug){
+    const match=String(slug||'').match(/^([a-g](?:-sharp|-flat)?)-(major|minor)$/);
+    if(!match) return null;
+    const root=CHORD_ROOTS.find(item=>item.slug===match[1]);
+    if(!root) return null;
+    const minor=match[2]==='minor';
+    const midis=[0, minor?3:4, 7].map(step=>60+root.semi+step);
+    const notes=midis.map(midi=>TAUGHT_NOTE[midi]||null);
+    return {
+      slug:`${root.slug}-${match[2]}`,
+      minor,
+      root:root.en,
+      esRoot:root.es,
+      midis,
+      notes:notes.every(Boolean)?notes:null
+    };
+  }
+  function chordDrill(slug){
+    const chord=chordBySlug(slug);
+    if(!chord) return null;
+    const name=chord.minor?`${chord.esRoot} menor`:`${chord.esRoot} mayor`;
+    if(!chord.notes) return {playable:false, title:`Acorde de ${name}`};
+    return {playable:true, title:`Acorde de ${name}`, notes:chord.notes.slice()};
+  }
   function euroAmount(cents){
     const n=Math.max(0, Math.round(Number(cents)||0));
     return `${Math.floor(n/100)},${String(n%100).padStart(2,'0')} €`;
@@ -1995,7 +2037,7 @@
     handsPlan, handsPattern, nextHandsLevel,
     improvGroove, improvList, improvInScale, improvBeatEvents, improvScore,
     quantizeBeat, sanitizeProjects, encodeMidi, midiFromName, encodeShare, decodeShare,
-    judgeTiming, midiStatus, pitchClass, noteDistance, micOctaveGlitch, micPenalty, scoreReason, euroAmount, billingFacts, prevDate, chestTier, rollChestReward, claimDecision, seasonEvent, seasonReward, sanitizeProgress, attachProfiles, PROFILE_AVATARS, sanitizeTakes, takeOverlay,
+    judgeTiming, midiStatus, pitchClass, noteDistance, micOctaveGlitch, micPenalty, scoreReason, chordBySlug, chordDrill, euroAmount, billingFacts, prevDate, chestTier, rollChestReward, claimDecision, seasonEvent, seasonReward, sanitizeProgress, attachProfiles, PROFILE_AVATARS, sanitizeTakes, takeOverlay,
     drawCurrent, glyph, validateCatalog, cosmeticSet
   };
   if(typeof window!=='undefined') window.SonataMusic = api;

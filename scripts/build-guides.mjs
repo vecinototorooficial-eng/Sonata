@@ -19,6 +19,7 @@ const pages = [
         <a class="card" href="/guides/hand-position.html"><strong>Hand position</strong><span>How to sit, a curved hand, and the five-finger C position used in Sonata.</span></a>
         <a class="card" href="/guides/reading-sheet-music.html"><strong>Reading sheet music</strong><span>The treble staff, middle C, and the note values Sonata introduces.</span></a>
         <a class="card" href="/guides/first-steps.html"><strong>First steps</strong><span>Open the app, choose how you play, and where a placement test can start you.</span></a>
+        <a class="card" href="/guides/chords/"><strong>Chord library</strong><span>All 12 major triads and all 12 minor triads, each with a keyboard you can play.</span></a>
       </div>`
     },
     es: {
@@ -33,6 +34,7 @@ const pages = [
         <a class="card" href="/es/guias/posicion-de-las-manos.html"><strong>Posición de las manos</strong><span>Cómo sentarte, la mano curva y la posición de Do de cinco dedos que usa Sonata.</span></a>
         <a class="card" href="/es/guias/leer-partituras.html"><strong>Leer partituras</strong><span>El pentagrama en clave de sol, el Do central y las figuras que presenta Sonata.</span></a>
         <a class="card" href="/es/guias/primeros-pasos.html"><strong>Primeros pasos</strong><span>Abre la app, elige cómo tocar y dónde puede situarte la prueba de nivel.</span></a>
+        <a class="card" href="/es/guias/acordes/"><strong>Biblioteca de acordes</strong><span>Las 12 tríadas mayores y las 12 menores, cada una con un teclado que puedes tocar.</span></a>
       </div>`
     }
   },
@@ -70,7 +72,7 @@ const pages = [
       <p>A progression is chords in a row. In C major, one sequence is C, G, A minor, F. As scale degrees that is I, V, vi, IV. Another short one is C, F, G, C: I, IV, V, I. These are examples you can play. They are not a rule for every song.</p>
       <h2>Seventh chords</h2>
       <p>A seventh chord adds a fourth note, a seventh above the root. A dominant seventh on G is G, B, D and F: the major triad, plus the note 10 semitones above G. You will also meet a major seventh (one semitone higher than that) and a minor seventh on a minor triad. This page stops at the name and one example. It does not list every seventh chord.</p>
-      <p class="note">Open Sonata to play single notes with the microphone, MIDI, the on-screen keys, or the letters C D E F G A B. The app checks the note you play. It does not yet run a separate chord-drill page.</p>`
+      <p class="note">Each major and minor triad has <a href="/guides/chords/">its own page</a> with a keyboard you can play. White-key chords also open as three notes in Sonata. A chord with a black key still links to the app, which says the lessons drill the white keys.</p>`
     },
     es: {
       file: 'es/guias/acordes-de-piano.html',
@@ -105,7 +107,7 @@ const pages = [
       <p>Una progresión son acordes seguidos. En Do mayor, una secuencia es Do, Sol, La menor, Fa. En grados de la escala es I, V, vi, IV. Otra corta es Do, Fa, Sol, Do: I, IV, V, I. Son ejemplos que puedes tocar. No son una regla para todas las canciones.</p>
       <h2>Acordes de séptima</h2>
       <p>Un acorde de séptima añade una cuarta nota, una séptima por encima de la fundamental. La séptima de dominante sobre Sol es Sol, Si, Re y Fa: la tríada mayor, más la nota que está 10 semitonos por encima de Sol. También verás una séptima mayor (un semitono más aguda que esa) y una séptima menor sobre una tríada menor. Esta página se queda en el nombre y en un ejemplo. No enumera todos los acordes de séptima.</p>
-      <p class="note">Abre Sonata para tocar notas sueltas con el micrófono, MIDI, las teclas de la pantalla o las letras C D E F G A B. La app comprueba la nota que tocas. Todavía no tiene una página aparte solo de acordes.</p>`
+      <p class="note">Cada tríada mayor y menor tiene <a href="/es/guias/acordes/">su propia página</a> con un teclado que puedes tocar. Los acordes de teclas blancas también se abren como tres notas en Sonata. Un acorde con tecla negra sigue enlazando a la app, que explica que las lecciones practican las blancas.</p>`
     }
   },
   {

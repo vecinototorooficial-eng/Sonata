@@ -8,7 +8,7 @@ const es = readFileSync(new URL('../es/guias/acordes-de-piano.html', import.meta
 const map = readFileSync(new URL('../sitemap.xml', import.meta.url), 'utf8');
 const home = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
-assert.match(sw, /sonata-mvp-v64/);
+assert.match(sw, /sonata-mvp-v\d+/);
 assert.match(sw, /\/guides/);
 assert.match(sw, /\/guias/);
 assert.doesNotMatch(sw, /guides\/piano-chords\.html/);

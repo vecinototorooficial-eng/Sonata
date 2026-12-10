@@ -4473,8 +4473,27 @@
     navigate('composer');
     toast('Boceto guardado.');
   }
+  function openChordLink(){
+    const params=new URLSearchParams(location.search);
+    const slug=params.get('chord');
+    if(!slug) return;
+    const drill=Music.chordDrill(slug);
+    const url=new URL(location.href);
+    url.searchParams.delete('chord');
+    history.replaceState(null,'',url.pathname+url.search+url.hash);
+    if(!drill) return;
+    if(!drill.playable){
+      toast('Este acorde usa una tecla negra. Las lecciones practican las blancas. El teclado de la guía sí lo toca.');
+      return;
+    }
+    stopInputs({mic:false});
+    activity={type:'welcome',id:'chord',title:drill.title,notes:Music.normalizeScore(drill.notes),index:0,correct:0,mistakes:0,attempts:0,source:'pantalla',finished:false,hand:'right',handFocus:'both',chooseHand:false,placeHands:false,waiting:false,loopStart:-1,loopEnd:-1,loopEnabled:false,loopClean:0,passMistakes:0,meter:4,pickup:0,fixedHand:'right',collected:[],expectedBeat:0,onTime:0,timed:0,origin:null,counting:false,perform:false,missLog:[],stepMissed:false,beatShift:0};
+    navigate('play');
+    openMicForPractice();
+  }
   syncHeader();navigate('home');applyComfort();document.documentElement.classList.add('sonata-interactiva');
   if(state.midiOn) enableMIDI(true);
+  openChordLink();
   openShare();
   window.addEventListener('hashchange', openShare);
   (function setupInstall(){
