@@ -94,6 +94,9 @@ const blocked = listening();
 Mic.noteBlocked(blocked, 'denied');
 assert.equal(Mic.statusLabel(blocked, 1000), 'blocked');
 assert.equal(Mic.copyKey('blocked'), 'Micrófono bloqueado');
+assert.ok(Mic.quietCopy('blocked').includes('No te oímos'));
+assert.ok(Mic.quietCopy('nosignal').includes('Acerca el dispositivo'));
+assert.ok(Mic.quietCopy('paused').includes('en pausa'));
 assert.equal(Mic.onGesture(blocked, 'keydown'), 'none');
 assert.equal(Mic.onGesture(blocked, 'pointerdown'), 'none');
 

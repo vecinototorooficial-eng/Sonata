@@ -48,6 +48,12 @@
     return 'Micrófono en pausa';
   }
 
+  function quietCopy(label){
+    if(label==='blocked') return 'No te oímos: el permiso del micrófono está bloqueado. Ábrelo con el candado de la barra y pulsa Activar micrófono, o toca en la pantalla.';
+    if(label==='paused') return 'El micrófono está en pausa, así que no te oímos. Pulsa Activar micrófono. Si el permiso está denegado, ábrelo en el candado de la barra.';
+    return 'No te oímos. Acerca el dispositivo al piano, sube el volumen si es digital y comprueba que el micrófono no está silenciado. Si sigue en silencio, toca en la pantalla o con las letras.';
+  }
+
   function noteContext(session, state, now){
     session.contextState=state||'closed';
     if(state==='suspended' || state==='interrupted'){
@@ -270,7 +276,7 @@
   }
 
   const api={
-    createSession, LISTENING_ROUTES, SILENCE_MS, listeningRoute, statusLabel, copyKey, log,
+    createSession, LISTENING_ROUTES, SILENCE_MS, listeningRoute, statusLabel, copyKey, quietCopy, log,
     noteContext, noteVisibility, notePageShow, noteFocus, noteTrackEnded, noteTrackMuted, noteDeviceChange,
     noteFrame, muteFor, tick, watchdog, onGesture, noteNavigation, noteStopped, noteGranted, noteBlocked, classifyError, syncChoice, queueMicOpen
   };
