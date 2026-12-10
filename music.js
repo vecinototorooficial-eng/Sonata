@@ -116,6 +116,47 @@
     if(Math.abs(deltaBeats) <= 0.22) return 'on';
     return deltaBeats < 0 ? 'early' : 'late';
   }
+  function pitchClass(name){
+    return String(name||'').replace(/[35]$/,'');
+  }
+  function noteDistance(a, b){
+    const names=Object.keys(FREQ);
+    const ia=names.indexOf(a), ib=names.indexOf(b);
+    if(ia<0||ib<0) return null;
+    return ia-ib;
+  }
+  function micOctaveGlitch(heard, expected){
+    return !!heard && !!expected && heard!==expected && pitchClass(heard)===pitchClass(expected);
+  }
+  function micPenalty(heard, expected, confidence){
+    if(!heard||!expected||heard===expected) return '';
+    if(micOctaveGlitch(heard, expected)) return 'octave';
+    if(confidence!=null && Number(confidence)<0.75) return 'weak';
+    return '';
+  }
+  function scoreReason(kind, detail){
+    const d=detail||{};
+    if(kind==='octave') return '✓ ¡Correcto! No cuenta como fallo: el micrófono oyó la misma nota en otra octava.';
+    if(kind==='weak') return 'No baja la puntuación: la detección no fue clara.';
+    if(kind==='late') return `✓ ¡Correcto! Tarde: llegó ${d.ms} ms después del pulso. La compensación guardada es ${d.latency} ms.`;
+    if(kind==='early') return `✓ ¡Correcto! Pronto: llegó ${d.ms} ms antes del pulso.`;
+    // Keep this exact token punctuation-free so i18n keys/patterns match correctly.
+    if(kind==='on') return '✓ ¡Correcto! A tiempo';
+    if(kind==='rest') return 'Es un silencio. Sonó una nota y por eso cuenta como fallo. Espera el pulso.';
+    if(kind==='missed') return 'Se pasó la nota: el pulso terminó antes de oírla, así que cuenta como fallo.';
+    if(kind==='count') return 'Escucha la cuenta del metrónomo. Esa nota no cuenta todavía.';
+    if(kind==='wrong'){
+      const dist=noteDistance(d.heard, d.expected);
+      let why='No es la nota de este paso.';
+      if(dist!=null && Math.abs(dist)===1) why='Está al lado de la nota pedida.';
+      else if(pitchClass(d.heard)===pitchClass(d.expected)) why='Es la misma nota en otra octava.';
+      let via='';
+      if(d.source==='micrófono') via=' El micrófono la oyó así.';
+      else if(d.source==='midi') via=' Llegó por MIDI.';
+      return `✕ Has tocado ${d.heardLabel}. Busca ${d.expectedLabel}. ${why}${via}`;
+    }
+    return '';
+  }
 
   function prevDate(iso){
     const [y,m,d] = iso.split('-').map(Number);
@@ -1886,7 +1927,7 @@
     handsPlan, handsPattern, nextHandsLevel,
     improvGroove, improvList, improvInScale, improvBeatEvents, improvScore,
     quantizeBeat, sanitizeProjects, encodeMidi, midiFromName, encodeShare, decodeShare,
-    judgeTiming, prevDate, chestTier, rollChestReward, claimDecision, seasonEvent, seasonReward, sanitizeProgress, attachProfiles, PROFILE_AVATARS, sanitizeTakes, takeOverlay,
+    judgeTiming, pitchClass, noteDistance, micOctaveGlitch, micPenalty, scoreReason, prevDate, chestTier, rollChestReward, claimDecision, seasonEvent, seasonReward, sanitizeProgress, attachProfiles, PROFILE_AVATARS, sanitizeTakes, takeOverlay,
     drawCurrent, glyph, validateCatalog, cosmeticSet
   };
   if(typeof window!=='undefined') window.SonataMusic = api;
