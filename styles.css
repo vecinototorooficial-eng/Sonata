@@ -468,13 +468,14 @@ html[data-skin="night"] .practice-keyboard .white-key.is-safe{box-shadow:inset 0
 .rotate-overlay[hidden]{display:none}
 .rotate-overlay h2{margin:8px 0 0;font-size:28px}
 .rotate-overlay p{margin:0;color:#d5e6f4}
+.practice-tools,.practice-keep,.metro-extra{display:contents}
 .rotate-phone{width:54px;height:86px;border:4px solid #fff;border-radius:10px;animation:sonata-turn 1.6s ease-in-out infinite}
 @keyframes sonata-turn{0%,20%{transform:rotate(0)}45%,100%{transform:rotate(90deg)}}
 @media (min-width:768px) and (min-height:700px){
   .hand-rail{display:block}
 }
 @media (orientation:landscape) and (max-height:430px) and (max-width:960px){
-  body:has(.lesson-stage) .lesson-stage{display:grid;grid-template-columns:24% 76%;grid-template-areas:'target staff' 'rail rail' 'keyboard keyboard' 'feedback feedback';gap:2px 8px;align-items:center}
+  body:has(.lesson-stage) .lesson-stage{display:grid;grid-template-columns:24% 76%;grid-template-areas:'target staff' 'tools tools' 'rail rail' 'keyboard keyboard' 'feedback feedback';gap:2px 8px;align-items:center}
   body:has(.lesson-stage) .hand-rail{display:block;grid-area:rail;margin:0}
   body:has(.lesson-stage) .hand-rail .place-keys{height:100px}
   body:has(.lesson-stage) .staff,body:has(.lesson-stage) .lesson-help{display:block!important}
@@ -484,5 +485,7 @@ html[data-skin="night"] .practice-keyboard .white-key.is-safe{box-shadow:inset 0
   body:has(.lesson-stage) .stage-keys,body:has(.lesson-stage) .practice-keyboard{grid-area:keyboard}
   body:has(.lesson-stage) .practice-keyboard{height:78px}
   body:has(.lesson-stage) #lessonFeedback{grid-area:feedback;min-height:22px;height:auto}
-  body:has(.lesson-stage) .hand-strip,body:has(.lesson-stage) .metro,body:has(.lesson-stage) .loop-bar,body:has(.lesson-stage) .listen-panel,body:has(.lesson-stage) .score-timeline,body:has(.lesson-stage) .source-status,body:has(.lesson-stage) .lesson-help{display:none!important}
+  body:has(.lesson-stage) .practice-tools{display:flex;grid-area:tools;flex-wrap:wrap;gap:4px 8px;align-items:center;width:100%;font-size:11px}
+  body:has(.lesson-stage) .practice-tools .metro,body:has(.lesson-stage) .practice-tools .loop-bar,body:has(.lesson-stage) .practice-tools .hand-focus{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:0}
+  body:has(.lesson-stage) .metro-extra,body:has(.lesson-stage) .hand-strip,body:has(.lesson-stage) .listen-panel,body:has(.lesson-stage) .score-timeline,body:has(.lesson-stage) .source-status,body:has(.lesson-stage) .lesson-help{display:none!important}
 }
