@@ -111,6 +111,14 @@
     return Math.min(250, Math.max(0, Math.round(mean/10)*10));
   }
 
+  function midiStatus(input, options){
+    const wanted=!!(options&&options.wanted);
+    if(!wanted) return '';
+    const name=input&&input.name?String(input.name):'';
+    if(name) return `MIDI activo: ${name} · ${options&&options.pedal?'Pedal pulsado':'Pedal suelto'}`;
+    if(options&&options.access) return 'MIDI desconectado. Se reconecta al volver a enchufar el piano.';
+    return 'MIDI: intentando reconectar.';
+  }
   function judgeTiming(deltaBeats){
     if(!Number.isFinite(deltaBeats)) return 'on';
     if(Math.abs(deltaBeats) <= 0.22) return 'on';
@@ -316,6 +324,7 @@
       gym: sanitizeGym(source.gym),
       latencyMs: Math.min(250, Math.max(0, Math.round((Number(source.latencyMs)||0)/10)*10)),
       midiId: String(source.midiId||'').replace(/[<>]/g,'').trim().slice(0, 120),
+      midiOn: source.midiOn===true || !!String(source.midiId||'').replace(/[<>]/g,'').trim(),
       welcomeDone: source.welcomeDone===true,
       sessionDay: dateOk(source.sessionDay) ? source.sessionDay : '',
       sessionSteps: ['warm','skill','song','review','gym','coach'].filter(id=>Array.isArray(source.sessionSteps)&&source.sessionSteps.includes(id)),
@@ -1962,7 +1971,7 @@
     handsPlan, handsPattern, nextHandsLevel,
     improvGroove, improvList, improvInScale, improvBeatEvents, improvScore,
     quantizeBeat, sanitizeProjects, encodeMidi, midiFromName, encodeShare, decodeShare,
-    judgeTiming, pitchClass, noteDistance, micOctaveGlitch, micPenalty, scoreReason, prevDate, chestTier, rollChestReward, claimDecision, seasonEvent, seasonReward, sanitizeProgress, attachProfiles, PROFILE_AVATARS, sanitizeTakes, takeOverlay,
+    judgeTiming, midiStatus, pitchClass, noteDistance, micOctaveGlitch, micPenalty, scoreReason, prevDate, chestTier, rollChestReward, claimDecision, seasonEvent, seasonReward, sanitizeProgress, attachProfiles, PROFILE_AVATARS, sanitizeTakes, takeOverlay,
     drawCurrent, glyph, validateCatalog, cosmeticSet
   };
   if(typeof window!=='undefined') window.SonataMusic = api;
