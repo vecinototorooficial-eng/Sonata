@@ -335,7 +335,9 @@
     const goal=state.learnGoal||'fun';
     const song=todaySong();
     const lesson=nextPlanLesson();
-    const startTitle=lesson&&state.placement&&Music.placementStart(state.placement.level)!=='l1'?`La prueba te sitúa en ${clean(lesson.title)}. Las lecciones anteriores siguen disponibles.`:'';
+    const placementStartId=state.placement&&Music.placementStart(state.placement.level);
+    const placementStartLesson=placementStartId&&LESSONS.find(item=>item.id===placementStartId);
+    const startTitle=placementStartLesson&&placementStartId!=='l1'?`La prueba te sitúa en ${clean(placementStartLesson.title)}. Las lecciones anteriores siguen disponibles.`:'';
     const warm=warmPlanLesson(lesson);
     const due=Music.reviewDue(state.reviewLog, dailyKey());
     const warmBtn=warm
@@ -425,11 +427,13 @@
   function nextPlanLesson(){
     const startId=Music.placementStart(state.placement&&state.placement.level);
     const start=Math.max(0, LESSONS.findIndex(lesson=>lesson.id===startId));
+    let firstUnlocked=null;
     for(let i=start;i<LESSONS.length;i++){
       if(isLocked(LESSONS[i])||state.completed[LESSONS[i].id]) continue;
       if(isAvailable(i)) return LESSONS[i];
+      if(!firstUnlocked) firstUnlocked=LESSONS[i];
     }
-    return LESSONS.find((item,index)=>!state.completed[item.id]&&!isLocked(item)&&isAvailable(index))||LESSONS[0];
+    return firstUnlocked||LESSONS.find((item,index)=>!state.completed[item.id]&&!isLocked(item)&&isAvailable(index))||LESSONS[0];
   }
   function warmPlanLesson(skill){
     // If today's "new skill" is already completed (e.g. nothing else unlocked),
