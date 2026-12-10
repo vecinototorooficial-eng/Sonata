@@ -46,6 +46,7 @@ html[data-skin="night"] .gold-coin,html[data-skin="galaxy"] .gold-coin{filter:dr
 .heard-note{margin-left:auto;color:#1686d9}
 .level-meter{height:8px;border-radius:8px;background:#e7eef3;overflow:hidden;margin-top:6px}
 .level-meter span{display:block;height:100%;width:0;background:linear-gradient(90deg,#7dcfb6,#218fe0)}
+.mic-hint{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#fff6df;color:#6d5310;font-size:13px;line-height:1.35}
 .mic-card{background:#fff;border-radius:22px;width:min(460px,100%);padding:24px 22px;text-align:center;box-shadow:0 16px 70px #14283955}
 .mic-card h2{margin:8px 0;font-size:22px;color:#244864}
 .mic-card p{color:#6d8798;font-size:13px;line-height:1.45}
