@@ -839,7 +839,17 @@
     const devices=midiAccess?[...midiAccess.inputs.values()]:[];
     const options=devices.map(input=>`<option value="${clean(input.id)}" ${state.midiId===input.id?'selected':''}>${clean(input.name||'Piano MIDI')}</option>`).join('');
     const deviceLabel=midiInput?(midiInput.name||'Piano MIDI'):'Sin piano MIDI';
+    const size=state.fontSize==='lg'||state.fontSize==='xl'?state.fontSize:'md';
     return `${heading('Ajustes de práctica','Todo el ritmo, la latencia y el piano MIDI en una sola página.')}
+      <section class="plan-card"><div class="eyebrow">COMODIDAD</div><h2>Leer y oír con calma</h2>
+        <label class="cents-label" for="fontSize">Tamaño del texto</label>
+        <select id="fontSize" aria-label="Tamaño del texto"><option value="md" ${size==='md'?'selected':''}>Normal</option><option value="lg" ${size==='lg'?'selected':''}>Grande</option><option value="xl" ${size==='xl'?'selected':''}>Muy grande</option></select>
+        <label class="debug-label"><input id="contrastOn" type="checkbox" ${state.contrast?'checked':''}><span>Contraste alto</span></label>
+        <label class="debug-label"><input id="quietFx" type="checkbox" ${state.quietFx?'checked':''}><span>Reducir efectos de sonido</span></label>
+        <p>Los clics del metrónomo se callan. Las notas de la lección siguen sonando.</p>
+        <label class="debug-label"><input id="leftHand" type="checkbox" ${state.leftHand?'checked':''}><span>Teclado para la mano izquierda</span></label>
+        <p>El Do queda a la derecha y el botón de la mano izquierda también.</p>
+      </section>
       <section class="plan-card"><div class="eyebrow">RITMO</div><h2>Cómo avanza la lección</h2>
         <label class="debug-label"><input id="waitMode" type="checkbox" ${state.waitMode?'checked':''}><span>Modo espera</span></label>
         <p>El ejercicio no avanza hasta la nota correcta y no marca tarde por esperar.</p>
@@ -3094,7 +3104,16 @@
     if(audioContext.state!=='running') audioContext.resume().catch(()=>{});
     return audioContext;
   }
+  function applyComfort(){
+    const root=document.documentElement;
+    const size=state.fontSize==='lg'||state.fontSize==='xl'?state.fontSize:'md';
+    root.classList.toggle('comfort-lg', size==='lg');
+    root.classList.toggle('comfort-xl', size==='xl');
+    root.classList.toggle('comfort-contrast', !!state.contrast);
+    root.classList.toggle('comfort-left', !!state.leftHand);
+  }
   function playClick(accent, force){
+    if(state.quietFx&&!force) return;
     if(!force&&!state.metroClick) return;
     if(portraitHold) return;
     const shouldMuteMic=!(route==='composer'&&composerRun&&composerRun.recording);
@@ -4145,7 +4164,7 @@
     if(e.target.closest('#clearSongFilters')){libraryQuery='';libraryGrade='';libraryGenre='';libraryHand='';libraryFav=false;navigate('songs');return}
     if(e.target.closest('#shareResult')){shareResult();return}
     if(e.target.closest('#fakeCheckout')){toast('Todavía no se realizan pagos en el MVP.');return}
-    if(e.target.closest('#resetProgress')){const ask='¿Quieres borrar el progreso de este perfil en este dispositivo?';if(confirm(window.SonataI18n?window.SonataI18n.translate(ask):ask)){const id=state.activeProfile;const fresh=hydrateLearner({});Object.assign(fresh,{micChoice:state.micChoice,centsTolerance:state.centsTolerance,micDebug:state.micDebug,bpm:state.bpm,metroClick:state.metroClick,rhythmOff:state.rhythmOff,dailyGoal:state.dailyGoal,streakFreeze:state.streakFreeze,dailyChestGate:state.dailyChestGate,waitMode:state.waitMode,tempoScale:state.tempoScale,loopGoal:state.loopGoal,loopAutoTempo:state.loopAutoTempo,noteNames:state.noteNames,noteNamesChosen:state.noteNamesChosen,backing:state.backing,duet:state.duet,reminders:state.reminders,latencyMs:state.latencyMs,midiId:state.midiId,midiOn:state.midiOn});fresh.activeProfile=id;fresh.roster=state.roster;fresh.library=state.library;state=fresh;coachIntent='';save();navigate('home');toast('Progreso de prueba borrado.')}return}
+    if(e.target.closest('#resetProgress')){const ask='¿Quieres borrar el progreso de este perfil en este dispositivo?';if(confirm(window.SonataI18n?window.SonataI18n.translate(ask):ask)){const id=state.activeProfile;const fresh=hydrateLearner({});Object.assign(fresh,{micChoice:state.micChoice,centsTolerance:state.centsTolerance,micDebug:state.micDebug,bpm:state.bpm,metroClick:state.metroClick,rhythmOff:state.rhythmOff,dailyGoal:state.dailyGoal,streakFreeze:state.streakFreeze,dailyChestGate:state.dailyChestGate,waitMode:state.waitMode,tempoScale:state.tempoScale,loopGoal:state.loopGoal,loopAutoTempo:state.loopAutoTempo,noteNames:state.noteNames,noteNamesChosen:state.noteNamesChosen,backing:state.backing,duet:state.duet,reminders:state.reminders,latencyMs:state.latencyMs,midiId:state.midiId,midiOn:state.midiOn,fontSize:state.fontSize,contrast:state.contrast,quietFx:state.quietFx,leftHand:state.leftHand});fresh.activeProfile=id;fresh.roster=state.roster;fresh.library=state.library;state=fresh;coachIntent='';save();navigate('home');toast('Progreso de prueba borrado.')}return}
     const profileButton=e.target.closest('[data-profile]');if(profileButton&&profileButton.dataset.profile!==state.activeProfile){adoptProfile(profileButton.dataset.profile);navigate('profile');return}
     const avatarButton=e.target.closest('[data-new-avatar]');if(avatarButton){draftAvatar=avatarButton.dataset.newAvatar;document.querySelectorAll('[data-new-avatar]').forEach(btn=>{const on=btn.dataset.newAvatar===draftAvatar;btn.classList.toggle('selected', on);btn.setAttribute('aria-pressed', on?'true':'false');});return}
     const removeProfile=e.target.closest('[data-delete-profile]');if(removeProfile){const ask='¿Quitar este perfil de este dispositivo?';if(confirm(window.SonataI18n?window.SonataI18n.translate(ask):ask)){const id=removeProfile.dataset.deleteProfile;if(!id||(state.roster||[]).length<2)return;const removingActive=state.activeProfile===id;if(!removingActive)syncLibrary();state.roster=state.roster.filter(person=>person.id!==id);delete state.library[id];if(removingActive)adoptProfile(state.roster[0].id,{skipSync:true});else save();navigate('family');toast('Perfil quitado.');}return}
@@ -4225,6 +4244,10 @@
     if(e.target.id==='noteNames'){state.noteNames=e.target.value==='letter'?'letter':'solfege';state.noteNamesChosen=true;save();if(route==='play')navigate('play');else navigate('profile');return}
     if(e.target.id==='micDebug'){state.micDebug=!!e.target.checked;save();return}
     if(e.target.id==='metroClick'){state.metroClick=!!e.target.checked;save();return}
+    if(e.target.id==='fontSize'){state.fontSize=e.target.value==='lg'||e.target.value==='xl'?e.target.value:'md';save();applyComfort();return}
+    if(e.target.id==='contrastOn'){state.contrast=!!e.target.checked;save();applyComfort();return}
+    if(e.target.id==='quietFx'){state.quietFx=!!e.target.checked;save();return}
+    if(e.target.id==='leftHand'){state.leftHand=!!e.target.checked;save();applyComfort();return}
     if(e.target.id==='waitMode'||e.target.id==='waitModePlay'){state.waitMode=!!e.target.checked;save();if(route==='play'){startMetronome();scheduleRest();playDuetForCurrent();playBackingForStep();}if(e.target.id==='waitMode'&&route==='profile')navigate('profile');return}
     if(e.target.id==='backingPlay'){state.backing=!!e.target.checked;save();if(activity)activity.duetIndex=-1;if(route==='play')navigate('play');return}
     if(e.target.id==='backingStyle'){state.backingStyle=e.target.value;state.backing=true;save();if(route==='play')navigate('play');return}
@@ -4429,7 +4452,7 @@
     navigate('composer');
     toast('Boceto guardado.');
   }
-  syncHeader();navigate('home');document.documentElement.classList.add('sonata-interactiva');
+  syncHeader();navigate('home');applyComfort();document.documentElement.classList.add('sonata-interactiva');
   if(state.midiOn) enableMIDI(true);
   openShare();
   window.addEventListener('hashchange', openShare);
