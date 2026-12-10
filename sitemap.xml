@@ -78,4 +78,56 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://pianosonata.app/es/guias/primeros-pasos.html"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://pianosonata.app/guides/first-steps.html"/>
   </url>
+  <!-- chord-library -->
+  <url><loc>https://pianosonata.app/es/guias/acordes/</loc></url>
+  <url><loc>https://pianosonata.app/guides/chords/</loc></url>
+  <url><loc>https://pianosonata.app/guides/chords/c-major.html</loc></url>
+  <url><loc>https://pianosonata.app/es/guias/acordes/do-mayor.html</loc></url>
+  <url><loc>https://pianosonata.app/guides/chords/c-minor.html</loc></url>
+  <url><loc>https://pianosonata.app/es/guias/acordes/do-menor.html</loc></url>
+  <url><loc>https://pianosonata.app/guides/chords/c-sharp-major.html</loc></url>
+  <url><loc>https://pianosonata.app/es/guias/acordes/do-sostenido-mayor.html</loc></url>
+  <url><loc>https://pianosonata.app/guides/chords/c-sharp-minor.html</loc></url>
+  <url><loc>https://pianosonata.app/es/guias/acordes/do-sostenido-menor.html</loc></url>
+  <url><loc>https://pianosonata.app/guides/chords/d-major.html</loc></url>
+  <url><loc>https://pianosonata.app/es/guias/acordes/re-mayor.html</loc></url>
+  <url><loc>https://pianosonata.app/guides/chords/d-minor.html</loc></url>
+  <url><loc>https://pianosonata.app/es/guias/acordes/re-menor.html</loc></url>
+  <url><loc>https://pianosonata.app/guides/chords/e-flat-major.html</loc></url>
+  <url><loc>https://pianosonata.app/es/guias/acordes/mi-bemol-mayor.html</loc></url>
+  <url><loc>https://pianosonata.app/guides/chords/e-flat-minor.html</loc></url>
+  <url><loc>https://pianosonata.app/es/guias/acordes/mi-bemol-menor.html</loc></url>
+  <url><loc>https://pianosonata.app/guides/chords/e-major.html</loc></url>
+  <url><loc>https://pianosonata.app/es/guias/acordes/mi-mayor.html</loc></url>
+  <url><loc>https://pianosonata.app/guides/chords/e-minor.html</loc></url>
+  <url><loc>https://pianosonata.app/es/guias/acordes/mi-menor.html</loc></url>
+  <url><loc>https://pianosonata.app/guides/chords/f-major.html</loc></url>
+  <url><loc>https://pianosonata.app/es/guias/acordes/fa-mayor.html</loc></url>
+  <url><loc>https://pianosonata.app/guides/chords/f-minor.html</loc></url>
+  <url><loc>https://pianosonata.app/es/guias/acordes/fa-menor.html</loc></url>
+  <url><loc>https://pianosonata.app/guides/chords/f-sharp-major.html</loc></url>
+  <url><loc>https://pianosonata.app/es/guias/acordes/fa-sostenido-mayor.html</loc></url>
+  <url><loc>https://pianosonata.app/guides/chords/f-sharp-minor.html</loc></url>
+  <url><loc>https://pianosonata.app/es/guias/acordes/fa-sostenido-menor.html</loc></url>
+  <url><loc>https://pianosonata.app/guides/chords/g-major.html</loc></url>
+  <url><loc>https://pianosonata.app/es/guias/acordes/sol-mayor.html</loc></url>
+  <url><loc>https://pianosonata.app/guides/chords/g-minor.html</loc></url>
+  <url><loc>https://pianosonata.app/es/guias/acordes/sol-menor.html</loc></url>
+  <url><loc>https://pianosonata.app/guides/chords/a-flat-major.html</loc></url>
+  <url><loc>https://pianosonata.app/es/guias/acordes/la-bemol-mayor.html</loc></url>
+  <url><loc>https://pianosonata.app/guides/chords/a-flat-minor.html</loc></url>
+  <url><loc>https://pianosonata.app/es/guias/acordes/la-bemol-menor.html</loc></url>
+  <url><loc>https://pianosonata.app/guides/chords/a-major.html</loc></url>
+  <url><loc>https://pianosonata.app/es/guias/acordes/la-mayor.html</loc></url>
+  <url><loc>https://pianosonata.app/guides/chords/a-minor.html</loc></url>
+  <url><loc>https://pianosonata.app/es/guias/acordes/la-menor.html</loc></url>
+  <url><loc>https://pianosonata.app/guides/chords/b-flat-major.html</loc></url>
+  <url><loc>https://pianosonata.app/es/guias/acordes/si-bemol-mayor.html</loc></url>
+  <url><loc>https://pianosonata.app/guides/chords/b-flat-minor.html</loc></url>
+  <url><loc>https://pianosonata.app/es/guias/acordes/si-bemol-menor.html</loc></url>
+  <url><loc>https://pianosonata.app/guides/chords/b-major.html</loc></url>
+  <url><loc>https://pianosonata.app/es/guias/acordes/si-mayor.html</loc></url>
+  <url><loc>https://pianosonata.app/guides/chords/b-minor.html</loc></url>
+  <url><loc>https://pianosonata.app/es/guias/acordes/si-menor.html</loc></url>
+  <!-- /chord-library -->
 </urlset>
