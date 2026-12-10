@@ -125,7 +125,7 @@ html[data-skin] .practice-keyboard .white-key.guide-target{background:linear-gra
  body:has(.lesson-stage) .practice-keyboard .white-key .key-letter{font-size:17px}
  body:has(.lesson-stage) .practice-keyboard .white-key .key-name{font-size:8px}
  body:has(.lesson-stage) .practice-keyboard .finger-marker{top:54%;height:22px;width:22px;font-size:11px}
- body:has(.lesson-stage) .lesson-feedback{grid-area:feedback;height:16px;font-size:10px;margin:0}
+ body:has(.lesson-stage) .lesson-feedback{grid-area:feedback;height:auto;min-height:16px;max-height:52px;font-size:12px;line-height:1.25;margin:0;padding:2px 6px;overflow:hidden}
  body:has(.lesson-stage) .lesson-controls{margin:4px auto 0;gap:5px}
  body:has(.lesson-stage) .lesson-controls .btn{font-size:9px;padding:6px 9px}
  body:has(.lesson-stage) .source-status{font-size:8px}
@@ -166,7 +166,7 @@ html[data-skin] .practice-keyboard .white-key.guide-target{background:linear-gra
  body:has(.lesson-stage) .score-timeline{grid-area:score;width:100%;height:clamp(82px,22vh,133px);margin:2px auto 0}
  body:has(.lesson-stage) .score-timeline svg{height:120px}
  body:has(.lesson-stage) .staff,body:has(.lesson-stage) .lesson-help{display:none!important}
- body:has(.lesson-stage) #lessonFeedback{grid-area:feedback;min-height:25px;padding:4px;height:25px;font-size:11px}
+  body:has(.lesson-stage) #lessonFeedback{grid-area:feedback;min-height:25px;padding:4px;height:auto;max-height:52px;font-size:12px;line-height:1.25}
  body:has(.lesson-stage) .lesson-controls{margin:4px auto 0}
  body:has(.lesson-stage) .lesson-controls .btn{padding:6px 8px;font-size:9px}
  body:has(.lesson-stage) .source-status{font-size:9px}

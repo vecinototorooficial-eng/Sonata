@@ -2636,8 +2636,8 @@
   }
   function showFeedback(status,message,note){
     const stage=document.getElementById('lessonStage'),label=document.getElementById('lessonFeedback');
-    if(stage){stage.classList.remove('feedback-correct','feedback-wrong');stage.classList.add(status==='correct'?'feedback-correct':'feedback-wrong')}
-    if(label){label.textContent=message;label.style.color=status==='correct'?'#138f53':'#d42d43';}
+    if(stage){stage.classList.remove('feedback-correct','feedback-wrong');if(status==='correct'||status==='wrong')stage.classList.add(status==='correct'?'feedback-correct':'feedback-wrong')}
+    if(label){label.textContent=message;label.style.color=status==='correct'?'#138f53':status==='wrong'?'#d42d43':'#287fb9';}
     if(note){const key=Array.from(document.querySelectorAll('.white-key')).find(el=>el.dataset.note===note);key?.classList.add(status==='correct'?'correct-flash':'wrong-flash');setTimeout(()=>key?.classList.remove('correct-flash','wrong-flash'),480)}
   }
   function noteView(){
@@ -2794,7 +2794,7 @@
       activity.missLog.push(activity.index);
       const pitches=Music.focusedPitches(step, activity.handFocus||'both');
       (pitches.length?pitches:[Music.leadPitch(step)]).filter(Boolean).forEach(rememberMiss);
-      showFeedback('wrong','Se pasó la nota.','');
+      showFeedback('wrong',Music.scoreReason('missed'),'');
     }
     activity.timed++;
     activity.expectedBeat+=Music.beats(step.dur);
@@ -2805,6 +2805,7 @@
   }
   function advanceNote(keepFeedback){
     if(route!=='play'||!activity)return;
+    clearMicMiss();
     activity.waiting=false;
     if(activity.index>=activity.notes.length){activity.finished=true;finishActivity();return}
     if(activity.loopEnabled&&activity.loopStart>=0&&activity.index>=activity.loopEnd){
@@ -2914,9 +2915,9 @@
   function shownTempo(){return activity&&activity.type==='gym'&&activity.gymTempo!=null?activity.gymTempo:state.tempoScale;}
   function beatMs(){return 60000/Music.effectiveBpm(state.bpm, shownTempo());}
   function gradeTiming(){
-    if((state.waitMode&&!activity.perform&&!activity.keepTime)||state.rhythmOff||!activity.origin) return '';
+    if((state.waitMode&&!activity.perform&&!activity.keepTime)||state.rhythmOff||!activity||!activity.origin) return {mark:'',delta:0};
     const delta=(performance.now()-(state.latencyMs||0)-activity.origin)/beatMs()-timelineBeat();
-    return Music.judgeTiming(delta);
+    return {mark:Music.judgeTiming(delta),delta};
   }
   function acceptStep(note){
     const done=activity.notes[activity.index];
@@ -2945,18 +2946,24 @@
       extra.concat(bass).forEach(soundDuet);
       activity.duetIndex=activity.index;
     }
-    const timing=gradeTiming();
+    clearMicMiss();
+    let timing=gradeTiming();
+    if(activity.lastGlitch&&timing.mark) timing={mark:'on',delta:0};
     if(activity.missLog) activity.missLog=activity.missLog.filter(i=>i!==activity.index);
     activity.stepMissed=false;
     activity.correct++;
-    if(timing){activity.timed++;if(timing==='on')activity.onTime++;}
+    if(timing.mark){activity.timed++;if(timing.mark==='on')activity.onTime++;}
     activity.expectedBeat+=Music.beats(done.dur);
     activity.index++;
     activity.collected=[];
     // Lock input until the UI advances to the next highlighted note.
     activity.waiting=true;
-    const word=timing==='early'?'Pronto':timing==='late'?'Tarde':timing==='on'?'A tiempo':'';
-    showFeedback('correct',word?`✓ ¡Correcto! ${word}`:'✓ ¡Correcto!',note);
+    const mark=timing.mark;
+    const ms=Math.round(Math.abs(timing.delta)*beatMs());
+    const word=mark==='late'||mark==='early'?Music.scoreReason(mark,{ms,latency:state.latencyMs||0}):mark==='on'?Music.scoreReason('on'):'';
+    const heardOctave=activity.lastGlitch===note;
+    activity.lastGlitch='';
+    showFeedback('correct',heardOctave?Music.scoreReason('octave'):word?word:'✓ ¡Correcto!',note);
     clearTimeout(feedbackTimer);
     const upcoming=activity.notes[activity.index];
     const gap=upcoming?Music.beats(upcoming.dur)*beatMs():beatMs();
@@ -2979,10 +2986,25 @@
     const step=activity&&activity.notes[activity.index];
     return step?Music.focusedPitches(step, activity.handFocus||'both'):[];
   }
-  function wrongNote(note,expected){
+  function noteLabel(note){return `${LETTER[note]} (${Music.solfege(note)})`;}
+  let micMissTimer=null,micMiss=null;
+  function clearMicMiss(){clearTimeout(micMissTimer);micMissTimer=null;micMiss=null;}
+  function queueMicMiss(note,expected){
+    micMiss={note,expected,index:activity.index};
+    clearTimeout(micMissTimer);
+    micMissTimer=setTimeout(()=>{
+      const pending=micMiss;
+      micMissTimer=null;micMiss=null;
+      if(!pending||route!=='play'||!activity||activity.finished||activity.waiting||activity.index!==pending.index) return;
+      wrongNote(pending.note,pending.expected,'micrófono');
+    },320);
+  }
+  function wrongNote(note,expected,source){
+    clearMicMiss();
     rememberTake(note, false);
+    const message=Music.scoreReason('wrong',{heard:note,expected,heardLabel:noteLabel(note),expectedLabel:noteLabel(expected),source:source||activity.source});
     if(activity.perform&&activity.stepMissed){
-      showFeedback('wrong',`✕ Has tocado ${LETTER[note]} (${Music.solfege(note)}). Busca ${LETTER[expected]} (${Music.solfege(expected)}).`,note);
+      showFeedback('wrong',message,note);
       return;
     }
     activity.attempts++;
@@ -2990,28 +3012,38 @@
     if(activity.loopEnabled) activity.passMistakes=(activity.passMistakes||0)+1;
     if(activity.perform){activity.stepMissed=true;activity.missLog.push(activity.index);}
     rememberMiss(expected);
-    showFeedback('wrong',`✕ Has tocado ${LETTER[note]} (${Music.solfege(note)}). Busca ${LETTER[expected]} (${Music.solfege(expected)}).`,note);
+    showFeedback('wrong',message,note);
   }
-  function handleNote(note,source='pantalla'){
+  function handleNote(note,source='pantalla',confidence){
     if(route!=='play'||!activity||activity.finished||activity.waiting||activity.chooseHand||activity.placeHands)return;
     if(!(note in NOTES))return;
     const step=activity.notes[activity.index];
     if(!step)return;
-    if(!state.rhythmOff&&activity.counting){showFeedback('wrong','Escucha la cuenta del metrónomo.','');return;}
+    if(!state.rhythmOff&&activity.counting){showFeedback('wrong',Music.scoreReason('count'),'');return;}
     const pressed=Array.from(document.querySelectorAll('.white-key')).find(el=>el.dataset.note===note);
     pressed?.classList.add('pressed');if(pressed)setTimeout(()=>pressed.classList.remove('pressed'),160);
     if(source==='pantalla')playTone(note);
-    if(step.rest){activity.attempts++;activity.mistakes++;showFeedback('wrong','Es un silencio. Espera el pulso.','');return;}
+    if(step.rest){
+      if(source==='micrófono'&&confidence!=null&&confidence<0.75){showFeedback('info',Music.scoreReason('weak'),note);return;}
+      activity.attempts++;activity.mistakes++;showFeedback('wrong',Music.scoreReason('rest'),'');return;
+    }
     const need=Music.focusedPitches(step, activity.handFocus||'both');
-    if(!need.length){if(state.duet) return; activity.index++;activity.expectedBeat+=Music.beats(step.dur);advanceNote(false);return;}
+    if(!need.length){if(state.duet) return; clearMicMiss();activity.index++;activity.expectedBeat+=Music.beats(step.dur);advanceNote(false);return;}
+    const root=need.slice().sort((a,b)=>NOTES[a]-NOTES[b])[0];
+    if(source==='micrófono'){
+      const penalty=Music.micPenalty(note, root, confidence);
+      if(penalty==='octave'){activity.lastGlitch=root;note=root;clearMicMiss();}
+      else if(penalty==='weak'){showFeedback('info',Music.scoreReason('weak'),note);return;}
+      else if(need.length>1?note!==root:!need.includes(note)){queueMicMiss(note,need.length>1?root:need[0]);return;}
+      else clearMicMiss();
+    }
     if(need.length>1&&source==='micrófono'){
-      const root=need.slice().sort((a,b)=>NOTES[a]-NOTES[b])[0];
       if(note===root){activity.attempts++;acceptStep(note);}
-      else wrongNote(note,root);
+      else wrongNote(note,root,source);
       return;
     }
     if(need.length>1){
-      if(!need.includes(note)){wrongNote(note,need[0]);return;}
+      if(!need.includes(note)){wrongNote(note,need[0],source);return;}
       if(!activity.collected.includes(note)) activity.collected.push(note);
       paintKeyFingers();
       if(!need.every(name=>activity.collected.includes(name))){showFeedback('correct','Sigue el acorde.',note);return;}
@@ -3020,7 +3052,7 @@
       return;
     }
     if(note===need[0]){activity.attempts++;acceptStep(note);}
-    else wrongNote(note,need[0]);
+    else wrongNote(note,need[0],source);
   }
   function shiftDay(days){const d=new Date();d.setDate(d.getDate()+days);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
   function updateStreak(){
@@ -3727,7 +3759,7 @@
       if(route==='diagnose') noteDiagnostic(frame);
       if(!frame.emit) return;
       if(route==='calibrate'&&(frame.emit==='Do'||frame.emit==='Do5')) markCalibrated(frame.emit);
-      else if(route==='play') handleNote(frame.emit,'micrófono');
+      else if(route==='play') handleNote(frame.emit,'micrófono',frame.confidence);
       else if(route==='musicianship') musicianshipNote(frame.emit);
       else if(route==='rhythm') rhythmHit(heardAt, true);
       else if(route==='composer') composerNote(frame.emit, true, true);
