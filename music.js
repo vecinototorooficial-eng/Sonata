@@ -746,13 +746,20 @@
     if(!lesson||!lesson.id) return false;
     if(completed[lesson.id]) return true;
     const index=list.findIndex(item=>item&&item.id===lesson.id);
+    const startId=placementStart(saved.placement&&saved.placement.level);
+    const startIndex=list.findIndex(item=>item&&item.id===startId);
+    const skipped=id=>{
+      const at=list.findIndex(item=>item&&item.id===id);
+      return startIndex>0&&at>=0&&at<startIndex;
+    };
+    if(skipped(lesson.id)) return true;
     const prevId=lesson.after||(index>0&&list[index-1]?list[index-1].id:'');
-    if(prevId&&!completed[prevId]) return false;
+    if(prevId&&!completed[prevId]&&!skipped(prevId)) return false;
     if(list.some((item,i)=>i>index&&item&&completed[item.id])) return true;
     const need=Math.min(3, Math.max(1, Math.round(Number(lesson.minStars)||1)));
     if(!prevId) return true;
     const row=completed[prevId];
-    const stars=row&&typeof row==='object'&&row.stars!=null?Number(row.stars):(row?2:0);
+    const stars=row&&typeof row==='object'&&row.stars!=null?Number(row.stars):(row?2:(skipped(prevId)?2:0));
     return stars>=need;
   }
   function filterSongs(songs, opts){
@@ -1118,6 +1125,18 @@
     if(goal<=5) return {warm:1, skill:1, song:2, review:1};
     if(goal<=10) return {warm:2, skill:3, song:3, review:2};
     return {warm:3, skill:4, song:5, review:3};
+  }
+  const PLACEMENT_START={beginner:'l1', reading:'l9', rhythm:'l10', confident:'l11'};
+  function placementStart(level){
+    return PLACEMENT_START[level]||'l1';
+  }
+  function placedBefore(lessonId, lessons, progress){
+    const list=Array.isArray(lessons)?lessons:LESSONS;
+    const saved=progress&&typeof progress==='object'?progress:{};
+    const startId=placementStart(saved.placement&&saved.placement.level);
+    const start=list.findIndex(item=>item&&item.id===startId);
+    const index=list.findIndex(item=>item&&item.id===lessonId);
+    return start>0&&index>=0&&index<start;
   }
   function suggestLevel(input){
     const reading=input.reading;
@@ -1920,7 +1939,7 @@
   const api = {
     NOTES:FREQ, LETTER, TREBLE_Y, BASS_Y, BEATS, LINES, LESSONS, SONGS, TECHNIQUE, COURSES, CHEST_RANGES,
     solfege, isBass, beats, effectiveBpm, bumpTempo, focusedPitches, normalizeEvent, normalizeScore, stepPitches, leadPitch, stepHand,
-    planSlices, suggestLevel, reviewDue, scheduleReview, addDays, GOAL_SONGS, upcomingWindow,
+    planSlices, suggestLevel, placementStart, placedBefore, reviewDue, scheduleReview, addDays, GOAL_SONGS, upcomingWindow,
     songGenre, songHand, filterSongs, placementFrame, lessonOpen, parseMidi, parseMusicXml, practiceMinutes, backingEvents, leadSymbol, leadChartNotes, leadMelody, duetNotes, courseStepDone, latencyFromTaps, latencyTapIndex, weekReport, skillScores, coachDrill, midiEvent, midiNoteName,
     earHighLow, earInterval, earChord, echoPattern, sightPhrase, sightPlan, sightExercise, nextSightLevel,
     rhythmPlan, rhythmPattern, rhythmDelta, rhythmLateLimit, rhythmClose, nextRhythmLevel,

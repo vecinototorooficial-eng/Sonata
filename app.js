@@ -335,6 +335,7 @@
     const goal=state.learnGoal||'fun';
     const song=todaySong();
     const lesson=nextPlanLesson();
+    const startTitle=lesson&&state.placement&&Music.placementStart(state.placement.level)!=='l1'?`La prueba te sitúa en ${clean(lesson.title)}. Las lecciones anteriores siguen disponibles.`:'';
     const warm=warmPlanLesson(lesson);
     const due=Music.reviewDue(state.reviewLog, dailyKey());
     const warmBtn=warm
@@ -355,7 +356,7 @@
     if(steps.every(step=>done.includes(step.id))) return `<section class="plan-card"><div class="eyebrow">SESIÓN DE HOY</div><h2>Sesión de hoy lista</h2><p>Has hecho el calentamiento, la habilidad, la canción, el repaso, el ejercicio de 5 minutos y la técnica. Mañana hay otra.</p></section>`;
     const next=steps.find(step=>!done.includes(step.id));
     const grid=steps.map(step=>step.node.replace('class="plan-step"', `class="plan-step${done.includes(step.id)?' done':''}${step.id===next.id?' current':''}"`)).join('');
-    return `<section class="plan-card"><div class="eyebrow">SESIÓN DE HOY · ${done.length} de ${steps.length}</div><h2><span>${LEVEL_NAME[state.placement.level]||'Principiante'}</span> · <span>${GOAL_NAME[goal]||GOAL_NAME.fun}</span></h2><p>Sigue el paso marcado. Los demás pueden esperar.</p><div class="plan-grid">${grid}<button class="plan-step" data-nav="musicianship"><b>Oído y lectura</b><small>4 min · juegos y teoría</small></button></div></section>`;
+    return `<section class="plan-card"><div class="eyebrow">SESIÓN DE HOY · ${done.length} de ${steps.length}</div><h2><span>${LEVEL_NAME[state.placement.level]||'Principiante'}</span> · <span>${GOAL_NAME[goal]||GOAL_NAME.fun}</span></h2><p>Sigue el paso marcado. Los demás pueden esperar.</p>${startTitle?`<p>${startTitle}</p>`:''}<div class="plan-grid">${grid}<button class="plan-step" data-nav="musicianship"><b>Oído y lectura</b><small>4 min · juegos y teoría</small></button></div></section>`;
   }
   let placePhase='intro', placeReading='bit', placeReadAt=0, placeReadMiss=0, placeScaleAt=0, placeScaleMiss=0, placeRhythmOn=0, placeBeatAt=0, placeTimer=null, placeCountLeft=0, placePlayBeat=0, placeHit=false;
   const PLACE_SCALE=['Do','Re','Mi','Fa','Sol'];
@@ -374,7 +375,9 @@
       const label=placeCountLeft>0?`Cuenta ${placeCountLeft}`:`Pulso ${Math.min(placePlayBeat+1,4)} de 4`;
       return `${heading('Ritmo','Toca Do en cada pulso. Hay cuatro.')}<section class="plan-card"><div class="metro"><span class="metro-dot" id="placeDot"></span><b id="placeBeat">${label}</b></div><p>Primero oyes cuatro pulsos. Luego toca el Do central en los cuatro siguientes.</p>${keyboardRow(['Do','Re','Mi','Fa','Sol'],'right',[1,2,4])}</section>`;
     }
-    return `${heading('¿Qué quieres conseguir?','El plan de hoy sigue esta elección.')}<section class="plan-card"><button class="btn" data-goal-choice="pop">CANCIONES POPULARES</button><button class="btn secondary" data-goal-choice="classical">MÚSICA CLÁSICA</button><button class="btn secondary" data-goal-choice="reading">LEER MÚSICA</button><button class="btn ghost" data-goal-choice="fun">PASARLO BIEN</button></section>`;
+    const levelNow=Music.suggestLevel({reading:placeReading, readMisses:placeReadMiss, scaleMistakes:placeScaleMiss, rhythmTries:4, rhythmOnTime:placeRhythmOn});
+    const startNow=getLesson(Music.placementStart(levelNow));
+    return `${heading('¿Qué quieres conseguir?','El plan de hoy sigue esta elección.')}<section class="plan-card"><p><span>Resultado:</span> <span>${LEVEL_NAME[levelNow]||'Principiante'}</span>. <span>Tu siguiente lección es ${clean(startNow.title)}.</span></p><button class="btn" data-goal-choice="pop">CANCIONES POPULARES</button><button class="btn secondary" data-goal-choice="classical">MÚSICA CLÁSICA</button><button class="btn secondary" data-goal-choice="reading">LEER MÚSICA</button><button class="btn ghost" data-goal-choice="fun">PASARLO BIEN</button></section>`;
   }
   function stopPlacePulse(){clearInterval(placeTimer);placeTimer=null;}
   function paintPlaceBeat(){
@@ -416,16 +419,17 @@
     state.learnGoal=goal;
     save();
     navigate('home');
-    toast('Plan de hoy listo.');
+    const startLesson=getLesson(Music.placementStart(state.placement.level));
+    toast(startLesson&&startLesson.id!=='l1'?`Empiezas en ${startLesson.title}.`:'Plan de hoy listo.');
   }
   function nextPlanLesson(){
-    let far=-1;
-    LESSONS.forEach((lesson,index)=>{if(state.completed[lesson.id]) far=index;});
-    for(let i=far+1;i<LESSONS.length;i++){
+    const startId=Music.placementStart(state.placement&&state.placement.level);
+    const start=Math.max(0, LESSONS.findIndex(lesson=>lesson.id===startId));
+    for(let i=start;i<LESSONS.length;i++){
       if(isLocked(LESSONS[i])||state.completed[LESSONS[i].id]) continue;
-      return LESSONS[i];
+      if(isAvailable(i)) return LESSONS[i];
     }
-    return LESSONS.find((item,index)=>!state.completed[item.id]&&!isLocked(item)&&isAvailable(index))||LESSONS[Math.max(0,far)]||LESSONS[0];
+    return LESSONS.find((item,index)=>!state.completed[item.id]&&!isLocked(item)&&isAvailable(index))||LESSONS[0];
   }
   function warmPlanLesson(skill){
     // If today's "new skill" is already completed (e.g. nothing else unlocked),
@@ -537,7 +541,8 @@
   }
   function home(){
     const l=nextPlanLesson();const i=Math.max(0, LESSONS.indexOf(l));const finish=completedCount();
-    const preview=LESSONS.slice(0,5).map((x,j)=>`<div class="mini-step ${state.completed[x.id]?'done':j===i?'current':''}"><i>${state.completed[x.id]?'✓':x.emoji}</i><b>${clean(x.title)}</b><small>${state.completed[x.id]?'Completada':j===i?'Siguiente':''}</small></div>`).join('');
+    const previewStart=Math.max(0, i-1);
+    const preview=LESSONS.slice(previewStart, previewStart+5).map((x)=>`<div class="mini-step ${state.completed[x.id]?'done':x.id===l.id?'current':''}"><i>${state.completed[x.id]?'✓':x.emoji}</i><b>${clean(x.title)}</b><small>${state.completed[x.id]?'Completada':x.id===l.id?'Siguiente':''}</small></div>`).join('');
     const nextChest=CHESTS.find(c=>!state.chests[c.id]);
     const chestLessonsLeft=nextChest?Math.max(0,nextChest.requires-finish):0;
     return `${heading(`¡Hola${state.email?' de nuevo':''}! 👋`,'Tu próxima sesión de piano empieza aquí.', '🎹 APRENDE A TU RITMO')}
@@ -558,16 +563,16 @@
       ${section('Misiones de hoy','Ver todas','missions')}
       <div class="mission-home-card"><span class="mission-home-icon">🎯</span><div><b>${MISSIONS.filter(m=>missionCount(m)>=m.goal&&!missionIsClaimed(m)).length?'¡Tienes recompensas disponibles!':'Practica y gana monedas extra'}</b><p>Misiones diarias, semanales y rachas. Completa ejercicios para conseguir skins.</p></div><button class="btn" data-nav="missions">Misiones</button></div>
       ${section('Tu camino musical','Ver lecciones','path')}
-      <button class="card path-preview" data-nav="path"><div class="eyebrow">UNIDAD 1 · FUNDAMENTOS</div><div class="mini-track">${preview}</div></button>
+      <button class="card path-preview" data-nav="path"><div class="eyebrow">UNIDAD ${l.unit} · ${l.unit===1?'FUNDAMENTOS':'NIVEL INTERMEDIO'}</div><div class="mini-track">${preview}</div></button>
       ${section('Tienda de skins','Ver tienda','shop')}
       <div class="reward-banner"><span class="emoji">🛍️</span><div><b>Personaliza tu piano</b><p>Consigue monedas abriendo cofres y cambia los colores de tu teclado.</p></div><button class="btn" data-nav="shop">TIENDA</button></div>
       ${section('Tus recompensas','Ver cofres','rewards')}
       <div class="reward-banner"><span class="emoji">🎁</span><div><b>${nextChest?`Próximo cofre: ${nextChest.name}`:'¡Todos los cofres conseguidos!'}</b><p>${nextChest?`Completa ${chestLessonsLeft} ${chestLessonsLeft===1?'lección':'lecciones'} más para desbloquearlo.`:'Has abierto toda la colección actual.'}</p></div><button class="btn gold" data-nav="rewards">COFRES</button></div>`;
   }
   function lessonRow(l,i){
-    const done=state.completed[l.id],locked=isLocked(l),available=isAvailable(i),disabled=!locked&&!available;
+    const done=state.completed[l.id],locked=isLocked(l),available=isAvailable(i),before=Music.placedBefore(l.id, LESSONS, state),disabled=!locked&&!available;
     let label=locked?'7,99 € / mes':done?'REPETIR':available?'EMPEZAR':'BLOQUEADO';
-    return `<article class="lesson-row ${done?'completed':''} ${available&&!done&&!locked?'current':''} ${locked?'premium-row':''}"><div class="lesson-symbol">${done?'✅':locked?'🔒':l.emoji}</div><div class="lesson-copy"><b>${clean(l.title)}</b><small><span>${clean(l.subtitle)}</span> · <span>${l.notes.length} notas</span></small>${done?`<div class="mini-stars">${'★'.repeat(done.stars)}${'☆'.repeat(3-done.stars)}</div>`:''}</div><button class="btn ${done||disabled?'secondary':''}" ${disabled?'disabled':''} data-lesson="${l.id}">${label}</button></article>`;
+    return `<article class="lesson-row ${done?'completed':''} ${available&&!done&&!locked&&!before?'current':''} ${locked?'premium-row':''}"><div class="lesson-symbol">${done?'✅':locked?'🔒':l.emoji}</div><div class="lesson-copy"><b>${clean(l.title)}</b><small><span>${clean(l.subtitle)}</span> · <span>${l.notes.length} notas</span></small>${done?`<div class="mini-stars">${'★'.repeat(done.stars)}${'☆'.repeat(3-done.stars)}</div>`:''}</div><button class="btn ${done||disabled?'secondary':''}" ${disabled?'disabled':''} data-lesson="${l.id}">${label}</button></article>`;
   }
   function path(){
     const units=[
