@@ -3566,7 +3566,7 @@
     const button=document.querySelector('#micOverlay.show button, #handChooser button, #handsReady, #rewardOverlay.show button');
     if(button) button.focus();
   }
-  let listenStateSource='',listenNoteSource='',quietSince=0;
+  let listenStateSource='',listenNoteSource='',quietSince=0,lastListenPaintAt=0;
   function paintMicStatus(){
     const label=micStatusNow();
     const text=Mic.copyKey(label);
@@ -3590,6 +3590,18 @@
       if(listening) button.removeAttribute('data-mic-ask');
       else button.setAttribute('data-mic-ask','');
     }
+
+    // Keep mic hint in sync even when the analyser loop is paused (permission denied, blocked, etc).
+    const hint=document.getElementById('micHint');
+    if(hint){
+      const now=performance.now();
+      const pausedByMute=label==='paused' && micSession.ignoreUntil && now<micSession.ignoreUntil;
+      const asked=micSession.wanted||micSession.permission==='granted'||micSession.permission==='denied'||label==='blocked'||label==='nosignal';
+      const showHint=asked&&(label==='nosignal'||label==='blocked'||(label==='paused'&&!pausedByMute));
+      const copy=showHint?Mic.quietCopy(label):'';
+      if(hint.dataset.copy!==copy){hint.dataset.copy=copy;hint.textContent=copy;}
+      hint.hidden=!showHint;
+    }
   }
   function paintListen(level,note,frequency,confidence){
     const label=micStatusNow();
@@ -3599,10 +3611,16 @@
     paintMicStatus();
     const now=performance.now();
     const quiet=!note && (level||0)<0.02;
+
+    const hadGap=lastListenPaintAt && now-lastListenPaintAt>1000;
+    // Start the "quiet" timer when we first observe quiet, or after we resume the analyser loop after a gap.
+    if(label==='listening' && quiet && (quietSince===0 || hadGap)) quietSince=now;
     if(label!=='listening' || !quiet) quietSince=now;
+    lastListenPaintAt=now;
     const stalled=label==='listening' && now-quietSince>2500;
     const asked=micSession.wanted||micSession.permission==='granted'||micSession.permission==='denied'||label==='blocked'||label==='nosignal';
-    const showHint=asked&&(label==='nosignal'||label==='blocked'||label==='paused'||stalled);
+    const pausedByMute=label==='paused' && micSession.ignoreUntil && now<micSession.ignoreUntil;
+    const showHint=asked&&(label==='nosignal'||label==='blocked'||(label==='paused'&&!pausedByMute)||stalled);
     const hint=document.getElementById('micHint');
     if(hint){
       const copy=showHint?Mic.quietCopy(stalled?'quiet':label):'';
@@ -3611,7 +3629,8 @@
     }
     const heard=document.getElementById('heardNote');
     const solfege=note?Music.solfege(note):'';
-    const nextHeard=note?`${solfege} (${LETTER[note]}) · ${pct}%`:(label==='listening'?`— · ${pct}%`:'—');
+    // Avoid aria-live spam by keeping the heard note text stable unless the detected note changes.
+    const nextHeard=note?`${solfege} (${LETTER[note]})`:'—';
     if(heard&&listenNoteSource!==nextHeard){listenNoteSource=nextHeard;heard.textContent=nextHeard;}
     const expected=route==='play'&&activity?Music.stepPitches(activity.notes[activity.index]||{}):[];
     if(heard) heard.classList.toggle('heard-ok',!!(note&&expected.includes(note)));
