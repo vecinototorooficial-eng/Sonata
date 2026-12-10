@@ -1130,6 +1130,22 @@
   function placementStart(level){
     return PLACEMENT_START[level]||'l1';
   }
+  function nextPlanIndex(lessons, progress, premium){
+    const list=Array.isArray(lessons)?lessons:[];
+    const completed=progress&&progress.completed&&typeof progress.completed==='object'?progress.completed:{};
+    const startId=placementStart(progress&&progress.placement&&progress.placement.level);
+    let start=list.findIndex(item=>item&&item.id===startId);
+    if(start<0) start=0;
+    const locked=lesson=>!!(lesson&&lesson.unit>1&&!lesson.free&&!premium);
+    for(let i=start;i<list.length;i++){
+      if(!list[i]||locked(list[i])||completed[list[i].id]) continue;
+      return i;
+    }
+    for(let i=list.length-1;i>=start;i--){
+      if(list[i]&&!locked(list[i])) return i;
+    }
+    return start;
+  }
   function placedBefore(lessonId, lessons, progress){
     const list=Array.isArray(lessons)?lessons:LESSONS;
     const saved=progress&&typeof progress==='object'?progress:{};
@@ -1939,7 +1955,7 @@
   const api = {
     NOTES:FREQ, LETTER, TREBLE_Y, BASS_Y, BEATS, LINES, LESSONS, SONGS, TECHNIQUE, COURSES, CHEST_RANGES,
     solfege, isBass, beats, effectiveBpm, bumpTempo, focusedPitches, normalizeEvent, normalizeScore, stepPitches, leadPitch, stepHand,
-    planSlices, suggestLevel, placementStart, placedBefore, reviewDue, scheduleReview, addDays, GOAL_SONGS, upcomingWindow,
+    planSlices, suggestLevel, placementStart, placedBefore, nextPlanIndex, reviewDue, scheduleReview, addDays, GOAL_SONGS, upcomingWindow,
     songGenre, songHand, filterSongs, placementFrame, lessonOpen, parseMidi, parseMusicXml, practiceMinutes, backingEvents, leadSymbol, leadChartNotes, leadMelody, duetNotes, courseStepDone, latencyFromTaps, latencyTapIndex, weekReport, skillScores, coachDrill, midiEvent, midiNoteName,
     earHighLow, earInterval, earChord, echoPattern, sightPhrase, sightPlan, sightExercise, nextSightLevel,
     rhythmPlan, rhythmPattern, rhythmDelta, rhythmLateLimit, rhythmClose, nextRhythmLevel,

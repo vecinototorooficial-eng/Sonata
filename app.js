@@ -425,15 +425,7 @@
     toast(startLesson&&startLesson.id!=='l1'?`Empiezas en ${startLesson.title}.`:'Plan de hoy listo.');
   }
   function nextPlanLesson(){
-    const startId=Music.placementStart(state.placement&&state.placement.level);
-    const start=Math.max(0, LESSONS.findIndex(lesson=>lesson.id===startId));
-    let firstUnlocked=null;
-    for(let i=start;i<LESSONS.length;i++){
-      if(isLocked(LESSONS[i])||state.completed[LESSONS[i].id]) continue;
-      if(isAvailable(i)) return LESSONS[i];
-      if(!firstUnlocked) firstUnlocked=LESSONS[i];
-    }
-    return firstUnlocked||LESSONS.find((item,index)=>!state.completed[item.id]&&!isLocked(item)&&isAvailable(index))||LESSONS[0];
+    return LESSONS[Music.nextPlanIndex(LESSONS, state, premiumAccess())]||LESSONS[0];
   }
   function warmPlanLesson(skill){
     // If today's "new skill" is already completed (e.g. nothing else unlocked),
