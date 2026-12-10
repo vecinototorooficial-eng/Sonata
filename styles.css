@@ -437,13 +437,30 @@ html[data-skin="night"] .practice-keyboard .white-key.is-safe{box-shadow:inset 0
   body:has(.lesson-stage) .staff,body:has(.lesson-stage) .music-staff-svg{height:250px}
 }
 .hand-rail{display:none;width:100%;margin:0 auto 4px}
-.hand-rail .place-keys{width:100%;height:78px}
-.hand-position{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:12px;background:#14324ccc}
-.hand-position-card{width:min(920px,100%);max-height:100%;overflow:auto;background:#fff;border-radius:18px;padding:14px 16px 16px;text-align:center}
-.hand-position-card h2{font-size:20px;line-height:1.25;margin:8px 0}
-.hand-position .btn{min-height:44px;margin-top:8px}
-.place-keys{width:100%;height:auto;max-height:168px}
-.place-staff{margin:8px auto;max-width:520px}
+.hand-rail .place-keys{width:100%;height:120px}
+.hand-position{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:8px;background:#14324ccc;overflow:auto}
+.hand-position-card{width:min(920px,100%);max-height:none;background:#fff;border-radius:18px;padding:6px 14px 8px;text-align:center}
+.hand-position-card h2{font-size:20px;line-height:1.2;margin:2px 0}
+.hand-position .btn{min-height:44px;margin-top:4px}
+.place-frame{display:flex;justify-content:center;margin:2px 0}
+.place-frame .place-keys{width:auto;max-width:100%;height:auto;max-height:min(34vh,275px)}
+.place-keys{width:100%;height:auto;max-height:none}
+.hand-rail .place-keys{max-height:120px;width:100%}
+.place-staff{margin:2px auto 0;max-width:440px;overflow:hidden}
+.hand-position .place-staff .staff,.hand-position .place-staff .staff.grand{height:112px;max-width:440px}
+.hand-position .place-staff .music-staff-svg,.hand-position .place-staff .staff.grand .music-staff-svg{height:112px}
+@media (max-height:520px){
+  .hand-position{padding:4px}
+  .hand-position-card{padding:4px 8px 6px}
+  .hand-position-card h2{font-size:16px;margin:0}
+  .hand-position .challenge-intro,.hand-position .mic-note{margin:2px 0;font-size:12px}
+  .place-frame .place-keys{max-height:104px}
+  .hand-position .place-staff,.hand-position .place-staff .staff,.hand-position .place-staff .staff.grand{max-height:56px;height:56px;margin:2px auto}
+  .hand-position .place-staff .music-staff-svg,.hand-position .place-staff .staff.grand .music-staff-svg{height:56px}
+  body:has(.lesson-stage) .hand-position .fall-board{height:56px;max-height:56px}
+  body:has(.lesson-stage) .hand-position .fall-hit{top:44px}
+  .hand-position .btn{min-height:40px;margin-top:2px}
+}
 .place-staff .staff{position:relative}
 .place-staff .staff:before{content:'';position:absolute;left:18%;top:6px;bottom:6px;width:2px;background:#f08a12;border-radius:2px}
 .rotate-overlay{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#12324d;color:#fff;text-align:center;padding:24px}
@@ -458,7 +475,7 @@ html[data-skin="night"] .practice-keyboard .white-key.is-safe{box-shadow:inset 0
 @media (orientation:landscape) and (max-height:430px) and (max-width:960px){
   body:has(.lesson-stage) .lesson-stage{display:grid;grid-template-columns:24% 76%;grid-template-areas:'target staff' 'rail rail' 'keyboard keyboard' 'feedback feedback';gap:2px 8px;align-items:center}
   body:has(.lesson-stage) .hand-rail{display:block;grid-area:rail;margin:0}
-  body:has(.lesson-stage) .hand-rail .place-keys{height:64px}
+  body:has(.lesson-stage) .hand-rail .place-keys{height:100px}
   body:has(.lesson-stage) .staff,body:has(.lesson-stage) .lesson-help{display:block!important}
   body:has(.lesson-stage) .staff{grid-area:staff;height:64px!important;margin:0}
   body:has(.lesson-stage) .music-staff-svg{height:64px}
