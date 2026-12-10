@@ -1351,7 +1351,7 @@
       if(step.dur==='w') return `<rect x="${x-8}" y="${y-6}" width="16" height="6" fill="${color}"/>`;
       if(step.dur==='h'||step.dur==='t') return `<rect x="${x-8}" y="${y}" width="16" height="6" fill="${color}"/>`;
       if(step.dur==='e') return `<path d="M${x-6} ${y-16} q10 6 2 14 q8 2 4 10" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round"/>`;
-      return `<path d="M${x-7} ${y-18} l8 8 l-6 3 l8 10 l-10 -2 l4 -8 l-8 -3 z" fill="${color}"/>`;
+      return `<path d="M${x+5} ${y-17}C${x-6} ${y-14} ${x+1} ${y-8} ${x-3} ${y-5}C${x+7} ${y-3} ${x-1} ${y+3} ${x+2} ${y+7}C${x-5} ${y+9} ${x+3} ${y+16} ${x-1} ${y+18}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
     }
     const clef = step.left.length && !step.right.length ? 'bass' : 'treble';
     const ids = clef==='bass' ? step.left : step.right;
