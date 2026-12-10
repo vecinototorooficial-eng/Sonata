@@ -140,7 +140,8 @@
     if(kind==='weak') return 'No baja la puntuación: la detección no fue clara.';
     if(kind==='late') return `✓ ¡Correcto! Tarde: llegó ${d.ms} ms después del pulso. La compensación guardada es ${d.latency} ms.`;
     if(kind==='early') return `✓ ¡Correcto! Pronto: llegó ${d.ms} ms antes del pulso.`;
-    if(kind==='on') return '✓ ¡Correcto! A tiempo.';
+    // Keep this exact token punctuation-free so i18n keys/patterns match correctly.
+    if(kind==='on') return '✓ ¡Correcto! A tiempo';
     if(kind==='rest') return 'Es un silencio. Sonó una nota y por eso cuenta como fallo. Espera el pulso.';
     if(kind==='missed') return 'Se pasó la nota: el pulso terminó antes de oírla, así que cuenta como fallo.';
     if(kind==='count') return 'Escucha la cuenta del metrónomo. Esa nota no cuenta todavía.';

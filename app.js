@@ -2638,7 +2638,7 @@
     const stage=document.getElementById('lessonStage'),label=document.getElementById('lessonFeedback');
     if(stage){stage.classList.remove('feedback-correct','feedback-wrong');if(status==='correct'||status==='wrong')stage.classList.add(status==='correct'?'feedback-correct':'feedback-wrong')}
     if(label){label.textContent=message;label.style.color=status==='correct'?'#138f53':status==='wrong'?'#d42d43':'#287fb9';}
-    if(note){const key=Array.from(document.querySelectorAll('.white-key')).find(el=>el.dataset.note===note);key?.classList.add(status==='correct'?'correct-flash':'wrong-flash');setTimeout(()=>key?.classList.remove('correct-flash','wrong-flash'),480)}
+    if(note){const key=Array.from(document.querySelectorAll('.white-key')).find(el=>el.dataset.note===note);if(status==='correct') key?.classList.add('correct-flash');else if(status==='wrong') key?.classList.add('wrong-flash');setTimeout(()=>key?.classList.remove('correct-flash','wrong-flash'),480)}
   }
   function noteView(){
     const mode=activity&&state.songViews&&state.songViews[activity.id];
