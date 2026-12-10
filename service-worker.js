@@ -1,4 +1,4 @@
-const CACHE = 'sonata-mvp-v63';
+const CACHE = 'sonata-mvp-v64';
 const ASSETS = ['./','./index.html','./app.html','./site.css','./site.js','./site-langs.js','./styles.css','./config.js','./app.js','./pitch.js','./music.js','./mic-session.js','./i18n.js','./i18n-packs.js','./i18n-landing.js','./manifest.webmanifest','./icons/favicon.png','./icons/icon-192.png','./icons/icon-512.png','./icons/maskable-512.png','./icons/mano-superpuesta.webp','./images/marketing/home.webp','./images/marketing/learn.webp','./images/marketing/songs.webp','./images/marketing/daily.webp','./images/marketing/chest.webp','./images/marketing/rewards.webp','./images/marketing/shop.webp','./images/marketing/hands.webp','./images/marketing/falling.webp','./images/marketing/rhythm.webp','./images/marketing/gym.webp','./images/marketing/es/home.webp','./images/marketing/es/learn.webp','./images/marketing/es/songs.webp','./images/marketing/es/daily.webp','./images/marketing/es/chest.webp','./images/marketing/es/rewards.webp','./images/marketing/es/shop.webp','./images/marketing/es/hands.webp','./images/marketing/es/falling.webp','./images/marketing/es/rhythm.webp','./images/marketing/es/gym.webp','./landing/','./landing/index.html','./landing/images/home.png','./landing/images/practice.png','./landing/images/songs.png','./privacy.html','./terms.html','./og.png','./sitemap.xml','./robots.txt'];
 const TIMEOUT_MS = 2500;
 function cached(req){
@@ -19,7 +19,10 @@ self.addEventListener('activate',e=>{
 });
 self.addEventListener('fetch',e=>{
   const req=e.request;
-  if(req.method!=='GET'||new URL(req.url).origin!==self.location.origin)return;
+  if(req.method!=='GET')return;
+  const url=new URL(req.url);
+  if(url.origin!==self.location.origin)return;
+  if(/\/guides(\/|$)/.test(url.pathname)||/\/guias(\/|$)/.test(url.pathname))return;
   e.respondWith(new Promise(resolve=>{
     let done=false;
     const timer=setTimeout(()=>{

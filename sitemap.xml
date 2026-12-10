@@ -18,4 +18,64 @@
   <url><loc>https://pianosonata.app/privacy.html</loc></url>
   <url><loc>https://pianosonata.app/terms.html</loc></url>
   <url><loc>https://pianosonata.app/app.html</loc></url>
+  <url>
+    <loc>https://pianosonata.app/guides/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pianosonata.app/guides/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pianosonata.app/es/guias/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pianosonata.app/guides/"/>
+  </url>
+  <url>
+    <loc>https://pianosonata.app/es/guias/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pianosonata.app/guides/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pianosonata.app/es/guias/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pianosonata.app/guides/"/>
+  </url>
+  <url>
+    <loc>https://pianosonata.app/guides/piano-chords.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pianosonata.app/guides/piano-chords.html"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pianosonata.app/es/guias/acordes-de-piano.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pianosonata.app/guides/piano-chords.html"/>
+  </url>
+  <url>
+    <loc>https://pianosonata.app/es/guias/acordes-de-piano.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pianosonata.app/guides/piano-chords.html"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pianosonata.app/es/guias/acordes-de-piano.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pianosonata.app/guides/piano-chords.html"/>
+  </url>
+  <url>
+    <loc>https://pianosonata.app/guides/hand-position.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pianosonata.app/guides/hand-position.html"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pianosonata.app/es/guias/posicion-de-las-manos.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pianosonata.app/guides/hand-position.html"/>
+  </url>
+  <url>
+    <loc>https://pianosonata.app/es/guias/posicion-de-las-manos.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pianosonata.app/guides/hand-position.html"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pianosonata.app/es/guias/posicion-de-las-manos.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pianosonata.app/guides/hand-position.html"/>
+  </url>
+  <url>
+    <loc>https://pianosonata.app/guides/reading-sheet-music.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pianosonata.app/guides/reading-sheet-music.html"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pianosonata.app/es/guias/leer-partituras.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pianosonata.app/guides/reading-sheet-music.html"/>
+  </url>
+  <url>
+    <loc>https://pianosonata.app/es/guias/leer-partituras.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pianosonata.app/guides/reading-sheet-music.html"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pianosonata.app/es/guias/leer-partituras.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pianosonata.app/guides/reading-sheet-music.html"/>
+  </url>
+  <url>
+    <loc>https://pianosonata.app/guides/first-steps.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pianosonata.app/guides/first-steps.html"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pianosonata.app/es/guias/primeros-pasos.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pianosonata.app/guides/first-steps.html"/>
+  </url>
+  <url>
+    <loc>https://pianosonata.app/es/guias/primeros-pasos.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pianosonata.app/guides/first-steps.html"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pianosonata.app/es/guias/primeros-pasos.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pianosonata.app/guides/first-steps.html"/>
+  </url>
 </urlset>
