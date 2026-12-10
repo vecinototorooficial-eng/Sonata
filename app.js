@@ -2402,6 +2402,7 @@
     listenStateSource='';listenNoteSource='';
     if(next==='play'&&activity) skipOtherHand();
     main.innerHTML=(pages[next]||home)();
+    paintMidiStatus();
     document.querySelectorAll('.nav-item').forEach(el=>{
       const on=el.dataset.nav===next||(next==='play'&&el.dataset.nav==='path')||((next==='courses'||next==='course')&&el.dataset.nav==='path');
       el.classList.toggle('selected', on);
@@ -3468,12 +3469,21 @@
     if(micContext){micContext.onstatechange=null;micContext.close().catch(()=>{});micContext=null}
     Mic.noteStopped(micSession);
   }
-  function paintPedal(){
+  function paintMidiStatus(){
     const node=document.getElementById('pedalState');
     if(node) node.textContent=sustainDown?'Pedal pulsado':'Pedal suelto';
+    const text=Music.midiStatus(midiInput&&{name:midiInput.name||'piano conectado'}, {wanted:!!state.midiOn, pedal:sustainDown, access:!!midiAccess});
     const status=document.getElementById('sourceStatus');
-    if(status&&midiInput) status.textContent=`MIDI activo: ${midiInput.name||'piano conectado'} · ${sustainDown?'Pedal pulsado':'Pedal suelto'}`;
+    if(status&&state.midiOn&&text) status.textContent=text;
+    const button=document.getElementById('enableMidi');
+    if(button){
+      const label=midiInput?'🎹 MIDI CONECTADO':state.midiOn?'🎹 MIDI DESCONECTADO':'🎹 MIDI';
+      if(button.textContent!==label) button.textContent=label;
+      button.classList.toggle('midi-live', !!midiInput);
+      button.classList.toggle('midi-wait', !!state.midiOn&&!midiInput);
+    }
   }
+  function paintPedal(){paintMidiStatus();}
   function onMidiMessage(event){
     const [status,data1,data2]=event.data||[];
     const message=Music.midiEvent(status,data1,data2);
@@ -3491,25 +3501,34 @@
     if(midiInput) midiInput.onmidimessage=null;
     midiInput=inputs.find(input=>input.id===id)||inputs.find(input=>input.id===state.midiId)||inputs[0]||null;
     sustainDown=false;
-    if(!midiInput){paintPedal();return;}
+    if(!midiInput){paintMidiStatus();return;}
     midiInput.onmidimessage=onMidiMessage;
-    const status=document.getElementById('sourceStatus');
-    if(status) status.textContent=`MIDI activo: ${midiInput.name||'piano conectado'} · rango Do4–Sol5`;
-    paintPedal();
+    paintMidiStatus();
   }
-  async function enableMIDI(){
-    if(!navigator.requestMIDIAccess){toast('MIDI no está disponible en este navegador.');return}
+  async function enableMIDI(silent){
+    if(!navigator.requestMIDIAccess){if(!silent)toast('MIDI no está disponible en este navegador.');paintMidiStatus();return}
     try{
       midiAccess=await navigator.requestMIDIAccess();
+      state.midiOn=true;
+      save();
       midiAccess.onstatechange=()=>{
         chooseMidiInput(state.midiId);
+        paintMidiStatus();
         if(route==='practice'&&!latencyTimer) navigate('practice');
       };
-      if(![...midiAccess.inputs.values()].length){toast('Conecta un piano MIDI y vuelve a probar.');if(route==='practice'&&!latencyTimer)navigate('practice');return;}
+      if(![...midiAccess.inputs.values()].length){
+        if(!silent) toast('Conecta un piano MIDI y vuelve a probar.');
+        paintMidiStatus();
+        if(route==='practice'&&!latencyTimer) navigate('practice');
+        return;
+      }
       chooseMidiInput(state.midiId);
-      toast('Piano MIDI conectado.');
+      if(!silent) toast('Piano MIDI conectado.');
       if(route==='practice'&&!latencyTimer) navigate('practice');
-    }catch(e){toast('No se pudo conectar el piano MIDI.')}
+    }catch(e){
+      paintMidiStatus();
+      if(!silent) toast('No se pudo conectar el piano MIDI.');
+    }
   }
   function cancelLatencyMeasure(){
     if(latencyTimer){clearTimeout(latencyTimer);latencyTimer=null;}
@@ -4126,7 +4145,7 @@
     if(e.target.closest('#clearSongFilters')){libraryQuery='';libraryGrade='';libraryGenre='';libraryHand='';libraryFav=false;navigate('songs');return}
     if(e.target.closest('#shareResult')){shareResult();return}
     if(e.target.closest('#fakeCheckout')){toast('Todavía no se realizan pagos en el MVP.');return}
-    if(e.target.closest('#resetProgress')){const ask='¿Quieres borrar el progreso de este perfil en este dispositivo?';if(confirm(window.SonataI18n?window.SonataI18n.translate(ask):ask)){const id=state.activeProfile;const fresh=hydrateLearner({});Object.assign(fresh,{micChoice:state.micChoice,centsTolerance:state.centsTolerance,micDebug:state.micDebug,bpm:state.bpm,metroClick:state.metroClick,rhythmOff:state.rhythmOff,dailyGoal:state.dailyGoal,streakFreeze:state.streakFreeze,dailyChestGate:state.dailyChestGate,waitMode:state.waitMode,tempoScale:state.tempoScale,loopGoal:state.loopGoal,loopAutoTempo:state.loopAutoTempo,noteNames:state.noteNames,noteNamesChosen:state.noteNamesChosen,backing:state.backing,duet:state.duet,reminders:state.reminders,latencyMs:state.latencyMs,midiId:state.midiId});fresh.activeProfile=id;fresh.roster=state.roster;fresh.library=state.library;state=fresh;coachIntent='';save();navigate('home');toast('Progreso de prueba borrado.')}return}
+    if(e.target.closest('#resetProgress')){const ask='¿Quieres borrar el progreso de este perfil en este dispositivo?';if(confirm(window.SonataI18n?window.SonataI18n.translate(ask):ask)){const id=state.activeProfile;const fresh=hydrateLearner({});Object.assign(fresh,{micChoice:state.micChoice,centsTolerance:state.centsTolerance,micDebug:state.micDebug,bpm:state.bpm,metroClick:state.metroClick,rhythmOff:state.rhythmOff,dailyGoal:state.dailyGoal,streakFreeze:state.streakFreeze,dailyChestGate:state.dailyChestGate,waitMode:state.waitMode,tempoScale:state.tempoScale,loopGoal:state.loopGoal,loopAutoTempo:state.loopAutoTempo,noteNames:state.noteNames,noteNamesChosen:state.noteNamesChosen,backing:state.backing,duet:state.duet,reminders:state.reminders,latencyMs:state.latencyMs,midiId:state.midiId,midiOn:state.midiOn});fresh.activeProfile=id;fresh.roster=state.roster;fresh.library=state.library;state=fresh;coachIntent='';save();navigate('home');toast('Progreso de prueba borrado.')}return}
     const profileButton=e.target.closest('[data-profile]');if(profileButton&&profileButton.dataset.profile!==state.activeProfile){adoptProfile(profileButton.dataset.profile);navigate('profile');return}
     const avatarButton=e.target.closest('[data-new-avatar]');if(avatarButton){draftAvatar=avatarButton.dataset.newAvatar;document.querySelectorAll('[data-new-avatar]').forEach(btn=>{const on=btn.dataset.newAvatar===draftAvatar;btn.classList.toggle('selected', on);btn.setAttribute('aria-pressed', on?'true':'false');});return}
     const removeProfile=e.target.closest('[data-delete-profile]');if(removeProfile){const ask='¿Quitar este perfil de este dispositivo?';if(confirm(window.SonataI18n?window.SonataI18n.translate(ask):ask)){const id=removeProfile.dataset.deleteProfile;if(!id||(state.roster||[]).length<2)return;const removingActive=state.activeProfile===id;if(!removingActive)syncLibrary();state.roster=state.roster.filter(person=>person.id!==id);delete state.library[id];if(removingActive)adoptProfile(state.roster[0].id,{skipSync:true});else save();navigate('family');toast('Perfil quitado.');}return}
@@ -4411,6 +4430,7 @@
     toast('Boceto guardado.');
   }
   syncHeader();navigate('home');document.documentElement.classList.add('sonata-interactiva');
+  if(state.midiOn) enableMIDI(true);
   openShare();
   window.addEventListener('hashchange', openShare);
   (function setupInstall(){
