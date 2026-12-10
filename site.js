@@ -13,6 +13,7 @@ var SONATA_STORES = {
       'nav.how': 'How it works',
       'nav.price': 'Plans',
       'nav.faq': 'Questions',
+      'nav.guides': 'Guides',
       'cta.start': 'Start free',
       'cta.plans': 'See plans',
       'cta.open': 'Open app',
@@ -226,6 +227,9 @@ var SONATA_STORES = {
     if (canon) canon.setAttribute('href', href);
     var og = document.querySelector('meta[property="og:url"]');
     if (og) og.setAttribute('content', href);
+    document.querySelectorAll('[data-guides]').forEach(function (node) {
+      node.setAttribute('href', activeLang === 'es' ? '/es/guias/' : '/guides/');
+    });
     document.querySelectorAll('img[data-shot]').forEach(function (img) {
       var name = img.getAttribute('data-shot');
       var folder = activeLang === 'es' ? 'es/' : '';

@@ -2,7 +2,7 @@ window.SONATA_SITE_LANGS = {
   es: {
     'meta.title': 'Sonata — Aprende piano en el navegador',
     'meta.desc': 'Sonata escucha con el micrófono o por MIDI y responde al momento. El primer curso, el plan del día, los cofres y los juegos básicos son gratis.',
-    'nav.how': 'Cómo funciona', 'nav.diff': 'Por qué Sonata', 'nav.game': 'Recompensas', 'nav.price': 'Planes', 'nav.faq': 'Preguntas',
+    'nav.how': 'Cómo funciona', 'nav.diff': 'Por qué Sonata', 'nav.game': 'Recompensas', 'nav.price': 'Planes', 'nav.faq': 'Preguntas', 'nav.guides': 'Guías',
     'cta.start': 'Empieza gratis', 'cta.plans': 'Ver planes', 'cta.open': 'Abrir app',
     'hero.kicker': 'Piano en el navegador',
     'hero.title': 'Aprende piano con el instrumento que ya tienes',
@@ -83,7 +83,7 @@ window.SONATA_SITE_LANGS = {
   fr: {
     'meta.title': 'Sonata — Apprendre le piano dans le navigateur',
     'meta.desc': 'Sonata écoute au micro ou en MIDI et répond tout de suite. Le premier cours, le plan du jour, les coffres et les jeux de base sont gratuits.',
-    'nav.how': 'Comment ça marche', 'nav.diff': 'Pourquoi Sonata', 'nav.game': 'Récompenses', 'nav.price': 'Formules', 'nav.faq': 'Questions',
+    'nav.how': 'Comment ça marche', 'nav.diff': 'Pourquoi Sonata', 'nav.game': 'Récompenses', 'nav.price': 'Formules', 'nav.faq': 'Questions', 'nav.guides': 'Guides',
     'cta.start': 'Commencer gratuitement', 'cta.plans': 'Voir les formules', 'cta.open': 'Ouvrir l’app',
     'hero.kicker': 'Le piano dans le navigateur',
     'hero.title': 'Apprenez le piano sur l’instrument que vous avez déjà',
@@ -164,7 +164,7 @@ window.SONATA_SITE_LANGS = {
   de: {
     'meta.title': 'Sonata — Klavier im Browser lernen',
     'meta.desc': 'Sonata hört über Mikrofon oder MIDI und antwortet sofort. Der erste Kurs, der Tagesplan, die Truhen und die einfachen Spiele sind kostenlos.',
-    'nav.how': 'So geht’s', 'nav.diff': 'Warum Sonata', 'nav.game': 'Belohnungen', 'nav.price': 'Preise', 'nav.faq': 'Fragen',
+    'nav.how': 'So geht’s', 'nav.diff': 'Warum Sonata', 'nav.game': 'Belohnungen', 'nav.price': 'Preise', 'nav.faq': 'Fragen', 'nav.guides': 'Anleitungen',
     'cta.start': 'Kostenlos starten', 'cta.plans': 'Preise ansehen', 'cta.open': 'App öffnen',
     'hero.kicker': 'Klavier im Browser',
     'hero.title': 'Lerne Klavier auf dem Instrument, das du schon hast',
@@ -245,7 +245,7 @@ window.SONATA_SITE_LANGS = {
   pt: {
     'meta.title': 'Sonata — Aprende piano no navegador',
     'meta.desc': 'A Sonata ouve pelo microfone ou por MIDI e responde na hora. O primeiro curso, o plano do dia, os baús e os jogos básicos são grátis.',
-    'nav.how': 'Como funciona', 'nav.diff': 'Porquê a Sonata', 'nav.game': 'Recompensas', 'nav.price': 'Planos', 'nav.faq': 'Perguntas',
+    'nav.how': 'Como funciona', 'nav.diff': 'Porquê a Sonata', 'nav.game': 'Recompensas', 'nav.price': 'Planos', 'nav.faq': 'Perguntas', 'nav.guides': 'Guias',
     'cta.start': 'Começar grátis', 'cta.plans': 'Ver planos', 'cta.open': 'Abrir a app',
     'hero.kicker': 'Piano no navegador',
     'hero.title': 'Aprende piano no instrumento que já tens',
@@ -326,7 +326,7 @@ window.SONATA_SITE_LANGS = {
   it: {
     'meta.title': 'Sonata — Impara il piano nel browser',
     'meta.desc': 'Sonata ascolta con il microfono o via MIDI e risponde subito. Il primo corso, il piano del giorno, i forzieri e i giochi di base sono gratis.',
-    'nav.how': 'Come funziona', 'nav.diff': 'Perché Sonata', 'nav.game': 'Ricompense', 'nav.price': 'Piani', 'nav.faq': 'Domande',
+    'nav.how': 'Come funziona', 'nav.diff': 'Perché Sonata', 'nav.game': 'Ricompense', 'nav.price': 'Piani', 'nav.faq': 'Domande', 'nav.guides': 'Guide',
     'cta.start': 'Inizia gratis', 'cta.plans': 'Vedi i piani', 'cta.open': 'Apri l’app',
     'hero.kicker': 'Il piano nel browser',
     'hero.title': 'Impara il piano sullo strumento che hai già',
