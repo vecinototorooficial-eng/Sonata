@@ -329,6 +329,7 @@
       contrast: source.contrast===true,
       quietFx: source.quietFx===true,
       leftHand: source.leftHand===true,
+      billingCanceled: source.billingCanceled===true,
       welcomeDone: source.welcomeDone===true,
       sessionDay: dateOk(source.sessionDay) ? source.sessionDay : '',
       sessionSteps: ['warm','skill','song','review','gym','coach'].filter(id=>Array.isArray(source.sessionSteps)&&source.sessionSteps.includes(id)),
@@ -1965,6 +1966,25 @@
       return {ok:false};
     }
   }
+  function euroAmount(cents){
+    const n=Math.max(0, Math.round(Number(cents)||0));
+    return `${Math.floor(n/100)},${String(n%100).padStart(2,'0')} €`;
+  }
+  function billingFacts(cfg, now){
+    if(!cfg||cfg.payments!==true) return null;
+    const month=euroAmount(cfg.prices&&cfg.prices.month&&cfg.prices.month.amount);
+    const year=euroAmount(cfg.prices&&cfg.prices.year&&cfg.prices.year.amount);
+    const start=now instanceof Date?now:new Date();
+    const end=new Date(start.getFullYear(), start.getMonth(), start.getDate());
+    end.setDate(end.getDate()+Math.max(1, Math.round(Number(cfg.trialDays)||7)));
+    const trialEnd=`${end.getFullYear()}-${String(end.getMonth()+1).padStart(2,'0')}-${String(end.getDate()).padStart(2,'0')}`;
+    return {
+      month, year, trialEnd,
+      summary:`Premium cuesta ${month} al mes o ${year} al año. La prueba de 7 días es solo del plan anual y termina el ${trialEnd}.`,
+      cancel:`Para cancelar, abre Perfil y pulsa Cancelar suscripción. Es un solo toque. Si lo haces antes del ${trialEnd}, el año no se cobra.`,
+      canceled:`Suscripción cancelada. El año que empezaría el ${trialEnd} no se cobra.`
+    };
+  }
   const api = {
     NOTES:FREQ, LETTER, TREBLE_Y, BASS_Y, BEATS, LINES, LESSONS, SONGS, TECHNIQUE, COURSES, CHEST_RANGES,
     solfege, isBass, beats, effectiveBpm, bumpTempo, focusedPitches, normalizeEvent, normalizeScore, stepPitches, leadPitch, stepHand,
@@ -1975,7 +1995,7 @@
     handsPlan, handsPattern, nextHandsLevel,
     improvGroove, improvList, improvInScale, improvBeatEvents, improvScore,
     quantizeBeat, sanitizeProjects, encodeMidi, midiFromName, encodeShare, decodeShare,
-    judgeTiming, midiStatus, pitchClass, noteDistance, micOctaveGlitch, micPenalty, scoreReason, prevDate, chestTier, rollChestReward, claimDecision, seasonEvent, seasonReward, sanitizeProgress, attachProfiles, PROFILE_AVATARS, sanitizeTakes, takeOverlay,
+    judgeTiming, midiStatus, pitchClass, noteDistance, micOctaveGlitch, micPenalty, scoreReason, euroAmount, billingFacts, prevDate, chestTier, rollChestReward, claimDecision, seasonEvent, seasonReward, sanitizeProgress, attachProfiles, PROFILE_AVATARS, sanitizeTakes, takeOverlay,
     drawCurrent, glyph, validateCatalog, cosmeticSet
   };
   if(typeof window!=='undefined') window.SonataMusic = api;
