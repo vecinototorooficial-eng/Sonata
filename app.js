@@ -3594,6 +3594,8 @@
     // Keep mic hint in sync even when the analyser loop is paused (permission denied, blocked, etc).
     const hint=document.getElementById('micHint');
     if(hint){
+      // When actively listening, paintListen owns micHint (quiet/stalled timer).
+      if(label==='listening') return;
       const now=performance.now();
       const pausedByMute=label==='paused' && micSession.ignoreUntil && now<micSession.ignoreUntil;
       const asked=micSession.wanted||micSession.permission==='granted'||micSession.permission==='denied'||label==='blocked'||label==='nosignal';
