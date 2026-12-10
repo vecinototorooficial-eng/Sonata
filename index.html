@@ -3,80 +3,314 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+(function () {
+  var q = location.search;
+  var standalone = false;
+  try { standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) {}
+  var forceApp = /(?:^|[?&])app=1(?:&|$)/.test(q);
+  var seeSite = /(?:^|[?&])site=1(?:&|$)/.test(q);
+  var hash = location.hash || '';
+  var shareLike = /^#v1\.(?:song|lesson|import|sketch)\./.test(hash);
+  if (shareLike) {
+    location.replace('app.html' + hash);
+    return;
+  }
+  if ((standalone || forceApp) && !seeSite) location.replace('app.html');
+})();
+</script>
 <meta name="theme-color" content="#218fe0">
-<meta name="description" content="Sonata: learn piano with interactive lessons, songs and rewards. Practice stays on this device.">
-<meta property="og:title" content="Sonata — Learn piano">
-<meta property="og:description" content="Free piano practice in the browser. Lessons, public-domain songs and a microphone that never leaves the device.">
+<meta name="description" content="Sonata listens with the microphone or MIDI and answers straight away. The first course, the daily plan, chests and basic games are free.">
+<meta name="robots" content="index,follow">
+<meta property="og:title" content="Sonata — Learn piano in the browser">
+<meta property="og:description" content="The first course is free. Sonata hears what you play and answers at once. No account.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://vecinototorooficial-eng.github.io/Sonata/">
-<meta property="og:image" content="https://vecinototorooficial-eng.github.io/Sonata/og.png">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:locale:alternate" content="de_DE">
+<meta property="og:locale:alternate" content="pt_PT">
+<meta property="og:locale:alternate" content="it_IT">
+<meta property="og:url" content="https://pianosonata.app/">
+<meta property="og:image" content="https://pianosonata.app/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="canonical" href="https://vecinototorooficial-eng.github.io/Sonata/">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Sonata">
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="canonical" href="https://pianosonata.app/" id="canonical">
+<link rel="alternate" hreflang="en" href="https://pianosonata.app/">
+<link rel="alternate" hreflang="es" href="https://pianosonata.app/?lang=es">
+<link rel="alternate" hreflang="fr" href="https://pianosonata.app/?lang=fr">
+<link rel="alternate" hreflang="de" href="https://pianosonata.app/?lang=de">
+<link rel="alternate" hreflang="pt" href="https://pianosonata.app/?lang=pt">
+<link rel="alternate" hreflang="it" href="https://pianosonata.app/?lang=it">
+<link rel="alternate" hreflang="x-default" href="https://pianosonata.app/">
 <link rel="icon" href="./icons/favicon.png" type="image/png">
-<link rel="stylesheet" href="./styles.css">
-<title>Sonata — Learn piano</title>
-<noscript><style>.offline-preview{display:block}</style></noscript>
-<style>
-/* Fallback visible cuando Android abre el archivo sin ejecutar JavaScript. */
-html:not(.sonata-interactiva) .bottom-nav{display:none!important}
-html:not(.sonata-interactiva) .brand,html:not(.sonata-interactiva) .top-avatar{pointer-events:none}
-.fallback-actions{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;margin:18px 0}
-.fallback-actions a{display:inline-block;border:0;border-radius:11px;padding:11px 14px;background:#1686d9;color:#fff;text-decoration:none;font-size:13px;font-weight:800}
-.fallback-actions a:nth-child(2){background:#7b64b1}
-.fallback-actions a:nth-child(3){background:#b7832c}
-.fallback-section{scroll-margin-top:75px;margin:14px 0;padding:15px;border:1px solid #dfeaf2;border-radius:13px;background:#fff;text-align:left}
-.fallback-section h2{font-size:16px;margin:0 0 6px}
-.fallback-section p{font-size:12px;margin:0;color:#68869b}
-</style>
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="./site.css">
+<title>Sonata — Learn piano in the browser</title>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Sonata",
+  "applicationCategory": "EducationalApplication",
+  "operatingSystem": "Web",
+  "url": "https://pianosonata.app/",
+  "description": "Learn piano in the browser. Sonata listens with the microphone or MIDI and answers straight away.",
+  "isAccessibleForFree": true,
+  "author": {"@type": "Person", "name": "José Valdivieso"},
+  "offers": [
+    {"@type": "Offer", "price": "0", "priceCurrency": "EUR", "description": "First course, daily plan, chests and basic games"},
+    {"@type": "Offer", "price": "7.99", "priceCurrency": "EUR", "description": "Premium monthly"},
+    {"@type": "Offer", "price": "49.99", "priceCurrency": "EUR", "description": "Premium yearly, with a 7-day trial"}
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "Do I need an account?", "acceptedAnswer": {"@type": "Answer", "text": "No. Progress stays in this browser."}},
+    {"@type": "Question", "name": "Is the microphone uploaded?", "acceptedAnswer": {"@type": "Answer", "text": "No. The sound is processed on the device to recognise the note."}},
+    {"@type": "Question", "name": "How much does Sonata cost?", "acceptedAnswer": {"@type": "Answer", "text": "The free plan includes the first course, the daily plan, chests and the basic games. Premium is €7.99 a month or €49.99 a year. The 7-day trial is only on the yearly plan."}},
+    {"@type": "Question", "name": "Does it work offline?", "acceptedAnswer": {"@type": "Answer", "text": "After the first visit, yes. Sonata can be installed and opened with no network."}}
+  ]
+}
+</script>
 </head>
 <body>
-<a class="skip-link" href="#mainContent">Saltar al contenido</a>
-<p id="offlineBanner" class="offline-banner" hidden role="status">Estás sin conexión. La práctica guardada sigue disponible.</p>
-<div id="app">
-  <header class="topbar">
-    <button class="brand" data-nav="home" aria-label="Sonata, ir al inicio"><span class="brand-icon">♫</span><span>sonata</span></button>
-    <div class="top-right"><label class="language-toggle" data-i18n-skip><span class="sr-only">Idioma</span><select id="languageSelect" aria-label="Idioma"><option value="es">Español</option><option value="en" selected>English</option><option value="pt">Português</option><option value="fr">Français</option><option value="it">Italiano</option><option value="de">Deutsch</option></select></label><span class="top-coins" id="topCoins"><span id="topCoinSlot" aria-hidden="true"></span> <b id="topCoinsValue" aria-hidden="true">0</b><span class="sr-only" id="topCoinsLabel">0 monedas</span></span><span class="top-xp"><span aria-hidden="true">✦</span> <b id="topXP">0</b> XP</span><button class="top-avatar" data-nav="profile" aria-label="Ir al perfil">P</button></div>
-  </header>
-  <div id="installHint" class="install-hint" hidden>
-    <p id="installText">Instala Sonata en la pantalla de inicio para abrirla como una aplicación.</p>
-    <div class="install-actions"><button class="btn" id="installNow" type="button" hidden>INSTALAR</button><button class="btn ghost" id="installDismiss" type="button">AHORA NO</button></div>
-  </div>
-  <main id="mainContent" tabindex="-1">
-<section class="offline-preview" aria-label="Inicio de Sonata">
-  <div style="max-width:640px;margin:26px auto;padding:22px;border:1px solid #dceaf4;border-radius:20px;background:#f7fbff;text-align:center">
-    <div style="font-size:44px">🎹</div>
-    <h1 style="font-size:24px;margin:10px 0;color:#195e98">Welcome to Sonata!</h1>
-    <p style="color:#617f98;line-height:1.5">Your app for learning piano, finishing lessons and earning chests.</p>
-    <p style="margin:18px 0;color:#496d89;font-size:13px"><strong>This viewer has not started the interactive app.</strong> To play lessons and open chests, open Sonata as a web page in Chrome, Safari or Edge. On Android, a file preview can also block JavaScript, so publish the app over HTTPS to try it reliably.</p>
-    <div style="padding:10px;background:white;border-radius:12px;font-size:13px">♫ 8 lessons · 🎂 Happy Birthday · 🎁 Chests · 🛍️ Shop</div>
-    <div class="fallback-actions" aria-label="Previews"><a href="#sonata-cursos">🎹 View lessons</a><a href="#sonata-songs">♫ Songs</a><a href="#sonata-cofres">🎁 View chests</a></div>
-    <div style="background:#fff3da;padding:12px;border-radius:12px;font-size:12px;color:#785f28;text-align:left"><strong>Notice:</strong> If you see this message, the game has not started. The links above show a static preview. To play and earn XP, open Sonata in a browser that runs JavaScript. For reliable mobile testing, publish the app at an HTTPS address.</div>
-    <section id="sonata-cursos" class="fallback-section"><h2>🎹 Lessons</h2><p>Meet the piano · Your first notes · Find middle C · Your first rhythm · Your first melody. To play them, open the app in Chrome from an HTTPS address.</p></section>
-    <section id="sonata-songs" class="fallback-section"><h2>♫ Songs</h2><p>C Walk · Blue Breeze · Happy Birthday · Road to Sunshine · Sonata Stars. Playback works in the interactive app.</p></section>
-    <section id="sonata-cofres" class="fallback-section"><h2>🎁 Chests</h2><p>Common · Rare · Epic · Legendary · Mythic. Rewards need the interactive app to save your progress.</p></section>
-  </div>
-</section>
-</main>
-  <nav class="bottom-nav" aria-label="Navegación principal">
-    <button data-nav="home" class="nav-item selected"><span class="nav-icon">⌂</span><span>Inicio</span></button>
-    <button data-nav="path" class="nav-item"><span class="nav-icon">♬</span><span>Aprender</span></button>
-    <button data-nav="songs" class="nav-item"><span class="nav-icon">♫</span><span>Canciones</span></button>
-    <button data-nav="rewards" class="nav-item"><span class="nav-icon">✦</span><span>Cofres</span></button>
-    <button data-nav="shop" class="nav-item"><span class="nav-icon">🛍</span><span>Tienda</span></button>
-    <button data-nav="profile" class="nav-item"><span class="nav-icon">◯</span><span>Perfil</span></button>
+<header class="site-header" id="siteHeader">
+  <a class="skip" href="#contenido">Skip to content</a>
+  <a class="logo" href="./index.html?site=1"><span class="logo-mark" aria-hidden="true">♫</span> sonata</a>
+  <nav class="top-nav" aria-label="Sections">
+    <a href="#como" data-i18n="nav.how">How it works</a>
+    <a href="#diferente" data-i18n="nav.diff">Why Sonata</a>
+    <a href="#juego" data-i18n="nav.game">Rewards</a>
+    <a href="#precios" data-i18n="nav.price">Plans</a>
+    <a href="#preguntas" data-i18n="nav.faq">Questions</a>
   </nav>
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <div class="overlay" id="rewardOverlay" aria-hidden="true"></div>
-  <div class="overlay" id="micOverlay" aria-hidden="true"></div>
+  <div class="top-actions">
+    <div class="lang-menu">
+      <span class="sr-only" id="langLabel">Language</span>
+      <button type="button" id="langButton" aria-haspopup="listbox" aria-expanded="false" aria-controls="langList" aria-labelledby="langLabel langButton">English</button>
+      <ul id="langList" role="listbox" aria-labelledby="langLabel" hidden>
+        <li role="option" tabindex="-1" id="lang-en" data-lang="en" aria-selected="true">English</li>
+        <li role="option" tabindex="-1" id="lang-es" data-lang="es">Español</li>
+        <li role="option" tabindex="-1" id="lang-fr" data-lang="fr">Français</li>
+        <li role="option" tabindex="-1" id="lang-de" data-lang="de">Deutsch</li>
+        <li role="option" tabindex="-1" id="lang-pt" data-lang="pt">Português</li>
+        <li role="option" tabindex="-1" id="lang-it" data-lang="it">Italiano</li>
+      </ul>
+    </div>
+    <a class="btn" href="app.html" data-get-app data-i18n="cta.start">Start free</a>
+  </div>
+</header>
+<main id="contenido">
+  <div class="wrap hero">
+    <div>
+      <p class="kicker" data-i18n="hero.kicker">Piano in the browser</p>
+      <h1 data-i18n="hero.title">Learn piano on the instrument you already have</h1>
+      <p class="lead" data-i18n="hero.lead">Sonata hears each note through the microphone or a MIDI keyboard and tells you at once whether it was right. No account. The first course is free.</p>
+      <div class="hero-actions">
+        <a class="btn" href="app.html" data-get-app data-i18n="cta.start">Start free</a>
+        <a class="btn-ghost" href="#precios" data-i18n="cta.plans">See plans</a>
+      </div>
+      <ul class="facts">
+        <li data-i18n="facts.1">The microphone stays on the device</li>
+        <li data-i18n="facts.2">No account</li>
+        <li data-i18n="facts.3">Public-domain songs and original melodies</li>
+      </ul>
+    </div>
+    <div class="phones">
+      <figure class="phone side"><img src="./images/marketing/learn.webp" data-shot="learn" width="540" height="1169" alt="Sonata lesson path" loading="lazy"></figure>
+      <figure class="phone"><img src="./images/marketing/home.webp" data-shot="home" width="540" height="1169" alt="Sonata home screen on a phone" data-i18n-alt="hero.alt" fetchpriority="high"></figure>
+      <figure class="phone side"><img src="./images/marketing/songs.webp" data-shot="songs" width="540" height="1169" alt="Sonata song library" loading="lazy"></figure>
+    </div>
+  </div>
+  <section class="section alt" id="como">
+    <div class="wrap">
+      <h2 data-i18n="how.title">How it works</h2>
+      <div class="steps">
+        <article class="card"><span class="step-no">1</span><h3 data-i18n="how.1.t">It listens</h3><p data-i18n="how.1.b">Use the microphone or a MIDI keyboard. The sound is analysed on the device and is not uploaded.</p></article>
+        <article class="card"><span class="step-no">2</span><h3 data-i18n="how.2.t">It answers</h3><p data-i18n="how.2.b">You know straight away if the note was right, and what comes next.</p></article>
+        <article class="card"><span class="step-no">3</span><h3 data-i18n="how.3.t">A plan for today</h3><p data-i18n="how.3.b">A short session, with the lesson that is yours for the day.</p></article>
+      </div>
+    </div>
+  </section>
+  <section class="section" id="dentro">
+    <div class="wrap">
+      <h2 data-i18n="feat.title">What is inside</h2>
+      <div class="features">
+        <article class="card"><h3 data-i18n="feat.1.t">Courses and songs</h3><p data-i18n="feat.1.b">A path of lessons, plus public-domain tunes and original melodies, ordered by level.</p></article>
+        <article class="card"><h3 data-i18n="feat.2.t">Games</h3><p data-i18n="feat.2.b">A rhythm game and a technique gym, so practice is not only one long piece.</p></article>
+        <article class="card"><h3 data-i18n="feat.3.t">Chests and streaks</h3><p data-i18n="feat.3.b">Finish the day, open a chest and keep the streak on this device.</p></article>
+        <article class="card"><h3 data-i18n="feat.4.t">Coloured fingers</h3><p data-i18n="feat.4.b">Hand guides mark each finger, from the thumb to the little finger, on the key you need.</p></article>
+        <article class="card"><h3 data-i18n="feat.5.t">MIDI</h3><p data-i18n="feat.5.b">A digital piano can connect with MIDI where the browser allows it. The on-screen keys and the letter keys still work.</p></article>
+        <article class="card"><h3 data-i18n="feat.6.t">Works offline</h3><p data-i18n="feat.6.b">After the first visit, Sonata opens without a network. It can be installed as an app.</p></article>
+      </div>
+    </div>
+  </section>
+  <section class="section alt" id="diferente">
+    <div class="wrap">
+      <h2 data-i18n="diff.title">Why Sonata is different</h2>
+      <p class="lead" data-i18n="diff.lead">These are things Sonata does today. The other column is only a general picture of many piano apps, not a review of any one of them, and it does not quote their prices.</p>
+      <div class="table-wrap">
+        <table class="compare">
+          <caption class="sr-only" data-i18n="diff.cap">What Sonata does, next to many other piano apps</caption>
+          <thead><tr><th scope="col" data-i18n="diff.h0"> </th><th scope="col">Sonata</th><th scope="col" data-i18n="diff.h2">Many piano apps</th></tr></thead>
+          <tbody>
+            <tr><th scope="row" data-i18n="diff.r1.k">Getting started</th><td data-i18n="diff.r1.us">Opens in the browser. You can add it to your home screen, and you do not have to install it from a store first.</td><td data-i18n="diff.r1.them">Often start with an app-store download.</td></tr>
+            <tr><th scope="row" data-i18n="diff.r2.k">Offline</th><td data-i18n="diff.r2.us">After the first visit, the app opens with no network.</td><td data-i18n="diff.r2.them">Depends on the app.</td></tr>
+            <tr><th scope="row" data-i18n="diff.r3.k">Listening</th><td data-i18n="diff.r3.us">Microphone or MIDI. Microphone audio is processed on the device. It is not recorded and it is not uploaded.</td><td data-i18n="diff.r3.them">Many listen with a microphone. What happens to that audio varies.</td></tr>
+            <tr><th scope="row" data-i18n="diff.r4.k">Fingers</th><td data-i18n="diff.r4.us">Lessons can show a hand guide that colours each finger on the key.</td><td data-i18n="diff.r4.them">Not something this page claims about other apps.</td></tr>
+            <tr><th scope="row" data-i18n="diff.r5.k">Free to start</th><td data-i18n="diff.r5.us">The first course, the daily plan, chests and the basic games are free. Some later songs are marked Premium. The purchase button in the app does not charge anything yet.</td><td data-i18n="diff.r5.them">Free tiers differ. This page does not list them.</td></tr>
+            <tr><th scope="row" data-i18n="diff.r6.k">Price</th><td data-i18n="diff.r6.us">€7.99 a month, or €49.99 a year. The 7-day trial is only on the yearly plan. Cancel during those days and the year is not charged.</td><td data-i18n="diff.r6.them">Prices are not compared here.</td></tr>
+            <tr><th scope="row" data-i18n="diff.r7.k">Account</th><td data-i18n="diff.r7.us">None. Progress stays in this browser.</td><td data-i18n="diff.r7.them">Many apps ask you to create an account before you play.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="shot-row">
+        <figure class="shot"><div class="phone small"><img src="./images/marketing/hands.webp" data-shot="hands" width="540" height="1169" alt="Coloured finger guide before a Sonata lesson" data-i18n-alt="alt.hands" loading="lazy"></div><figcaption data-i18n="cap.hands">Finger colours</figcaption></figure>
+        <figure class="shot"><div class="phone small"><img src="./images/marketing/falling.webp" data-shot="falling" width="540" height="1169" alt="A Sonata lesson with falling notes" data-i18n-alt="alt.fall" loading="lazy"></div><figcaption data-i18n="cap.fall">Falling notes</figcaption></figure>
+      </div>
+    </div>
+  </section>
+  <section class="section" id="repertorio">
+    <div class="wrap">
+      <h2 data-i18n="show.title">Real songs and real levels</h2>
+      <p class="lead" data-i18n="show.lead">These pieces and lessons are in the app now. Nothing here is a sample we do not ship.</p>
+      <div class="catalog">
+        <article class="song"><h3 data-i18n="show.1">Happy Birthday</h3><span data-i18n="show.1.m">Traditional · easy</span></article>
+        <article class="song"><h3 data-i18n="show.2">Twinkle, Twinkle</h3><span data-i18n="show.2.m">Public domain · easy</span></article>
+        <article class="song"><h3 data-i18n="show.3">Ode to Joy</h3><span data-i18n="show.3.m">Public domain · Beethoven</span></article>
+        <article class="song"><h3 data-i18n="show.4">Meet the piano</h3><span data-i18n="show.4.m">First course · white keys</span></article>
+        <article class="song"><h3 data-i18n="show.5">Both hands</h3><span data-i18n="show.5.m">Grand staff</span></article>
+        <article class="song"><h3 data-i18n="show.6">Rhythm figures</h3><span data-i18n="show.6.m">Quarter, half, whole, eighth</span></article>
+      </div>
+    </div>
+  </section>
+  <section class="section" id="para-quien">
+    <div class="wrap">
+      <h2 data-i18n="who.title">Who it is for</h2>
+      <div class="audience">
+        <article class="card"><h3 data-i18n="who.1.t">You are starting</h3><p data-i18n="who.1.b">The first course begins on the white keys. You can use the screen if you do not have a piano yet.</p></article>
+        <article class="card"><h3 data-i18n="who.2.t">You used to play</h3><p data-i18n="who.2.b">Pick songs, read the staff and put both hands together when you are ready. The path does not restart you at zero unless you want that.</p></article>
+        <article class="card"><h3 data-i18n="who.3.t">At home, including kids</h3><p data-i18n="who.3.b">Each person can keep a profile on this device. Coloured fingers show which one to use. There is no account to create.</p></article>
+      </div>
+    </div>
+  </section>
+  <section class="section alt" id="juego">
+    <div class="wrap">
+      <h2 data-i18n="game.title">Learning that feels like a game</h2>
+      <p class="lead" data-i18n="game.lead">Practice, then earn, then open a chest, then spend the coins in the shop. The coins are not real money, and the shop does not sell them.</p>
+      <ol class="steps game-steps">
+        <li class="card"><span class="step-no">1</span><h3 data-i18n="game.1.t">Practise</h3><p data-i18n="game.1.b">Finish a lesson, a song, or a short game: rhythm, sight-reading or the technique gym.</p></li>
+        <li class="card"><span class="step-no">2</span><h3 data-i18n="game.2.t">Earn</h3><p data-i18n="game.2.b">You receive XP. The first exercise you finish each day also gives 40 coins, and daily or weekly missions add more. A practice streak counts on the home screen.</p></li>
+        <li class="card"><span class="step-no">3</span><h3 data-i18n="game.3.t">Open a chest</h3><p data-i18n="game.3.b">The daily chest opens once after you practise. Five more chests open a single time, after enough lessons. Miss a day and the chest streak returns to bronze. What you already earned stays.</p></li>
+        <li class="card"><span class="step-no">4</span><h3 data-i18n="game.4.t">Spend in the shop</h3><p data-i18n="game.4.b">Coins buy keyboard looks, note styles and a celebration when you finish. They do not unlock lessons, and they are not bought with real money.</p></li>
+      </ol>
+      <div class="shot-row">
+        <figure class="shot"><div class="phone small"><img src="./images/marketing/daily.webp" data-shot="daily" width="540" height="1169" alt="Sonata daily plan and chest streak" data-i18n-alt="alt.daily" loading="lazy"></div><figcaption data-i18n="cap.daily">Daily plan</figcaption></figure>
+        <figure class="shot"><div class="phone small"><img src="./images/marketing/chest.webp" data-shot="chest" width="540" height="1169" alt="Opening a chest in Sonata" data-i18n-alt="alt.chest" loading="lazy"></div><figcaption data-i18n="cap.chest">A chest</figcaption></figure>
+        <figure class="shot"><div class="phone small"><img src="./images/marketing/rewards.webp" data-shot="rewards" width="540" height="1169" alt="Sonata chest collection and coins" data-i18n-alt="alt.rewards" loading="lazy"></div><figcaption data-i18n="cap.rewards">Rewards</figcaption></figure>
+        <figure class="shot"><div class="phone small"><img src="./images/marketing/shop.webp" data-shot="shop" width="540" height="1169" alt="Sonata shop, where coins buy keyboard looks" data-i18n-alt="alt.shop" loading="lazy"></div><figcaption data-i18n="cap.shop">Shop</figcaption></figure>
+        <figure class="shot"><div class="phone small"><img src="./images/marketing/rhythm.webp" data-shot="rhythm" width="540" height="1169" alt="Sonata rhythm game" data-i18n-alt="alt.rhythm" loading="lazy"></div><figcaption data-i18n="cap.rhythm">Rhythm game</figcaption></figure>
+        <figure class="shot"><div class="phone small"><img src="./images/marketing/gym.webp" data-shot="gym" width="540" height="1169" alt="Sonata technique gym" data-i18n-alt="alt.gym" loading="lazy"></div><figcaption data-i18n="cap.gym">Technique gym</figcaption></figure>
+      </div>
+    </div>
+  </section>
+  <section class="section" id="precios">
+    <div class="wrap">
+      <h2 data-i18n="price.title">Plain prices</h2>
+      <p class="lead" data-i18n="price.lead">No trial buried in small print. The 7-day trial is only on the yearly plan.</p>
+      <div class="prices">
+        <article class="price-card">
+          <p class="kicker" data-i18n="price.free.k">Free</p>
+          <p class="amount" data-i18n="price.free.n">€0</p>
+          <p data-i18n="price.free.b">The first course, the daily plan, chests and the basic games.</p>
+          <div class="price-actions"><a class="btn" href="app.html" data-get-app data-i18n="price.free.c">Start free</a></div>
+        </article>
+        <article class="price-card pro">
+          <p class="kicker" data-i18n="price.pro.k">Premium</p>
+          <p class="amount" data-i18n="price.pro.n">€7.99 / month</p>
+          <p class="year" data-i18n="price.pro.y">or €49.99 / year</p>
+          <p data-i18n="price.pro.b">The rest of the courses, the song library and the full practice tools. The yearly plan includes 7 days of trial. The monthly plan does not.</p>
+          <p class="note" data-i18n="price.pro.note">If you cancel during those 7 days, the year is not charged. Until in-app checkout is connected, nothing is billed: the button inside the app still says the purchase is not available.</p>
+          <div class="price-actions"><a class="btn secondary" href="app.html" data-get-app data-i18n="price.pro.c">See Premium in the app</a></div>
+        </article>
+      </div>
+    </div>
+  </section>
+  <section class="section" id="preguntas">
+    <div class="wrap">
+      <h2 data-i18n="faq.title">Questions</h2>
+      <div class="faq">
+        <details><summary data-i18n="faq.1.q">Do I need an account?</summary><p data-i18n="faq.1.a">No. Progress, profiles and settings stay in this browser.</p></details>
+        <details><summary data-i18n="faq.2.q">Is the microphone uploaded?</summary><p data-i18n="faq.2.a">No. The sound is processed on the device to recognise the note. It is not recorded and it is not sent to a server.</p></details>
+        <details><summary data-i18n="faq.3.q">Which piano do I need?</summary><p data-i18n="faq.3.a">An acoustic piano, a digital piano, the on-screen keys or the computer letters. MIDI works where the browser supports it.</p></details>
+        <details><summary data-i18n="faq.4.q">Does it work offline?</summary><p data-i18n="faq.4.a">After the first visit, yes. Sonata is a web app you can install and open without a network.</p></details>
+        <details><summary data-i18n="faq.5.q">How much does it cost?</summary><p data-i18n="faq.5.a">Free covers the first course, the daily plan, chests and the basic games. Premium is €7.99 a month or €49.99 a year. The 7-day trial is only on the yearly plan. Cancel during the trial and the year is not charged.</p></details>
+        <details><summary data-i18n="faq.6.q">When will it be in the stores?</summary><p data-i18n="faq.6.a">The web app is available now. The App Store and Google Play listings are not published yet.</p></details>
+        <details><summary data-i18n="faq.7.q">Are the coins real money?</summary><p data-i18n="faq.7.a">No. Coins come from practice and chests. The shop spends them on looks. They are not sold for real money, and they do not unlock lessons.</p></details>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="site-footer" id="siteFooter">
+  <div class="wrap foot-grid">
+    <div>
+      <a class="logo" href="./index.html?site=1" style="color:#fff"><span class="logo-mark" aria-hidden="true">♫</span> sonata</a>
+      <p data-i18n="foot.blurb">Piano practice in the browser. Made by José Valdivieso.</p>
+    </div>
+    <div>
+      <h2 data-i18n="foot.stores">Stores</h2>
+      <div class="store-pills">
+        <button class="pill" type="button" data-get-app><b>App Store</b><span data-i18n="soon">Coming soon</span></button>
+        <button class="pill" type="button" data-get-app><b>Google Play</b><span data-i18n="soon">Coming soon</span></button>
+      </div>
+    </div>
+    <div>
+      <h2>Sonata</h2>
+      <ul>
+        <li><a href="app.html" data-get-app data-i18n="cta.open">Open app</a></li>
+        <li><a href="./privacy.html" data-i18n="foot.privacy">Privacy</a></li>
+        <li><a href="./terms.html" data-i18n="foot.terms">Terms</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="wrap legal">© 2026 José Valdivieso</div>
+</footer>
+<div class="sheet-backdrop" id="getSheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" aria-describedby="sheetLead" tabindex="-1">
+    <div class="sheet-bar" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 id="sheetTitle" data-i18n="sheet.title">Get Sonata</h2>
+      <button class="sheet-close" type="button" data-sheet-close><span aria-hidden="true">×</span><span class="sr-only" data-i18n="sheet.close">Close</span></button>
+    </div>
+    <p id="sheetLead" data-i18n="sheet.lead">Choose where to use it. The web app opens now.</p>
+    <div class="sheet-options">
+      <a class="store-card" id="storeWeb" data-store="web" href="app.html">
+        <span class="suggest" data-suggest hidden>Suggested for this device</span>
+        <span class="kicker" data-i18n="sheet.web.k">Available now</span>
+        <strong data-i18n="sheet.web.t">Web app</strong>
+        <span data-i18n="sheet.web.b">Opens in this browser. You can install it on the home screen.</span>
+      </a>
+      <button class="store-card" type="button" id="storeAndroid" data-store="android">
+        <span class="suggest" data-suggest hidden>Suggested for this device</span>
+        <span class="soon" data-soon data-i18n="soon">Coming soon</span>
+        <strong data-i18n="sheet.and.t">Android</strong>
+        <span data-i18n="sheet.and.b">Google Play</span>
+      </button>
+      <button class="store-card" type="button" id="storeApple" data-store="apple">
+        <span class="suggest" data-suggest hidden>Suggested for this device</span>
+        <span class="soon" data-soon data-i18n="soon">Coming soon</span>
+        <strong data-i18n="sheet.apple.t">Apple</strong>
+        <span data-i18n="sheet.apple.b">App Store</span>
+      </button>
+    </div>
+  </div>
 </div>
-<script defer src="./i18n.js"></script>
-<script defer src="./music.js"></script>
-<script defer src="./mic-session.js"></script>
-<script defer src="./app.js"></script>
+<script src="./site-langs.js"></script>
+<script src="./site.js"></script>
 </body>
 </html>

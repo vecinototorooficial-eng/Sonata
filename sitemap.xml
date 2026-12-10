@@ -1,7 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://vecinototorooficial-eng.github.io/Sonata/</loc></url>
-  <url><loc>https://vecinototorooficial-eng.github.io/Sonata/landing/</loc></url>
-  <url><loc>https://vecinototorooficial-eng.github.io/Sonata/privacy.html</loc></url>
-  <url><loc>https://vecinototorooficial-eng.github.io/Sonata/terms.html</loc></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://pianosonata.app/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pianosonata.app/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pianosonata.app/?lang=es"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://pianosonata.app/?lang=fr"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pianosonata.app/?lang=de"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://pianosonata.app/?lang=pt"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://pianosonata.app/?lang=it"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pianosonata.app/"/>
+  </url>
+  <url><loc>https://pianosonata.app/?lang=es</loc></url>
+  <url><loc>https://pianosonata.app/?lang=fr</loc></url>
+  <url><loc>https://pianosonata.app/?lang=de</loc></url>
+  <url><loc>https://pianosonata.app/?lang=pt</loc></url>
+  <url><loc>https://pianosonata.app/?lang=it</loc></url>
+  <url><loc>https://pianosonata.app/privacy.html</loc></url>
+  <url><loc>https://pianosonata.app/terms.html</loc></url>
+  <url><loc>https://pianosonata.app/app.html</loc></url>
 </urlset>
