@@ -75,7 +75,7 @@ assert.match(reminders, /hello@pianosonata\.app/);
 assert.match(reminders, /https:\/\/pianosonata\.app\/app\.html/);
 assert.doesNotMatch(reminders, /Nyserra|contacto@ejemplo/);
 const sw = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
-assert.match(sw, /sonata-mvp-v70/);
+assert.match(sw, /sonata-mvp-v71/);
 assert.match(sw, /\.\/icons\/apple-touch-icon\.png/);
 assert.match(sw, /\.\/icons\/logo-horizontal\.png/);
 assert.match(sw, /\.\/og\.png/);

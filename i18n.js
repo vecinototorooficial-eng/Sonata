@@ -310,7 +310,6 @@
   "Nuevo reto: tres notas a la vez.": "New challenge: three notes at once.",
   "Nuevo reto: las dos manos con ritmos distintos.": "New challenge: both hands in different rhythms.",
   "Nuevo reto: más rápido y sin la guía de los dedos.": "New challenge: faster, without the finger guide.",
-  "No volver a mostrar para esta lección": "Don't show this again for this lesson",
   "Consigue al menos dos estrellas en la lección anterior.": "Earn at least two stars on the previous lesson.",
   "UNIDAD 2 · MÁS NOTAS · GRATIS": "UNIT 2 · MORE NOTES · FREE",
   "UNIDAD 2 · MÁS NOTAS · PREMIUM": "UNIT 2 · MORE NOTES · PREMIUM",
