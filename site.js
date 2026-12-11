@@ -79,7 +79,7 @@ var SONATA_STORES = {
       'price.pro.n': '€7.99 / month',
       'price.pro.y': 'or €49.99 / year',
       'price.pro.b': 'The rest of the courses, the song library and the full practice tools. The yearly plan includes 7 days of trial. The monthly plan does not.',
-      'price.pro.note': 'If you cancel during those 7 days, the year is not charged. José Valdivieso sells Premium. Questions: hello@pianosonata.app.',
+      'price.pro.note': 'If you cancel during those 7 days, the year is not charged. Questions: hello@pianosonata.app.',
       'price.pro.c': 'See Premium in the app',
       'faq.title': 'Questions',
       'faq.1.q': 'Do I need an account?',
@@ -160,7 +160,7 @@ var SONATA_STORES = {
       'sheet.apple.b': 'App Store',
       'soon': 'Coming soon',
       'suggest': 'Suggested for this device',
-      'foot.blurb': 'Piano practice in the browser. Made by José Valdivieso.',
+      'foot.blurb': 'Piano practice in the browser.',
       'foot.privacy': 'Privacy',
       'foot.terms': 'Terms',
       'foot.stores': 'Stores'

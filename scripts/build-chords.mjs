@@ -115,7 +115,7 @@ function page(chord, lang) {
   <p class="note">${note}</p>
 </main>
 <footer class="g-footer wrap">
-  <p>© 2026 José Valdivieso</p>
+  <p>© 2026 Sonata</p>
   <p><a href="${library}">${lang === 'es' ? 'Todos los acordes' : 'All chords'}</a></p>
 </footer>
 <script src="/guides/chord.js"></script>
@@ -182,7 +182,7 @@ function indexPage(list, lang) {
     <section><h2>${lang === 'es' ? 'Menores' : 'Minor'}</h2><ul>${items(true)}</ul></section>
   </div>
 </main>
-<footer class="g-footer wrap"><p>© 2026 José Valdivieso</p></footer>
+<footer class="g-footer wrap"><p>© 2026 Sonata</p></footer>
 </body>
 </html>
 `;

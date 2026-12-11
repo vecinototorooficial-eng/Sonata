@@ -10,7 +10,7 @@ Aplicación web progresiva (PWA) diseñada para probarse en Android, iPhone y Ch
 - 4 canciones de práctica originales (2 gratuitas, 2 de nivel intermedio).
 - 5 cofres de rarezas, desbloqueados al completar 1, 2, 4, 6 y 8 lecciones. Cada cofre se abre una sola vez. XP y monedas se guardan en el navegador.
 - Progreso conservado con localStorage del dispositivo.
-- Premium: 7,99 € al mes o 49,99 € al año, vendido por José Valdivieso. La prueba de 7 días es solo del plan anual.
+- Premium: 7,99 € al mes o 49,99 € al año. La prueba de 7 días es solo del plan anual.
 - Cuenta por enlace de correo para la suscripción. El progreso de práctica sigue en este navegador.
 - Manifest, iconos y service worker para instalación y funcionamiento básico sin conexión tras la primera carga.
 
