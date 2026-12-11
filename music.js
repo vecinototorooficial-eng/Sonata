@@ -2084,6 +2084,122 @@
       canceled:`Suscripción cancelada. El año que empezaría el ${trialEnd} no se cobra.`
     };
   }
+  // ---- Sincronización de progreso entre dispositivos ----
+  const SYNC_DEVICE_KEYS=['entitlement','email','micChoice','micDebug','midiId','midiOn','latencyMs','centsTolerance','takes','billingCanceled','survey'];
+  const SYNC_MAX=['xp','coins','streak','bestStreak','dailyChestStreak','freezeTokens','skinBonusDays','sightLevel','rhythmLevel','handsLevel'];
+  const SYNC_DATES=['lastDay','dailyCoinDate','dailyChestDate','eventChestMonth','reminderDate'];
+  const SYNC_UNION=['ownedSkins','ownedNoteSkins','ownedCelebrations','favourites','recentSongs','practiceDays','invites','handPosSkip','userSongs','projects','improvTakes','sessionHistory'];
+  const SYNC_DEEP=['completed','gym','songScores','chests','practiceLog','missedNotes','sessionDays','missionStats','claimedMissions','musicianship'];
+  const SYNC_OR=['welcomeDone','funnelDone','noteNamesChosen'];
+  const SYNC_CAPS={recentSongs:12,improvTakes:20,sessionHistory:30,projects:8,userSongs:60};
+  const isPlain=value=>!!value&&typeof value==='object'&&!Array.isArray(value);
+  const clone=value=>value===undefined?undefined:JSON.parse(JSON.stringify(value));
+  function profilesOf(source){
+    const attached=attachProfiles(source);
+    const library={};
+    Object.entries(attached.library).forEach(([id,snap])=>{if(isPlain(snap)) library[id]=snap;});
+    const roster=attached.roster.filter(item=>library[item.id]);
+    return {activeProfile:library[attached.activeProfile]?attached.activeProfile:(roster[0]&&roster[0].id)||'p1', roster, library};
+  }
+  function learnerHasProgress(learner){
+    const s=isPlain(learner)?learner:{};
+    const count=value=>isPlain(value)?Object.keys(value).length:(Array.isArray(value)?value.length:0);
+    return (Number(s.xp)||0)>0||(Number(s.coins)||0)>0||(Number(s.streak)||0)>0
+      ||['completed','songScores','chests','gym','practiceLog','sessionDays','claimedMissions'].some(key=>count(s[key])>0)
+      ||['userSongs','favourites','projects','improvTakes','practiceDays','ownedSkins'].some(key=>key==='ownedSkins'?count(s[key])>1:count(s[key])>0);
+  }
+  function hasMeaningfulProgress(state){
+    const profiles=profilesOf(state);
+    return Object.values(profiles.library).some(learnerHasProgress);
+  }
+  function progressPayload(state){
+    const profiles=profilesOf(state);
+    const library={};
+    Object.entries(profiles.library).forEach(([id,snap])=>{
+      const copy=clone(snap)||{};
+      SYNC_DEVICE_KEYS.forEach(key=>{delete copy[key];});
+      if(copy.noteNamesChosen!==true) delete copy.noteNames; // sigue al idioma de cada dispositivo
+      library[id]=copy;
+    });
+    return {version:1, activeProfile:profiles.activeProfile, roster:clone(profiles.roster), library};
+  }
+  function unionList(key,first,second){
+    const out=[];const seen=new Set();
+    [first,second].forEach(list=>{
+      (Array.isArray(list)?list:[]).forEach(item=>{
+        if(item==null) return;
+        const id=isPlain(item)&&item.id!=null?'id:'+item.id:JSON.stringify(item);
+        if(seen.has(id)) return;
+        seen.add(id);out.push(item);
+      });
+    });
+    if(key==='practiceDays') out.sort();
+    const cap=SYNC_CAPS[key];
+    return cap&&out.length>cap?(key==='recentSongs'?out.slice(0,cap):out.slice(-cap)):out;
+  }
+  function deepMerge(first,second){
+    if(isPlain(first)&&isPlain(second)){
+      const out={};
+      new Set([...Object.keys(first),...Object.keys(second)]).forEach(key=>{
+        out[key]=key in first?(key in second?deepMerge(first[key],second[key]):first[key]):second[key];
+      });
+      return out;
+    }
+    if(typeof first==='number'&&typeof second==='number') return Math.max(first,second);
+    if(Array.isArray(first)&&Array.isArray(second)) return unionList('',first,second);
+    return first===undefined||first===null?second:first;
+  }
+  // first = lado preferido en los valores sueltos (ajustes, perfil); nunca se pierde progreso del otro.
+  function mergeLearner(first,second){
+    const a=isPlain(first)?first:{};
+    const b=isPlain(second)?second:{};
+    const out={...b,...a};
+    new Set([...Object.keys(a),...Object.keys(b)]).forEach(key=>{
+      const x=a[key],y=b[key];
+      if(SYNC_MAX.includes(key)) out[key]=Math.max(Number(x)||0,Number(y)||0);
+      else if(SYNC_DATES.includes(key)) out[key]=[x,y].filter(v=>typeof v==='string'&&v).sort().pop()||'';
+      else if(SYNC_UNION.includes(key)) out[key]=unionList(key,x,y);
+      else if(SYNC_DEEP.includes(key)) out[key]=deepMerge(x,y)||{};
+      else if(SYNC_OR.includes(key)) out[key]=!!(x||y);
+      else if(x===undefined||x===null) out[key]=y;
+    });
+    return out;
+  }
+  // local y cloud: estados completos o cargas de progressPayload. preferCloud decide ajustes sueltos y perfil.
+  function mergeProgressStates(local, cloud, options){
+    const opts=options||{};
+    const here=profilesOf(local);
+    const there=profilesOf(cloud);
+    const cloudOnly=cloud&&isPlain(cloud)&&Object.keys(cloud).length>0;
+    if(!cloudOnly) return {activeProfile:here.activeProfile, roster:here.roster, library:here.library};
+    const localHas=Object.values(here.library).some(learnerHasProgress);
+    const adopt=opts.adoptCloud===true||!localHas;
+    const preferCloud=adopt||opts.preferCloud===true;
+    const keepDevice=(id,learner)=>{
+      const mine=here.library[id];
+      SYNC_DEVICE_KEYS.forEach(key=>{
+        if(mine&&key in mine) learner[key]=mine[key]; else delete learner[key];
+      });
+      return learner;
+    };
+    const library={};
+    const ids=[...new Set([...(preferCloud?[...Object.keys(there.library),...Object.keys(here.library)]:[...Object.keys(here.library),...Object.keys(there.library)])])];
+    ids.forEach(id=>{
+      const mine=here.library[id],theirs=there.library[id];
+      if(adopt) library[id]=keepDevice(id,clone(theirs||mine));
+      else if(mine&&theirs) library[id]=keepDevice(id,mergeLearner(preferCloud?theirs:mine,preferCloud?mine:theirs));
+      else library[id]=clone(mine||theirs);
+    });
+    const order=preferCloud?[there.roster,here.roster]:[here.roster,there.roster];
+    const roster=[];
+    order.forEach(list=>list.forEach(item=>{
+      if(library[item.id]&&!roster.some(r=>r.id===item.id)&&roster.length<12) roster.push(clone(item));
+    }));
+    const wanted=adopt?there.activeProfile:here.activeProfile;
+    const activeProfile=roster.some(r=>r.id===wanted)?wanted:(roster[0]&&roster[0].id)||'p1';
+    return {activeProfile, roster, library};
+  }
+
   const api = {
     NOTES:FREQ, LETTER, TREBLE_Y, BASS_Y, BEATS, LINES, LESSONS, SONGS, TECHNIQUE, COURSES, CHEST_RANGES,
     solfege, isBass, beats, effectiveBpm, bumpTempo, focusedPitches, normalizeEvent, normalizeScore, stepPitches, leadPitch, stepHand,
@@ -2095,7 +2211,8 @@
     improvGroove, improvList, improvInScale, improvBeatEvents, improvScore,
     quantizeBeat, sanitizeProjects, encodeMidi, midiFromName, encodeShare, decodeShare,
     judgeTiming, midiStatus, pitchClass, noteDistance, micOctaveGlitch, micPenalty, scoreReason, chordBySlug, chordDrill, euroAmount, billingFacts, prevDate, chestTier, rollChestReward, claimDecision, seasonEvent, seasonReward, sanitizeProgress, premiumOffer, attachProfiles, PROFILE_AVATARS, sanitizeTakes, takeOverlay,
-    drawCurrent, glyph, validateCatalog, cosmeticSet
+    drawCurrent, glyph, validateCatalog, cosmeticSet,
+    mergeProgressStates, progressPayload, hasMeaningfulProgress, SYNC_DEVICE_KEYS
   };
   if(typeof window!=='undefined') window.SonataMusic = api;
   if(typeof module!=='undefined') module.exports = api;
