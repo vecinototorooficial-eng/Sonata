@@ -260,13 +260,13 @@ function shell(page, lang, other) {
 <meta property="og:type" content="article">
 <meta property="og:image" content="${ORIGIN}/og.png">
 <meta name="theme-color" content="#218fe0">
-<link rel="icon" href="/icons/favicon.png?v=69">
+<link rel="icon" href="/icons/favicon.png?v=70">
 <link rel="stylesheet" href="/guides/guides.css">
 </head>
 <body>
 <a class="skip" href="#contenido">${lang === 'es' ? 'Saltar al contenido' : 'Skip to content'}</a>
 <header class="g-header">
-  <a class="logo" href="${home}"><img class="logo-mark" src="/icons/icon-192.png?v=69" alt="Sonata" width="34" height="34"> sonata</a>
+  <a class="logo" href="${home}"><img class="logo-mark" src="/icons/icon-192.png?v=70" alt="Sonata" width="34" height="34"> sonata</a>
   <nav aria-label="${label}">
     <a href="${guidesHome}"${page.file.endsWith('index.html') ? ' aria-current="page"' : ''}>${label}</a>
     <a href="/app.html">${lang === 'es' ? 'Abrir la app' : 'Open the app'}</a>

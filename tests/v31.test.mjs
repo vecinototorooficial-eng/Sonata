@@ -11,7 +11,7 @@ for (const id of added) {
   assert.ok(song, id);
   assert.ok(grades.has(song.grade), id);
   assert.ok(genres.has(song.genre), id);
-  assert.equal(song.premium, false, id);
+  assert.equal(song.premium, true, id);
   const notes = music.normalizeScore(song.notes);
   assert.ok(notes.length >= 8, id);
   notes.forEach(step => {
