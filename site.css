@@ -75,12 +75,10 @@ a { color: var(--deep); }
 .logo-mark {
   width: 34px;
   height: 34px;
-  display: grid;
-  place-items: center;
-  border-radius: 10px;
-  background: var(--blue);
-  color: #fff;
-  font-size: 18px;
+  border-radius: 22%;
+  object-fit: cover;
+  display: block;
+  background: transparent;
 }
 .top-nav { display: flex; gap: 16px; margin-right: auto; }
 .top-nav a { color: var(--ink); text-decoration: none; font-weight: 600; font-size: 15px; }

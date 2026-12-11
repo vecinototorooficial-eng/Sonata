@@ -162,12 +162,21 @@
   applyMicChoice();
   let libraryQuery='', libraryGrade='', libraryGenre='', libraryHand='', libraryFav=false;
   let metroTimer=null, metroTick=null, restTimer=null, performTimer=null, fallRaf=0, practiceStamp=0, practicePortraitHeld=false, chestClock=null;
+  let offerStep='', offerPlan='year', payBusy=false, payComplete=false, stripeHandle=null, stripeElements=null, stripePayment=null, payMode='setup';
   let midiInput=null,midiAccess=null,sustainDown=false,latencyExpect=[],latencyHits=[],latencyTimer=null,latencyClickTimers=[],toastTimeout,feedbackTimer=null,demoTimer=null;
   const main=document.getElementById('mainContent');
   const clean = value => String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const normalize = value => String(value||'').trim().toLowerCase();
   const completedCount = () => LESSONS.filter(l=>state.completed[l.id]).length;
-  const premiumAccess = () => false;
+  const premiumAccess = () => {
+    const cfg=window.SONATA_CONFIG;
+    if(!cfg||cfg.payments!==true) return false;
+    const ent=state&&state.entitlement;
+    if(!ent) return false;
+    if(ent.status!=='active'&&ent.status!=='trialing') return false;
+    if(!Number.isFinite(ent.until)||!ent.until||ent.until<=Date.now()) return false;
+    return true;
+  };
   const isLocked = lesson => lesson.unit>1 && !lesson.free && !premiumAccess();
   const songLocked = song => song.premium && !premiumAccess();
   const isAvailable = index => Music.lessonOpen(LESSONS[index], LESSONS, state);
@@ -567,7 +576,7 @@
   }
   function lessonRow(l,i){
     const done=state.completed[l.id],locked=isLocked(l),available=isAvailable(i),before=Music.placedBefore(l.id, LESSONS, state),disabled=!locked&&!available;
-    let label=locked?'7,99 € / mes':done?'REPETIR':available?'EMPEZAR':'BLOQUEADO';
+    let label=locked?(paymentsOffer()?'PREMIUM':'7,99 € / mes'):done?'REPETIR':available?'EMPEZAR':'BLOQUEADO';
     return `<article class="lesson-row ${done?'completed':''} ${available&&!done&&!locked&&!before?'current':''} ${locked?'premium-row':''}"><div class="lesson-symbol">${done?'✅':locked?'🔒':l.emoji}</div><div class="lesson-copy"><b>${clean(l.title)}</b><small><span>${clean(l.subtitle)}</span> · <span>${l.notes.length} notas</span></small>${done?`<div class="mini-stars">${'★'.repeat(done.stars)}${'☆'.repeat(3-done.stars)}</div>`:''}</div><button class="btn ${done||disabled?'secondary':''}" ${disabled?'disabled':''} data-lesson="${l.id}">${label}</button></article>`;
   }
   function path(){
@@ -603,7 +612,7 @@
     const chart=Music.leadSymbol(song, 0)?' · <span>Cifrado</span>':'';
     const meta=`${GRADE_LABEL[song.grade]||'Fácil'} · ${GENRE_LABEL[Music.songGenre(song)]||'Tradicional'} · ${hand}${chart}`;
     const stars=state.songScores[song.id]?` · ${'★'.repeat(state.songScores[song.id])}`:'';
-    return `<article class="song-card"><div class="song-art">${song.emoji||'🎵'}</div><div class="song-details"><h3><span>${clean(song.title)}</span>${songLocked(song)?'<span aria-hidden="true"> 🔒</span>':''}</h3><p><span>${song.personal?'Tu archivo':song.desc}</span><span>${stars}</span></p><p class="song-meta">${meta}</p><div class="song-actions"><button class="btn ${songLocked(song)?'secondary':''}" data-song="${song.id}">${songLocked(song)?'SONATA COMPLETO · 7,99 € / mes':'TOCAR →'}</button><button class="btn ghost" data-fav="${song.id}" aria-pressed="${fav?'true':'false'}">${fav?'EN FAVORITAS':'FAVORITA'}</button>${song.personal?`<button class="btn ghost" data-delete-song="${song.id}">QUITAR</button>`:''}</div></div></article>`;
+    return `<article class="song-card"><div class="song-art">${song.emoji||'🎵'}</div><div class="song-details"><h3><span>${clean(song.title)}</span>${songLocked(song)?'<span aria-hidden="true"> 🔒</span>':''}</h3><p><span>${song.personal?'Tu archivo':song.desc}</span><span>${stars}</span></p><p class="song-meta">${meta}</p><div class="song-actions"><button class="btn ${songLocked(song)?'secondary':''}" data-song="${song.id}">${songLocked(song)?premiumButtonLabel():'TOCAR →'}</button><button class="btn ghost" data-fav="${song.id}" aria-pressed="${fav?'true':'false'}">${fav?'EN FAVORITAS':'FAVORITA'}</button>${song.personal?`<button class="btn ghost" data-delete-song="${song.id}">QUITAR</button>`:''}</div></div></article>`;
   }
   function libraryCards(){
     const list=visibleSongs();
@@ -798,6 +807,7 @@
     // If a profile already has progress, it shouldn't re-show the welcome lesson.
     if(!state.welcomeDone && ((state.xp||0)>0 || Object.keys(state.completed||{}).length>0)) state.welcomeDone=true;
     save();
+    refreshEntitlement();
     applyMicChoice();
     hideMicOverlay();
     if(state.micChoice!=='granted' && (micStream||micOpening)) stopMicrophoneOnly();
@@ -884,7 +894,8 @@
   function profile(){
     const facts=paymentsOn()?Music.billingFacts(window.SONATA_CONFIG, new Date()):null;
     const billing=facts?`<div class="profile-card"><h2>Suscripción</h2><p>${facts.summary}</p><p>${facts.cancel}</p><button class="btn" id="cancelPremium" ${state.billingCanceled?'disabled':''}>${state.billingCanceled?'SUSCRIPCIÓN CANCELADA':'CANCELAR SUSCRIPCIÓN'}</button></div>`:'';
-    return `${heading('Tu perfil','Tu progreso y los ajustes de Sonata.')}${profileSwitcher()}${billing}<div class="profile-card"><h2>👤 Tu cuenta (modo prueba)</h2><p>Escribe un correo para simular una cuenta. No se envía ningún mensaje ni se verifica la propiedad de la dirección: todavía no hay inicio de sesión real. El correo no desbloquea lecciones ni canciones.</p><form id="emailForm" class="field-row"><input type="email" id="emailInput" required autocomplete="email" placeholder="tu@email.com" value="${clean(state.email)}" aria-label="Correo de cuenta"><button class="btn" type="submit">GUARDAR</button></form><span class="badge">Plan principiante · Gratis</span></div>
+    const footer=accountsOn()||paymentsOn()?'El progreso de práctica se guarda en este navegador. La suscripción, si la activas, va con tu cuenta.':'MVP de evaluación. Sin cuentas verificadas, pagos operativos ni sincronización entre dispositivos.';
+    return `${heading('Tu perfil','Tu progreso y los ajustes de Sonata.')}${profileSwitcher()}${billing}${accountCard()}
       <div class="profile-card" id="statsCard"><h2>📊 Tus estadísticas</h2><p><strong>${completedCount()}</strong> <span>lecciones completas</span> · <strong>${state.xp}</strong> XP · <strong>${state.coins}</strong> ${coinIcon(14)} <span>monedas</span> · <strong>${Object.keys(state.songScores).length}</strong> <span>canciones terminadas</span></p>
         ${weeklyReportCard()}
         ${skillRadar()}
@@ -906,16 +917,282 @@
       <div class="profile-card"><h2>🥁 Ritmo</h2><label class="debug-label"><input id="waitMode" type="checkbox" ${state.waitMode?'checked':''}><span>Modo espera</span></label><p>El ejercicio no avanza hasta la nota correcta y no marca tarde por esperar. Es el modo para empezar.</p><label class="cents-label">Tempo <b id="tempoReadProfile">${state.tempoScale}</b>%</label><input id="tempoScaleProfile" type="range" min="50" max="100" step="5" value="${state.tempoScale}" aria-label="Tempo"><label class="debug-label"><input id="loopAuto" type="checkbox" ${state.loopAutoTempo?'checked':''}><span>+5% al acertar el fragmento</span></label><label class="debug-label"><input id="rhythmOff" type="checkbox" ${state.rhythmOff?'checked':''}><span>Practicar sin ritmo</span></label><p>Si lo activas, las lecciones no puntúan si llegas pronto o tarde. El metrónomo se apaga.</p><button class="btn" data-nav="practice">AJUSTES DE PRÁCTICA</button> <button class="btn secondary" data-nav="diagnose">DIAGNÓSTICO DEL MICRÓFONO</button></div>
       <div class="profile-card"><h2>🎤 Micrófono</h2><p>Tolerancia de afinación. Un valor más alto acepta pianos un poco desafinados.</p><label class="cents-label"><span>Tolerancia</span> <b id="centsRead">${state.centsTolerance||45}</b> cents</label><input id="centsTolerance" type="range" min="20" max="80" step="5" value="${state.centsTolerance||45}" aria-label="Tolerancia en cents"><label class="debug-label"><input id="micDebug" type="checkbox" ${state.micDebug?'checked':''}><span>Mostrar frecuencia y confianza</span></label></div>
       <div class="profile-card"><h2>⚙️ Pruebas</h2><p>Se guardan tus datos con el almacenamiento de este navegador. Si borras los datos del sitio, se perderá el progreso.</p><button class="btn ghost" id="resetProgress">BORRAR PROGRESO DE PRUEBA</button></div>
-      <p class="footer-note">MVP de evaluación. Sin cuentas verificadas, pagos operativos ni sincronización entre dispositivos. <a href="./index.html?site=1">Acerca de Sonata</a></p>`}
+      <p class="footer-note">${footer} <a href="./index.html?site=1">Acerca de Sonata</a></p>`}
   function paymentsOn(){
     const cfg=window.SONATA_CONFIG;
     return !!(cfg&&cfg.payments===true);
+  }
+  function accountsOn(){
+    const cfg=window.SONATA_CONFIG;
+    return !!(cfg&&cfg.accounts===true&&cfg.supabaseUrl&&cfg.supabaseAnonKey);
+  }
+  function authStorageKey(){
+    const cfg=window.SONATA_CONFIG||{};
+    const match=String(cfg.supabaseUrl||'').match(/^https:\/\/([a-z0-9]+)\.supabase\.co\/?$/i);
+    return match?`sb-${match[1]}-auth-token`:'';
+  }
+  function readAuthSession(){
+    try{
+      const key=authStorageKey();
+      if(!key) return null;
+      const raw=JSON.parse(localStorage.getItem(key)||'null');
+      if(!raw||!raw.access_token) return null;
+      if(Number.isFinite(raw.expires_at)&&raw.expires_at*1000<=Date.now()) return null;
+      return raw;
+    }catch(e){return null;}
+  }
+  function sessionEmail(session){
+    try{
+      const part=String(session.access_token||'').split('.')[1]||'';
+      const json=JSON.parse(atob(part.replace(/-/g,'+').replace(/_/g,'/')));
+      return String(json.email||'').replace(/[<>]/g,'').slice(0,120);
+    }catch(e){return '';}
+  }
+  function captureAuthHash(){
+    if(!accountsOn()) return;
+    const hash=location.hash.startsWith('#')?location.hash.slice(1):'';
+    if(!hash||hash.indexOf('access_token=')<0) return;
+    const params=new URLSearchParams(hash);
+    const access=params.get('access_token')||'';
+    if(!access) return;
+    const key=authStorageKey();
+    if(!key) return;
+    const expiresIn=Number(params.get('expires_in'))||3600;
+    localStorage.setItem(key, JSON.stringify({
+      access_token:access,
+      refresh_token:params.get('refresh_token')||'',
+      expires_in:expiresIn,
+      expires_at:Math.floor(Date.now()/1000)+expiresIn,
+      token_type:params.get('token_type')||'bearer'
+    }));
+    history.replaceState(null,'',location.pathname+location.search);
+  }
+  function accountCard(){
+    if(!accountsOn()){
+      return `<div class="profile-card"><h2>👤 Tu cuenta (modo prueba)</h2><p>Escribe un correo para simular una cuenta. No se envía ningún mensaje ni se verifica la propiedad de la dirección: todavía no hay inicio de sesión real. El correo no desbloquea lecciones ni canciones.</p><form id="emailForm" class="field-row"><input type="email" id="emailInput" required autocomplete="email" placeholder="tu@email.com" value="${clean(state.email)}" aria-label="Correo de cuenta"><button class="btn" type="submit">GUARDAR</button></form><span class="badge">Plan principiante · Gratis</span></div>`;
+    }
+    const session=readAuthSession();
+    const email=session?sessionEmail(session):'';
+    const body=session
+      ? `<p>Sesión iniciada.</p>${email?`<p data-i18n-skip>${clean(email)}</p>`:''}<p>El progreso de práctica se queda en este dispositivo. La suscripción usa esta sesión.</p><button class="btn secondary" type="button" id="signOut">CERRAR SESIÓN</button>`
+      : `<p>El progreso de práctica se queda en este dispositivo. Para suscribirte, te enviamos un enlace de acceso. No hace falta una contraseña.</p><form id="emailForm" class="field-row"><input type="email" id="emailInput" required autocomplete="email" placeholder="tu@email.com" value="${clean(state.email)}" aria-label="Correo de cuenta"><button class="btn" type="submit">ENVIAR ENLACE</button></form>`;
+    return `<div class="profile-card"><h2>👤 Tu cuenta</h2>${body}<span class="badge">${premiumAccess()?'Premium':'Plan principiante · Gratis'}</span></div>`;
+  }
+  async function sendMagicLink(email){
+    const cfg=window.SONATA_CONFIG||{};
+    const redirect=location.origin+'/app.html';
+    try{
+      const res=await fetch(`${String(cfg.supabaseUrl).replace(/\/$/,'')}/auth/v1/otp?redirect_to=${encodeURIComponent(redirect)}`,{
+        method:'POST',
+        headers:{apikey:cfg.supabaseAnonKey,Authorization:`Bearer ${cfg.supabaseAnonKey}`,'Content-Type':'application/json'},
+        body:JSON.stringify({email,create_user:true})
+      });
+      toast(res.ok?'Revisa tu correo y abre el enlace en este dispositivo.':'No se pudo enviar el enlace.');
+    }catch(e){toast('No se pudo enviar el enlace.');}
   }
   function paywall(){
     const facts=paymentsOn()?Music.billingFacts(window.SONATA_CONFIG, new Date()):null;
     if(!facts) return `${heading('Sonata Completo','El siguiente paso de tu camino musical.')}<div class="paywall"><div class="lock">🔐</div><div class="eyebrow">NIVEL INTERMEDIO Y CANCIONES</div><h1>Desbloquea todo Sonata</h1><div class="price">7,99 € / mes</div><p>Premium cuesta 7,99 € al mes o 49,99 € al año. Incluye las lecciones intermedias y todas las canciones de esta versión.</p><button class="btn" id="fakeCheckout">COMPRA NO DISPONIBLE EN EL MVP</button><p class="small-print">No se realiza ningún cobro. Antes de vender habrá que integrar pagos reales y verificar permisos en un servidor.</p></div>`;
     const done=state.billingCanceled?'SUSCRIPCIÓN CANCELADA':'CANCELAR SUSCRIPCIÓN';
     return `${heading('Sonata Completo','El siguiente paso de tu camino musical.')}<div class="paywall"><div class="lock">🔐</div><div class="eyebrow">NIVEL INTERMEDIO Y CANCIONES</div><h1>Desbloquea todo Sonata</h1><div class="price">${facts.month} / mes</div><p>${facts.summary}</p><p>${facts.cancel}</p><button class="btn" id="cancelPremium" ${state.billingCanceled?'disabled':''}>${done}</button><p class="small-print">El plan mensual no tiene prueba. El plan anual son ${facts.year}. Cancelar es un toque en Perfil o en este botón.</p></div>`;
+  }
+  function paymentsOffer(){
+    const cfg=window.SONATA_CONFIG;
+    if(!cfg||cfg.payments!==true) return null;
+    return Music.premiumOffer(cfg, navigator.language||document.documentElement.lang||'es');
+  }
+  function trialAvailable(){return !(state.entitlement&&state.entitlement.trialUsed);}
+  function offerName(){
+    const survey=state.survey;
+    const raw=survey&&survey.name?String(survey.name):'';
+    return raw.replace(/[<>]/g,'').trim().slice(0,30);
+  }
+  function premiumButtonLabel(){return paymentsOffer()?'SONATA PREMIUM':'SONATA COMPLETO · 7,99 € / mes';}
+  function openPremiumFlow(){
+    if(!paymentsOffer()){navigate('premium');return;}
+    offerPlan='year';
+    offerStep=trialAvailable()?'gift':'close';
+    renderOffer();
+  }
+  function closeOffer(){
+    destroyPayment();
+    offerStep='';
+    const overlay=document.getElementById('offerOverlay');
+    if(overlay){overlay.hidden=true;overlay.innerHTML='';overlay.setAttribute('aria-hidden','true');}
+    document.body.classList.remove('offer-open');
+  }
+  function destroyPayment(){
+    if(stripePayment){try{stripePayment.unmount();}catch(e){}}
+    stripePayment=null;stripeElements=null;payComplete=false;payBusy=false;
+  }
+  function giftArt(){
+    return `<svg class="offer-art" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="34" fill="#fff4d6"/><rect x="16" y="32" width="40" height="26" rx="4" fill="#e2a51a" stroke="#8a6410" stroke-width="2"/><path d="M18 32h36v8H18z" fill="#f4c14d"/><rect x="32" y="28" width="8" height="30" fill="#fff6d8"/><path d="M36 32c-8-14-18-8-14 0h14zm0 0c8-14 18-8 14 0H36z" fill="#f08a12"/></svg>`;
+  }
+  function envelopeArt(){
+    return `<svg class="offer-art" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="34" fill="#fff1e4"/><rect x="14" y="24" width="44" height="30" rx="4" fill="#fff" stroke="#e07a2f" stroke-width="2"/><path d="M16 26l20 16L56 26" fill="none" stroke="#f08a12" stroke-width="2"/></svg>`;
+  }
+  function pianoGiftArt(){
+    return `<svg class="offer-art" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="34" fill="#fff4d6"/><rect x="18" y="30" width="36" height="24" rx="3" fill="#e2a51a" stroke="#8a6410"/><path d="M22 30c0-8 6-12 14-12s14 4 14 12" fill="none" stroke="#f08a12" stroke-width="3"/><rect x="24" y="38" width="24" height="10" rx="1" fill="#fff"/><path d="M28 38v6M32 38v6M40 38v6M44 38v6" stroke="#24384a" stroke-width="2"/></svg>`;
+  }
+  function renderOffer(){
+    const offer=paymentsOffer();
+    const overlay=document.getElementById('offerOverlay');
+    if(!offer||!overlay||!offerStep){closeOffer();return;}
+    const trial=trialAvailable();
+    const name=offerName();
+    const days=offer.trialDays;
+    const remind=offer.reminderDay;
+    let card='';
+    if(offerStep==='gift'){
+      card=`<div class="offer-card" role="dialog" aria-modal="true" aria-labelledby="offerTitle"><button class="offer-x" type="button" data-offer="close" aria-label="Cerrar oferta">×</button>${giftArt()}${name?`<p class="offer-name">${clean(name)},</p>`:''}<h2 id="offerTitle"><span>Prueba Sonata gratis durante</span> <span class="offer-accent">${days} días</span></h2><ul class="offer-benefits"><li>Toca las canciones que te gustan</li><li>Suena bien desde la primera nota</li><li>Aprende rápido con corrección al instante</li></ul><button class="btn offer-next" type="button" data-offer="next">Continuar</button><button class="offer-later" type="button" data-offer="close">Ahora no</button></div>`;
+    }else if(offerStep==='remind'){
+      const before=Math.max(1, days-remind);
+      card=`<div class="offer-card" role="dialog" aria-modal="true" aria-labelledby="offerTitle"><button class="offer-x" type="button" data-offer="close" aria-label="Cerrar oferta">×</button>${envelopeArt()}<h2 id="offerTitle"><span>Te avisaremos</span> <span class="offer-accent">${before} días</span> <span>antes de que termine tu prueba gratis</span></h2><button class="btn offer-next" type="button" data-offer="next">Continuar</button></div>`;
+    }else if(offerStep==='close'){
+      const lead=trial?`<p class="offer-price"><span>7 días gratis, después</span> <strong data-i18n-skip>${clean(offer.year)}</strong> <span>al año</span> (<span data-i18n-skip>${clean(offer.perMonth)}</span><span>/mes</span>). <span>Cancela cuando quieras.</span></p>`:`<p class="offer-price"><strong data-i18n-skip>${clean(offer.year)}</strong> <span>al año</span> (<span data-i18n-skip>${clean(offer.perMonth)}</span><span>/mes</span>). <span>Cancela cuando quieras.</span></p>`;
+      const cta=trial?`Empezar prueba gratis de ${days} días`:'Suscribirme';
+      card=`<div class="offer-card" role="dialog" aria-modal="true" aria-labelledby="offerTitle"><button class="offer-x" type="button" data-offer="close" aria-label="Cerrar oferta">×</button>${pianoGiftArt()}<h2 id="offerTitle">Empieza <span class="offer-accent">hoy</span> a tocar las canciones que te gustan</h2>${lead}<button class="btn offer-next" type="button" data-offer="checkout" data-plan="year">${cta}</button><button class="offer-link" type="button" data-offer="plans">Ver todas las opciones</button></div>`;
+    }else if(offerStep==='plans'){
+      const yearlyOn=offerPlan!=='month';
+      card=`<div class="plan-modal" role="dialog" aria-modal="true" aria-labelledby="offerTitle"><div class="plan-top"><button class="offer-back" type="button" data-offer="back" aria-label="Volver a los planes">‹</button><button class="offer-x" type="button" data-offer="close" aria-label="Cerrar oferta">×</button></div><div class="plan-grid"><div class="plan-copy"><h2 id="offerTitle">Desbloquea Sonata Premium</h2><ul class="plan-checks"><li>Acceso a todos los cursos y ejercicios</li><li>Acceso ilimitado a todo el repertorio, de clásica a cine y videojuegos, y contenido exclusivo</li><li>Aprende en todos tus dispositivos</li></ul><p class="plan-trust">Sin anuncios · Cancela cuando quieras</p></div><div class="plan-choices"><button type="button" class="plan-card ${yearlyOn?'is-on':''}" data-offer="pick" data-plan="year"><span class="plan-radio" aria-hidden="true"></span><span><b>Anual</b>${trial?`<i class="plan-pill">Prueba gratis</i>`:''}<small>Ahorra un ${offer.savings} % con la suscripción anual</small></span><span class="plan-money"><b data-i18n-skip>${clean(offer.year)}</b> <span>/ año</span><em><s data-i18n-skip>${clean(offer.month)}</s> <span data-i18n-skip>${clean(offer.perMonth)}</span> <span>/ mes</span></em></span></button><button type="button" class="plan-card ${yearlyOn?'':'is-on'}" data-offer="pick" data-plan="month"><span class="plan-radio" aria-hidden="true"></span><span><b>Mensual</b><small>Flexible, con pago mes a mes</small></span><span class="plan-money"><b data-i18n-skip>${clean(offer.month)}</b> <span>/ mes</span></span></button><button class="btn offer-next" type="button" data-offer="checkout">Siguiente paso</button></div></div></div>`;
+    }else if(offerStep==='pay'){
+      const yearly=offerPlan!=='month';
+      const withTrial=yearly&&trial;
+      const title=withTrial?`Empezar prueba gratis de ${days} días`:'Suscribirme';
+      const left=withTrial?`<p class="pay-kicker"><span>7 días gratis, después</span></p><p class="pay-now"><strong data-i18n-skip>${clean(offer.perMonth)}</strong> <span>/mes</span></p><p>Se renueva por ${clean(offer.year)}.</p><hr><h3>Así funciona tu prueba gratis</h3><ol class="pay-time"><li><b>Hoy</b><span>Sin cargos</span></li><li><b>Día ${remind}</b><span>Recibes un recordatorio</span></li><li><b>Día ${days}</b><span>Pagas ${clean(offer.year)}</span></li></ol>`:`<p class="pay-kicker">Facturación mensual</p><p class="pay-now">Hoy pagas ${clean(offer.month)}.</p>`;
+      card=`<div class="pay-modal" role="dialog" aria-modal="true" aria-labelledby="offerTitle"><div class="pay-top"><button class="offer-back" type="button" data-offer="plans" aria-label="Volver a los planes">‹</button><button class="offer-x" type="button" data-offer="close" aria-label="Cerrar oferta">×</button></div><div class="pay-grid"><section class="pay-dark"><div class="pay-brand">♫ <span>Sonata Premium</span></div><p>${yearly?'Facturación anual':'Facturación mensual'}</p>${left}<p class="pay-foot">Puedes cancelar fácilmente cuando quieras</p></section><section class="pay-form"><h2 id="offerTitle" class="sr-only">${title}</h2><div id="paymentElement"></div><p id="payError" class="pay-error" role="alert"></p><p class="pay-mandate">Al suscribirte, autorizas a ${clean(offer.merchant)} a cobrarte según los términos hasta que canceles.</p><button class="btn offer-next" type="button" id="payConfirm" disabled>${title}</button></section></div></div>`;
+    }else if(offerStep==='done'){
+      card=`<div class="offer-card" role="dialog" aria-modal="true" aria-labelledby="offerTitle">${giftArt()}<h2 id="offerTitle">¡Bienvenido a Premium!</h2><p>Ya puedes tocar todo el repertorio de esta versión.</p><button class="btn offer-next" type="button" data-offer="close">Continuar</button></div>`;
+    }
+    overlay.innerHTML=`<div class="offer-dim">${card}</div>`;
+    overlay.hidden=false;
+    overlay.setAttribute('aria-hidden','false');
+    document.body.classList.add('offer-open');
+    const focus=overlay.querySelector('.offer-next, .offer-back');
+    if(focus) focus.focus();
+  }
+  function accessToken(){
+    if(accountsOn()){
+      const session=readAuthSession();
+      return session?session.access_token:'';
+    }
+    try{
+      const key=Object.keys(localStorage).find(name=>name.startsWith('sb-')&&name.endsWith('-auth-token'));
+      if(!key) return '';
+      const raw=JSON.parse(localStorage.getItem(key)||'null');
+      return raw&&raw.access_token||'';
+    }catch(e){return '';}
+  }
+  async function startCheckout(){
+    const offer=paymentsOffer();
+    const cfg=window.SONATA_CONFIG||{};
+    if(!offer){closeOffer();return;}
+    const yearly=offerPlan!=='month';
+    const trial=yearly&&trialAvailable();
+    const priceId=yearly?offer.yearPriceId:offer.monthPriceId;
+    if(offer.hosted&&cfg.checkoutUrl){
+      try{
+        const res=await fetch(cfg.checkoutUrl,{method:'POST',headers:{'Content-Type':'application/json','Authorization':accessToken()?`Bearer ${accessToken()}`:''},body:JSON.stringify({plan:yearly?'year':'month',priceId,trial})});
+        const data=await res.json();
+        if(data&&data.url){location.href=data.url;return;}
+      }catch(e){}
+      toast('El pago todavía no está conectado.');
+      return;
+    }
+    destroyPayment();
+    offerStep='pay';
+    renderOffer();
+    const err=document.getElementById('payError');
+    if(!cfg.subscriptionUrl||!cfg.stripePublishableKey||!priceId){
+      if(err) err.textContent='El pago todavía no está conectado.';
+      return;
+    }
+    const token=accessToken();
+    if(!token){if(err) err.textContent='Inicia sesión en Perfil para suscribirte.';return;}
+    try{
+      const res=await fetch(cfg.subscriptionUrl,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`},body:JSON.stringify({plan:yearly?'year':'month',priceId,trial})});
+      const data=await res.json();
+      if(res.status===409){if(err) err.textContent='Ya tienes una suscripción.';return;}
+      if(!res.ok||!data||!data.clientSecret){if(err) err.textContent=data&&data.error==='auth'?'Inicia sesión para suscribirte.':'El pago todavía no está conectado.';return;}
+      payMode=data.type==='payment'?'payment':'setup';
+      await loadStripeJs();
+      stripeHandle=window.Stripe(cfg.stripePublishableKey);
+      stripeElements=stripeHandle.elements({clientSecret:data.clientSecret,appearance:{theme:'stripe',variables:{colorPrimary:'#f08a12'}}});
+      stripePayment=stripeElements.create('payment');
+      stripePayment.mount('#paymentElement');
+      stripePayment.on('change',ev=>{
+        payComplete=!!ev.complete;
+        const btn=document.getElementById('payConfirm');
+        if(btn) btn.disabled=!payComplete||payBusy;
+        if(err) err.textContent=ev.error?ev.error.message:'';
+      });
+    }catch(e){if(err) err.textContent='El pago todavía no está conectado.';}
+  }
+  function loadStripeJs(){
+    if(window.Stripe) return Promise.resolve();
+    return new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.src='https://js.stripe.com/v3/';
+      script.onload=()=>resolve();
+      script.onerror=()=>reject(new Error('stripe'));
+      document.head.appendChild(script);
+    });
+  }
+  async function confirmCheckout(){
+    if(!stripeHandle||!stripeElements||!payComplete||payBusy) return;
+    payBusy=true;
+    const btn=document.getElementById('payConfirm');
+    if(btn){btn.disabled=true;btn.textContent='Un momento…';}
+    const err=document.getElementById('payError');
+    const result=payMode==='payment'
+      ? await stripeHandle.confirmPayment({elements:stripeElements,redirect:'if_required',confirmParams:{return_url:window.location.href}})
+      : await stripeHandle.confirmSetup({elements:stripeElements,redirect:'if_required',confirmParams:{return_url:window.location.href}});
+    payBusy=false;
+    if(result.error){if(err) err.textContent=result.error.message||'';if(btn) btn.disabled=false;return;}
+    const offer=paymentsOffer();
+    const yearly=offerPlan!=='month';
+    const trial=yearly&&trialAvailable();
+    const until=Date.now()+15*60*1000;
+    state.entitlement={status:trial?'trialing':'active',plan:yearly?'year':'month',until,trialEnd:trial?until:0,trialUsed:trial||!!(state.entitlement&&state.entitlement.trialUsed)};
+    save();
+    offerStep='done';
+    renderOffer();
+    refreshEntitlement();
+  }
+  async function refreshEntitlement(){
+    const cfg=window.SONATA_CONFIG||{};
+    if(cfg.payments!==true||!cfg.supabaseUrl||!cfg.supabaseAnonKey) return;
+    const token=accessToken();
+    if(!token){
+      if(state.entitlement){state.entitlement=null;save();}
+      return;
+    }
+    try{
+      const res=await fetch(`${String(cfg.supabaseUrl).replace(/\/$/,'')}/rest/v1/entitlements?select=status,plan,trial_end,current_period_end`,{
+        headers:{apikey:cfg.supabaseAnonKey,Authorization:`Bearer ${token}`,Accept:'application/json'}
+      });
+      if(!res.ok) return;
+      const rows=await res.json();
+      if(!Array.isArray(rows)) return;
+      const row=rows[0];
+      const pending=state.entitlement&&(state.entitlement.status==='active'||state.entitlement.status==='trialing')&&state.entitlement.until>Date.now()&&state.entitlement.until-Date.now()<16*60*1000;
+      if(!row){
+        if(!pending&&state.entitlement){state.entitlement=null;save();}
+        return;
+      }
+      if(pending&&(row.status==='incomplete'||row.status==='none'||row.status==='canceled')) return;
+      const end=row.status==='trialing'&&row.trial_end?row.trial_end:row.current_period_end;
+      const until=Date.parse(end);
+      const trialEnd=Date.parse(row.trial_end);
+      state.entitlement={
+        status:['active','trialing','past_due','canceled'].includes(row.status)?row.status:'none',
+        plan:row.plan==='month'?'month':'year',
+        until:Number.isFinite(until)?until:0,
+        trialEnd:Number.isFinite(trialEnd)?trialEnd:0,
+        trialUsed:!!row.trial_end
+      };
+      save();
+    }catch(e){}
   }
   function getLesson(id){return LESSONS.find(l=>l.id===id)}
   function getSong(id){return state.userSongs.find(song=>song.id===id)||SONGS.find(s=>s.id===id)}
@@ -925,9 +1202,9 @@
     let lessonBpmBefore=null, lessonBpmApplied=null;
     if(type==='lesson'){
       const index=LESSONS.findIndex(l=>l.id===id);
-      if(isLocked(data)){navigate('premium');return}
+      if(isLocked(data)){openPremiumFlow();return}
       if(!isAvailable(index)){toast((data.minStars||1)>1?'Consigue al menos dos estrellas en la lección anterior.':'Completa primero las lecciones anteriores.');return}
-    }else if(songLocked(data)){navigate('premium');return}
+    }else if(songLocked(data)){openPremiumFlow();return}
     if(type==='lesson'&&data.tempo!=null){
       lessonBpmBefore=state.bpm;
       lessonBpmApplied=Math.min(160, Math.max(40, Number(data.tempo)||state.bpm||80));
@@ -3984,7 +4261,26 @@
       return;
     }
     if(e.target.closest('#calibrateDone')){navigate('path');return}
-    const nav=e.target.closest('[data-nav]');if(nav){if(nav.dataset.nav==='musicianship') earMode='hub'; navigate(nav.dataset.nav);return}
+    const offered=e.target.closest('[data-offer]');
+    if(offered){
+      const act=offered.dataset.offer;
+      if(act==='close'){closeOffer();return}
+      if(act==='next'){offerStep=offerStep==='gift'?'remind':'close';renderOffer();return}
+      if(act==='plans'||act==='back'){offerStep='plans';renderOffer();return}
+      if(act==='pick'){offerPlan=offered.dataset.plan==='month'?'month':'year';renderOffer();return}
+      if(act==='checkout'){if(offered.dataset.plan) offerPlan=offered.dataset.plan==='month'?'month':'year';startCheckout();return}
+      return;
+    }
+    if(e.target.closest('#payConfirm')){confirmCheckout();return}
+    if(e.target.closest('#signOut')){
+      const key=authStorageKey();
+      if(key) localStorage.removeItem(key);
+      if(state.entitlement){state.entitlement=null;save();}
+      navigate('profile');
+      toast('Sesión cerrada en este dispositivo.');
+      return;
+    }
+    const nav=e.target.closest('[data-nav]');if(nav){if(nav.dataset.nav==='premium'){openPremiumFlow();return}if(nav.dataset.nav==='musicianship') earMode='hub'; navigate(nav.dataset.nav);return}
     if(e.target.closest('#startSight')){startSight();return}
     if(e.target.closest('#rhythmStart')){startRhythmRound();return}
     if(e.target.closest('#improvStart')){startImprov();return}
@@ -4337,7 +4633,16 @@
     if(e.target.id==='importSong'&&e.target.files&&e.target.files[0]){const file=e.target.files[0];e.target.value='';importSongFile(file);}
   });
   document.addEventListener('submit',e=>{
-    if(e.target.id==='emailForm'){e.preventDefault();state.email=normalize(document.getElementById('emailInput').value);save();navigate('profile');toast('Correo de prueba guardado en este dispositivo.');return}
+    if(e.target.id==='emailForm'){
+      e.preventDefault();
+      const email=normalize(document.getElementById('emailInput').value);
+      state.email=email;
+      save();
+      if(accountsOn()){sendMagicLink(email);return;}
+      navigate('profile');
+      toast('Correo de prueba guardado en este dispositivo.');
+      return;
+    }
     if(e.target.id==='profileForm'){e.preventDefault();const name=String(document.getElementById('profileName').value||'').replace(/[<>]/g,'').trim().slice(0,24);if(!name)return;syncLibrary();const id='p'+Math.random().toString(36).slice(2,8);const fresh=hydrateLearner({});fresh.noteNames=NOTE_BY_LANG[(window.SonataI18n&&SonataI18n.getLanguage())||'en']||'solfege';state.roster.push({id, name, avatar:Music.PROFILE_AVATARS.includes(draftAvatar)?draftAvatar:'🎹'});state.library[id]=learnerSnapshot(fresh);draftAvatar='🎹';adoptProfile(id);navigate('profile');return}
   });
   const LOWER_OCTAVE={c:'Do',d:'Re',e:'Mi',f:'Fa',g:'Sol',a:'La',b:'Si'};
@@ -4372,6 +4677,19 @@
     return lower;
   }
   document.addEventListener('keydown',e=>{
+    const offerBox=document.getElementById('offerOverlay');
+    if(offerBox&&!offerBox.hidden){
+      if(e.key==='Escape'){e.preventDefault();closeOffer();return}
+      if(e.key==='Tab'){
+        if(document.activeElement&&document.activeElement.tagName==='IFRAME') return;
+        const nodes=[...offerBox.querySelectorAll('button, a[href]')].filter(el=>!el.disabled);
+        if(!nodes.length) return;
+        const first=nodes[0], last=nodes[nodes.length-1];
+        if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+        else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+      }
+      return;
+    }
     if(e.key==='Escape'){dismissPrize();return}
     if(route==='rhythm'){
       if(e.repeat||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) return;
@@ -4491,11 +4809,16 @@
     navigate('play');
     openMicForPractice();
   }
-  syncHeader();navigate('home');applyComfort();document.documentElement.classList.add('sonata-interactiva');
-  if(state.midiOn) enableMIDI(true);
-  openChordLink();
-  openShare();
-  window.addEventListener('hashchange', openShare);
+  captureAuthHash();
+  const redirectStatus=(()=>{try{return new URLSearchParams(location.search).get('redirect_status')||'';}catch(e){return ''}})();
+  refreshEntitlement().finally(()=>{
+    syncHeader();navigate('home');applyComfort();document.documentElement.classList.add('sonata-interactiva');
+    if(state.midiOn) enableMIDI(true);
+    openChordLink();
+    openShare();
+    window.addEventListener('hashchange', openShare);
+    if(redirectStatus) setTimeout(()=>refreshEntitlement(), 4000);
+  });
   (function setupInstall(){
     const box=document.getElementById('installHint');
     if(!box) return;
@@ -4654,6 +4977,7 @@
   syncOrientation();
   document.addEventListener('visibilitychange',()=>{
     const visible=document.visibilityState==='visible';
+    if(visible) refreshEntitlement();
     const action=Mic.noteVisibility(micSession, visible);
     if(action==='resume-context') resumeKnownContexts();
     if(visible) startFalling(); else stopFalling();
@@ -4692,4 +5016,5 @@
     else if(action==='reacquire' && navigator.userActivation && navigator.userActivation.isActive) requestMic();
     if(action!=='none') paintMicStatus();
   }, 500);
+  refreshEntitlement();
 })();

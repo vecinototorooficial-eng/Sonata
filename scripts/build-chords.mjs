@@ -89,7 +89,7 @@ function page(chord, lang) {
 <body>
 <a class="skip" href="#contenido">${lang === 'es' ? 'Saltar al contenido' : 'Skip to content'}</a>
 <header class="g-header">
-  <a class="logo" href="${lang === 'es' ? '/?lang=es' : '/'}"><span class="logo-mark" aria-hidden="true">♫</span> sonata</a>
+  <a class="logo" href="${lang === 'es' ? '/?lang=es' : '/'}"><img class="logo-mark" src="/icons/icon-192.png" alt="Sonata" width="34" height="34"> sonata</a>
   <nav aria-label="${lang === 'es' ? 'Guías' : 'Guides'}">
     <a href="${home}">${lang === 'es' ? 'Guías' : 'Guides'}</a>
     <a href="${library}">${lang === 'es' ? 'Acordes' : 'Chords'}</a>
@@ -170,7 +170,7 @@ function indexPage(list, lang) {
 <body>
 <a class="skip" href="#contenido">${lang === 'es' ? 'Saltar al contenido' : 'Skip to content'}</a>
 <header class="g-header">
-  <a class="logo" href="${lang === 'es' ? '/?lang=es' : '/'}"><span class="logo-mark" aria-hidden="true">♫</span> sonata</a>
+  <a class="logo" href="${lang === 'es' ? '/?lang=es' : '/'}"><img class="logo-mark" src="/icons/icon-192.png" alt="Sonata" width="34" height="34"> sonata</a>
   <nav aria-label="${lang === 'es' ? 'Guías' : 'Guides'}"><a href="${lang === 'es' ? '/es/guias/' : '/guides/'}">${lang === 'es' ? 'Guías' : 'Guides'}</a></nav>
   <p class="lang-pair"><a href="${lang === 'es' ? enUrl : esUrl}" hreflang="${lang === 'es' ? 'en' : 'es'}">${lang === 'es' ? 'English' : 'Español'}</a></p>
 </header>
