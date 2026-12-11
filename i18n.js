@@ -323,6 +323,7 @@
   "VER SONATA PREMIUM": "SEE SONATA PREMIUM",
   "CONTINUAR →": "CONTINUE →",
   "Explorar y practicar": "Explore and practise",
+  "Puedes ver todo lo que incluye. Para empezar a practicar necesitas Sonata Premium.": "You can look through everything it includes. To start practising you need Sonata Premium.",
   "Cursos": "Courses",
   "Tres recorridos cortos": "Three short paths",
   "Técnica y ritmo": "Technique and rhythm",
@@ -1519,6 +1520,7 @@
     de:{solfege:['Do','Re','Mi','Fa','Sol','La','Si'], letter:LETTERS, high:word=>'Hohes '+word, low:word=>'Tiefes '+word}
   };
   const DYNAMIC=[
+    [/^Unidad$/, {en:'Unit', pt:'Unidade', fr:'Unité', it:'Unità', de:'Einheit'}],
     [/^Nota (\d+) de (\d+)$/, {en:'Note $1 of $2', pt:'Nota $1 de $2', fr:'Note $1 sur $2', it:'Nota $1 di $2', de:'Note $1 von $2'}],
     [/^Prueba Sonata gratis durante (\d+) días$/, {en:'Try Sonata free for $1 days', pt:'Experimenta a Sonata grátis durante $1 dias', fr:'Essaie Sonata gratuitement pendant $1 jours', it:'Prova Sonata gratis per $1 giorni', de:'Teste Sonata $1 Tage kostenlos'}],
     [/^Te avisaremos (\d+) días antes de que termine tu prueba gratis$/, {en:'We will tell you $1 days before your free trial ends', pt:'Avisamos-te $1 dias antes de acabar a prova grátis', fr:'Nous te préviendrons $1 jours avant la fin de l’essai gratuit', it:'Ti avviseremo $1 giorni prima della fine della prova gratuita', de:'Wir erinnern dich $1 Tage vor dem Ende der Gratis-Testphase'}],

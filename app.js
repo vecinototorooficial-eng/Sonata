@@ -179,7 +179,11 @@
   };
   const isLocked = lesson => lesson.unit>1 && !lesson.free && !premiumAccess();
   const songLocked = song => song.premium && !premiumAccess();
-  const PREMIUM_ROUTES={courses:1,course:1,gym:1,rhythm:1,hands:1,musicianship:1,improv:1,composer:1,technique:1,listen:1,create:1};
+  // Free users may open and browse every Premium section; the offer only appears when they try to start or use a Premium activity.
+  const proLocked = () => !premiumAccess();
+  const requirePremium = () => { if(premiumAccess()) return false; openPremiumFlow(); return true; };
+  const proBadge = () => proLocked() ? ' <span class="pro-tag">PRO</span>' : '';
+  const proNotice = () => proLocked() ? '<p class="notice pro-notice"><span class="pro-tag">PRO</span> <span>Puedes ver todo lo que incluye. Para empezar a practicar necesitas Sonata Premium.</span></p>' : '';
   const needsFunnel = () => !state.funnelDone && !state.welcomeDone && completedCount()===0;
   const isAvailable = index => Music.lessonOpen(LESSONS[index], LESSONS, state);
   const dailyKey = () => {const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
@@ -501,11 +505,11 @@
     const blocks=groups.map(([kind,title])=>{
       const items=Music.TECHNIQUE.filter(item=>item.kind===kind).map(item=>{
         const stars=state.gym&&state.gym[item.id]&&state.gym[item.id].stars;
-        return `<article class="lesson-row ${stars?'completed':''}"><div class="lesson-symbol">${item.emoji}</div><div class="lesson-copy"><b>${clean(item.title)}</b><small>${clean(item.subtitle)}</small>${stars?`<div class="mini-stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div>`:''}</div><button class="btn ${stars?'secondary':''}" data-gym="${item.id}">${stars?'REPETIR':'EMPEZAR'}</button></article>`;
+        return `<article class="lesson-row ${stars?'completed':''}"><div class="lesson-symbol">${item.emoji}</div><div class="lesson-copy"><b>${clean(item.title)}</b><small>${clean(item.subtitle)}</small>${stars?`<div class="mini-stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div>`:''}</div><button class="btn ${stars?'secondary':''}" data-gym="${item.id}">${stars?'REPETIR':'EMPEZAR'}${proBadge()}</button></article>`;
       }).join('');
       return `<div class="unit-title">${title}</div><div class="lesson-list">${items}</div>`;
     }).join('');
-    return `${heading('Gimnasio técnico','Escalas, arpegios y ejercicios cortos en Do, Sol, Fa y La menor. El metrónomo y el modo espera siguen activos. Si la pasada sale bien, la siguiente va un poco más rápido.')}<p class="notice">Sol mayor y Fa mayor completas usan teclas negras. Este piano practica la parte que cabe en las teclas blancas: cinco dedos en Sol, y el arpegio de Fa. El movimiento contrario llega más adelante.</p>${blocks}`;
+    return `${heading('Gimnasio técnico','Escalas, arpegios y ejercicios cortos en Do, Sol, Fa y La menor. El metrónomo y el modo espera siguen activos. Si la pasada sale bien, la siguiente va un poco más rápido.')}<p class="notice">Sol mayor y Fa mayor completas usan teclas negras. Este piano practica la parte que cabe en las teclas blancas: cinco dedos en Sol, y el arpegio de Fa. El movimiento contrario llega más adelante.</p>${proNotice()}${blocks}`;
   }
   let openCourseId='';
   function courseById(id){return (Music.COURSES||[]).find(item=>item.id===id)}
@@ -529,7 +533,7 @@
       const done=courseDoneCount(course);
       return `<article class="plan-card"><div class="eyebrow">${course.emoji} <span>${done} de ${course.steps.length} pasos</span></div><h2>${clean(course.title)}</h2><p>${clean(course.subtitle)}</p><button class="btn" data-course="${course.id}">ABRIR CURSO</button></article>`;
     }).join('');
-    return `${heading('Cursos','Tres recorridos cortos. El orden es una guía y no borra lo que ya completaste.')}${cards}`;
+    return `${heading('Cursos','Tres recorridos cortos. El orden es una guía y no borra lo que ya completaste.')}${proNotice()}${cards}`;
   }
   function coursePage(){
     const course=courseById(openCourseId);
@@ -540,12 +544,13 @@
       const done=Music.courseStepDone(step, state);
       const lessonIndex=step.kind==='lesson'?LESSONS.findIndex(item=>item.id===step.id):-1;
       const blocked=step.kind==='lesson' && !done && !isLocked(data) && lessonIndex>=0 && !isAvailable(lessonIndex);
-      const label=done?'REPETIR':blocked?'MÁS ADELANTE':'EMPEZAR';
+      const stepPro=step.kind==='lesson'?isLocked(data):step.kind==='song'?songLocked(data):proLocked();
+      const label=stepPro?'🔒 PRO':done?'REPETIR':blocked?'MÁS ADELANTE':'EMPEZAR';
       const attr=blocked?'':step.kind==='lesson'?`data-lesson="${data.id}"`:step.kind==='song'?`data-song="${data.id}"`:`data-gym="${data.id}"`;
       const detail=step.kind==='song'?(data.desc||''):(data.subtitle||'');
       return `<article class="lesson-row ${done?'completed':''}"><div class="lesson-symbol">${done?'✅':data.emoji||course.emoji}</div><div class="lesson-copy"><b><span>${index+1}.</span> <span>${clean(data.title)}</span></b><small><span>${courseKindLabel(step.kind)}</span>${detail?` · <span>${clean(detail)}</span>`:''}</small></div><button class="btn ${done||blocked?'secondary':''}" ${blocked?'disabled':attr}>${label}</button></article>`;
     }).join('');
-    return `${heading(course.title, course.blurb)}<p class="notice"><span>${courseDoneCount(course)} de ${course.steps.length} pasos</span></p><div class="lesson-list">${rows}</div><button class="btn ghost" data-nav="courses">Volver a los cursos</button>`;
+    return `${heading(course.title, course.blurb)}${proNotice()}<p class="notice"><span>${courseDoneCount(course)} de ${course.steps.length} pasos</span></p><div class="lesson-list">${rows}</div><button class="btn ghost" data-nav="courses">Volver a los cursos</button>`;
   }
   let hubTabs={technique:'gym',listen:'ear',create:'improv'};
   let offerFromFunnel=false;
@@ -575,7 +580,7 @@
     const done=unitLessons.filter(item=>state.completed[item.id]).length;
     const pct=Math.round(done/Math.max(1,unitLessons.length)*100);
     const label=isLocked(lesson)?'VER SONATA PREMIUM':'CONTINUAR →';
-    return `<article class="home-hero"><div class="eyebrow">CONTINUAR APRENDIENDO</div><h2>${clean(lesson.title)}</h2><p>Unidad ${lesson.unit} · ${done} de ${unitLessons.length}</p><div class="home-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${unitLessons.length}" aria-valuenow="${done}"><span style="width:${pct}%"></span></div><button class="btn" type="button" data-lesson="${lesson.id}">${label}</button></article>`;
+    return `<article class="home-hero"><div class="eyebrow">CONTINUAR APRENDIENDO</div><h2>${clean(lesson.title)}</h2><p><span>Unidad</span> <span>${lesson.unit}</span> · <span>${done} de ${unitLessons.length}</span></p><div class="home-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${unitLessons.length}" aria-valuenow="${done}"><span style="width:${pct}%"></span></div><button class="btn" type="button" data-lesson="${lesson.id}">${label}</button></article>`;
   }
   function home(){
     const again=completedCount()>0||!!state.email||!!state.placement;
@@ -600,15 +605,15 @@
   function techniqueHub(){
     const tab=hubTabs.technique;
     const body=tab==='rhythm'?rhythmCard():tab==='hands'?handsCard():`<section class="plan-card"><div class="eyebrow">GIMNASIO</div><h2>Escalas y arpegios</h2><p>Do, Sol, Fa y La menor, con el metrónomo.</p><button class="btn" type="button" data-nav="gym">ABRIR EL GIMNASIO</button></section>`;
-    return `${heading('Técnica y ritmo','Elige un ejercicio. Cada uno abre su propia pantalla.')}${hubTabsHtml('technique',[['gym','Gimnasio'],['rhythm','Ritmo'],['hands','Dos manos']])}${body}`;
+    return `${heading('Técnica y ritmo','Elige un ejercicio. Cada uno abre su propia pantalla.')}${proNotice()}${hubTabsHtml('technique',[['gym','Gimnasio'],['rhythm','Ritmo'],['hands','Dos manos']])}${body}`;
   }
   function listenHub(){
     const body=hubTabs.listen==='sight'?sightCard():`<section class="plan-card"><div class="eyebrow">MÚSICOS</div><h2>Oído y teoría</h2><p>Juegos cortos de oído y lecciones de teoría.</p><button class="btn" type="button" data-nav="musicianship">PRACTICAR EL OÍDO</button></section>`;
-    return `${heading('Oído y lectura','Teoría y lectura a primera vista.')}${hubTabsHtml('listen',[['ear','Oído'],['sight','Lectura']])}${body}`;
+    return `${heading('Oído y lectura','Teoría y lectura a primera vista.')}${proNotice()}${hubTabsHtml('listen',[['ear','Oído'],['sight','Lectura']])}${body}`;
   }
   function createHub(){
     const body=hubTabs.create==='composer'?composerCard():improvCard();
-    return `${heading('Modo creativo','Improvisa o graba un boceto en este dispositivo.')}${hubTabsHtml('create',[['improv','Improvisar'],['composer','Compositor']])}${body}`;
+    return `${heading('Modo creativo','Improvisa o graba un boceto en este dispositivo.')}${proNotice()}${hubTabsHtml('create',[['improv','Improvisar'],['composer','Compositor']])}${body}`;
   }
   function lessonRow(l,i){
     const done=state.completed[l.id],locked=isLocked(l),available=isAvailable(i),before=Music.placedBefore(l.id, LESSONS, state),disabled=!locked&&!available;
@@ -1287,7 +1292,7 @@
     const hands=plan.hands==='left'?'Mano izquierda':plan.hands==='both'?'Las dos manos':'Mano derecha';
     const rhythm=plan.rhythm==='qh'?'Negras y blancas':plan.rhythm==='qe'?'Negras y corcheas':'Negras';
     const range=plan.range==='octave'?'Una octava':'Cinco notas';
-    return `<section class="plan-card"><div class="eyebrow">LECTURA</div><h2>Entrenador de lectura</h2><p>Una frase corta al azar. El nivel cambia con tu precisión. Vale el micrófono, MIDI o el teclado. Solo teclas blancas.</p><p><span>Nivel</span> <span>${plan.level} de 8</span> · <span>${key}</span> · <span>${hands}</span> · <span>${rhythm}</span> · <span>${range}</span></p><button class="btn" id="startSight">EMPEZAR LECTURA</button></section>`;
+    return `<section class="plan-card"><div class="eyebrow">LECTURA</div><h2>Entrenador de lectura</h2><p>Una frase corta al azar. El nivel cambia con tu precisión. Vale el micrófono, MIDI o el teclado. Solo teclas blancas.</p><p><span>Nivel</span> <span>${plan.level} de 8</span> · <span>${key}</span> · <span>${hands}</span> · <span>${rhythm}</span> · <span>${range}</span></p><button class="btn" id="startSight">EMPEZAR LECTURA${proBadge()}</button></section>`;
   }
   function startSight(){
     if(!premiumAccess()){openPremiumFlow();return;}
@@ -1322,7 +1327,7 @@
     const pattern=Music.rhythmPattern(plan.level, Date.now()%100000);
     rhythmRun={pattern, live:false, origin:0, beatMs:60000/Music.effectiveBpm(state.bpm, state.tempoScale), index:0, clicks:[], raf:0, lastHit:0, done:false};
     return `${heading('Entrena el pulso','Un patrón corto. Toca el botón, el micrófono, MIDI o las letras. La barra muestra pronto, a tiempo o tarde.')}
-      <section class="rhythm-card"><p><span>Nivel</span> <span>${plan.level} de 8</span> · <span>${plan.label}</span></p><p>Latencia guardada: ${state.latencyMs||0} ms.</p><div class="rhythm-track" id="rhythmTrack">${rhythmCells(pattern)}</div><div class="rhythm-judge"><div class="rhythm-lane" aria-hidden="true"><span id="rhythmMark"></span></div><b id="rhythmWord">Preparado</b></div><p id="rhythmResult"></p><div class="lesson-controls"><button class="btn" id="rhythmTap">TOCA EL PULSO</button><button class="btn secondary" id="rhythmStart">EMPEZAR</button></div><button class="btn ghost" data-nav="home">Volver al inicio</button></section>`;
+      <section class="rhythm-card"><p><span>Nivel</span> <span>${plan.level} de 8</span> · <span>${plan.label}</span></p><p>Latencia guardada: ${state.latencyMs||0} ms.</p><div class="rhythm-track" id="rhythmTrack">${rhythmCells(pattern)}</div><div class="rhythm-judge"><div class="rhythm-lane" aria-hidden="true"><span id="rhythmMark"></span></div><b id="rhythmWord">Preparado</b></div><p id="rhythmResult"></p><div class="lesson-controls"><button class="btn" id="rhythmTap">TOCA EL PULSO</button><button class="btn secondary" id="rhythmStart">EMPEZAR${proBadge()}</button></div><button class="btn ghost" data-nav="home">Volver al inicio</button></section>`;
   }
   function paintRhythmJudge(mark, delta){
     const word=mark==='on'?'A tiempo':mark==='early'?'Pronto':mark==='late'?'Tarde':'Te has pasado el pulso.';
@@ -1349,6 +1354,7 @@
   }
   function startRhythmRound(){
     if(!rhythmRun||route!=='rhythm') return;
+    if(requirePremium()) return;
     clearRhythmTimers();
     const beatMs=60000/Music.effectiveBpm(state.bpm, state.tempoScale);
     const count=rhythmRun.pattern.meter;
@@ -1474,7 +1480,7 @@
     const project=composerProject();
     if(!project){
       const rows=(state.projects||[]).map(item=>`<article class="lesson-row"><div class="lesson-copy"><b>${clean(item.title)}</b><small><span>${item.layers.length} ${item.layers.length===1?'capa':'capas'}</span> · <span>${item.bpm} BPM</span></small></div><button class="btn" data-composer-open="${item.id}">ABRIR</button></article>`).join('');
-      return `${heading('Boceto libre','Graba capas en bucle, cuantiza y exporta un MIDI. Se guarda en este dispositivo.')}<button class="btn" id="composerNew">Nuevo boceto</button><div class="lesson-list">${rows||'<p class="empty">Sin notas todavía.</p>'}</div>`;
+      return `${heading('Boceto libre','Graba capas en bucle, cuantiza y exporta un MIDI. Se guarda en este dispositivo.')}<button class="btn" id="composerNew">Nuevo boceto${proBadge()}</button><div class="lesson-list">${rows||'<p class="empty">Sin notas todavía.</p>'}</div>`;
     }
     composerRun={recording:preservedRecording, playing:preservedPlaying, timers:[], origin:preservedRecording||preservedPlaying?performance.now():0, draft:preservedDraft, last:0, lastByName:preservedLastByName};
     const layers=project.layers.map((layer,index)=>{
@@ -1533,6 +1539,7 @@
     composerRun.timers.push(setTimeout(()=>scheduleComposer(true), nextDelay));
   }
   function startComposerPlayback(){
+    if(requirePremium()) return;
     const project=composerProject();
     if(!project||!composerRun) return;
     stopComposerPlayback();
@@ -1542,6 +1549,7 @@
     if(status) status.textContent='Reproducir';
   }
   function startComposerRecord(){
+    if(requirePremium()) return;
     const project=composerProject();
     if(!project||!composerRun) return;
     if(project.layers.length>=4){toast('Ya tienes 4 capas.');return;}
@@ -2022,7 +2030,7 @@
       <div class="rhythm-judge"><b id="improvBeat" aria-live="polite">1</b> <b id="improvWord">Preparado</b></div>
       <p id="improvScore">En la escala: 0 de 0. A tiempo: 0 de 0.</p>
       ${summary}
-      <div class="lesson-controls"><button class="btn" id="improvStart">EMPIEZA EL GROOVE</button><button class="btn secondary" id="improvStop">PARAR</button><button class="btn ghost" id="improvRecord" aria-pressed="false">GRABAR</button></div>
+      <div class="lesson-controls"><button class="btn" id="improvStart">EMPIEZA EL GROOVE${proBadge()}</button><button class="btn secondary" id="improvStop">PARAR</button><button class="btn ghost" id="improvRecord" aria-pressed="false">GRABAR</button></div>
       <ul class="missed-list">${takes||'<li>No hay tomas todavía.</li>'}</ul>
       <button class="btn ghost" data-nav="home">Volver al inicio</button></section>`;
   }
@@ -2052,6 +2060,7 @@
   }
   function startImprov(){
     if(route!=='improv') return;
+    if(requirePremium()) return;
     clearImprov();
     const groove=Music.improvGroove(state.improvGroove);
     const beatMs=60000/Music.effectiveBpm(state.bpm, state.tempoScale);
@@ -2144,6 +2153,7 @@
     if(route==='improv') navigate('improv');
   }
   function playImprovTake(id){
+    if(requirePremium()) return;
     const take=(state.improvTakes||[]).find(item=>item.id===id);
     if(!take) return;
     if(improvRun&&improvRun.live&&improvRun.recording){
@@ -2209,7 +2219,7 @@
       <p id="handsResult"></p>
       ${keyboardRow(['Do','Re','Mi','Fa','Sol','La','Si','Do5'],'right',[])}
       ${keyboardRow(['Do3','Re3','Mi3','Fa3','Sol3','La3','Si3'],'left',[])}
-      <div class="lesson-controls"><button class="btn" id="handsStart">EMPEZAR</button></div>
+      <div class="lesson-controls"><button class="btn" id="handsStart">EMPEZAR${proBadge()}</button></div>
       <button class="btn ghost" data-nav="home">Volver al inicio</button></section>`;
   }
   function paintHands(){
@@ -2248,6 +2258,7 @@
   }
   function startHands(){
     if(route!=='hands') return;
+    if(requirePremium()) return;
     const level=state.handsLevel||1;
     if(!handsRun||handsRun.done||handsRun.pattern.level!==level) navigate('hands');
     if(route!=='hands'||!handsRun) return;
@@ -2574,6 +2585,7 @@
   ];
   let earMode='hub', earRound=[], earIndex=0, earScore=0, echoAt=0, sightNotes=[], sightIndex=0, sightMiss=0, theoryId='', theoryQ=0, earXp=0;
   function startEar(kind){
+    if(requirePremium()) return;
     const seed=(Date.now()%100000)+kind.length*13;
     earMode=kind; earIndex=0; earScore=0; echoAt=0; sightIndex=0; sightMiss=0;
     if(kind==='highlow') earRound=Array.from({length:4},(_,i)=>Music.earHighLow(seed+i*19));
@@ -2645,6 +2657,7 @@
     }else{sightMiss++; toast('Busca la nota del pentagrama.');}
   }
   function openTheory(id){
+    if(requirePremium()) return;
     theoryId=id; theoryQ=0; earScore=0; earMode='theory';
     navigate('musicianship');
   }
@@ -2685,13 +2698,13 @@
       return `${heading(titles[earMode],`Pregunta ${earIndex+1} de ${earRound.length}`)}<section class="plan-card"><button class="btn" id="playEar">ESCUCHAR</button><div class="ear-actions">${buttons}</div></section>`;
     }
     const done=state.musicianship;
-    return `${heading('Oído, teoría y lectura','Juegos cortos. Cada ronda suma XP.')}${sightCard()}<section class="plan-card"><div class="plan-grid">
-      <button class="plan-step" data-ear="highlow"><b>Agudo o grave</b><small>${done.highlow} rondas</small></button>
-      <button class="plan-step" data-ear="interval"><b>Intervalos</b><small>${done.interval} rondas</small></button>
-      <button class="plan-step" data-ear="chord"><b>Mayor o menor</b><small>${done.chord} rondas</small></button>
-      <button class="plan-step" data-ear="rhythm"><b>Eco</b><small>${done.rhythm} rondas</small></button>
-      <button class="plan-step" data-ear="sight"><b>Lectura</b><small>${done.sight} rondas</small></button>
-    </div><h2>Teoría</h2>${THEORY.map(item=>`<button class="btn ${done.theory.includes(item.id)?'secondary':''}" data-theory="${item.id}">${done.theory.includes(item.id)?'✓ ':''}${item.title}</button>`).join('')}</section>`;
+    return `${heading('Oído, teoría y lectura','Juegos cortos. Cada ronda suma XP.')}${proNotice()}${sightCard()}<section class="plan-card"><div class="plan-grid">
+      <button class="plan-step" data-ear="highlow"><b>Agudo o grave${proBadge()}</b><small>${done.highlow} rondas</small></button>
+      <button class="plan-step" data-ear="interval"><b>Intervalos${proBadge()}</b><small>${done.interval} rondas</small></button>
+      <button class="plan-step" data-ear="chord"><b>Mayor o menor${proBadge()}</b><small>${done.chord} rondas</small></button>
+      <button class="plan-step" data-ear="rhythm"><b>Eco${proBadge()}</b><small>${done.rhythm} rondas</small></button>
+      <button class="plan-step" data-ear="sight"><b>Lectura${proBadge()}</b><small>${done.sight} rondas</small></button>
+    </div><h2>Teoría</h2>${THEORY.map(item=>`<button class="btn ${done.theory.includes(item.id)?'secondary':''}" data-theory="${item.id}">${done.theory.includes(item.id)?'✓ ':''}${item.title}${proBadge()}</button>`).join('')}</section>`;
   }
   function textOf(value){return window.SonataI18n?window.SonataI18n.translate(String(value||'')):String(value||'');}
   function shareResult(){
@@ -2739,7 +2752,6 @@
     if(banner) banner.hidden=navigator.onLine!==false;
   }
   function navigate(next){
-    if(PREMIUM_ROUTES[next]&&!premiumAccess()){openPremiumFlow();return;}
     if(coachIntent==='hands'&&next!=='hands') coachIntent='';
     else if(coachIntent==='rhythm'&&next!=='rhythm') coachIntent='';
     else if((coachIntent==='sight'||coachIntent==='notes'||coachIntent==='scale')&&(next!=='play'||(activity&&activity.type!=='sight'&&activity.type!=='coach'))) coachIntent='';
@@ -4432,6 +4444,7 @@
     if(e.target.closest('#handsStart')){startHands();return}
     if(e.target.closest('#improvStop')){finishImprov();return}
     if(e.target.closest('#improvRecord')){
+      if(requirePremium())return;
       if(!improvRun||!improvRun.live){toast('Empieza el acompañamiento antes de grabar.');return}
       const button=document.getElementById('improvRecord');
       if(!improvRun.recording){
@@ -4465,13 +4478,13 @@
     }
     const improvTake=e.target.closest('[data-improv-play]');if(improvTake){playImprovTake(improvTake.dataset.improvPlay);return}
     if(e.target.closest('#rhythmTap')){rhythmHit(performance.now());return}
-    if(e.target.closest('#composerNew')){if((state.projects||[]).length>=8){toast('Ya tienes 8 bocetos.');return}const id='c'+Math.random().toString(36).slice(2,8);state.projects=(state.projects||[]).concat([{id, title:'Boceto', bpm:state.bpm||80, bars:4, quantize:'e', layers:[]}]);save();composerOpen=id;navigate('composer');return}
+    if(e.target.closest('#composerNew')){if(requirePremium())return;if((state.projects||[]).length>=8){toast('Ya tienes 8 bocetos.');return}const id='c'+Math.random().toString(36).slice(2,8);state.projects=(state.projects||[]).concat([{id, title:'Boceto', bpm:state.bpm||80, bars:4, quantize:'e', layers:[]}]);save();composerOpen=id;navigate('composer');return}
     const openComposer=e.target.closest('[data-composer-open]');if(openComposer){composerOpen=openComposer.dataset.composerOpen;navigate('composer');return}
     if(e.target.closest('#composerList')){composerOpen='';navigate('composer');return}
     if(e.target.closest('#composerRecord')){if(composerRun&&composerRun.recording) finishComposerRecord(); else startComposerRecord();return}
     if(e.target.closest('#composerPlay')){if(composerRun&&composerRun.recording){finishComposerRecord();return}if(composerRun&&composerRun.playing){stopComposerPlayback();navigate('composer');return}startComposerPlayback();return}
-    if(e.target.closest('#composerExport')){downloadComposerMidi();return}
-    if(e.target.closest('#composerShare')){const project=composerProject();const hash=project?Music.encodeShare('sketch', project):'';if(!hash){toast('Ese enlace no se puede abrir.');return}copyShare(hash);return}
+    if(e.target.closest('#composerExport')){if(requirePremium())return;downloadComposerMidi();return}
+    if(e.target.closest('#composerShare')){if(requirePremium())return;const project=composerProject();const hash=project?Music.encodeShare('sketch', project):'';if(!hash){toast('Ese enlace no se puede abrir.');return}copyShare(hash);return}
     if(e.target.closest('#shareActivity')){
       if(!activity||(activity.type!=='song'&&activity.type!=='lesson'))return;
       let hash='';
@@ -4483,8 +4496,8 @@
       copyShare(hash);
       return;
     }
-    if(e.target.closest('#composerDelete')){const project=composerProject();if(!project)return;state.projects=(state.projects||[]).filter(item=>item.id!==project.id);composerOpen='';save();navigate('composer');return}
-    const dropLayer=e.target.closest('[data-composer-drop]');if(dropLayer){const project=composerProject();if(!project)return;project.layers.splice(Number(dropLayer.dataset.composerDrop),1);rememberComposer(project);navigate('composer');return}
+    if(e.target.closest('#composerDelete')){if(requirePremium())return;const project=composerProject();if(!project)return;state.projects=(state.projects||[]).filter(item=>item.id!==project.id);composerOpen='';save();navigate('composer');return}
+    const dropLayer=e.target.closest('[data-composer-drop]');if(dropLayer){if(requirePremium())return;const project=composerProject();if(!project)return;project.layers.splice(Number(dropLayer.dataset.composerDrop),1);rememberComposer(project);navigate('composer');return}
     const ear=e.target.closest('[data-ear]');if(ear){if(ear.dataset.ear==='hub'){earMode='hub';navigate('musicianship');}else startEar(ear.dataset.ear);return}
     const earAnswer=e.target.closest('[data-ear-answer]');if(earAnswer){answerEar(earAnswer.dataset.earAnswer);return}
     const theory=e.target.closest('[data-theory]');if(theory){openTheory(theory.dataset.theory);return}
@@ -4697,6 +4710,7 @@
     }
     if(e.target.id==='composerBpm'){
       const project=composerProject();
+      if(project&&requirePremium()){navigate('composer');return;}
       if(project){
         project.bpm=Math.min(160,Math.max(40,Number(e.target.value)||80));
         const read=document.getElementById('composerBpmRead');if(read)read.textContent=String(project.bpm);
@@ -4717,9 +4731,9 @@
     }
   });
   document.addEventListener('change',e=>{
-    if(e.target.id==='composerTitle'){const project=composerProject();if(project){project.title=String(e.target.value||'').replace(/[<>]/g,'').trim().slice(0,40)||'Boceto';rememberComposer(project);}return}
-    if(e.target.id==='composerBars'){const project=composerProject();if(project){project.bars=e.target.value==='2'?2:4;rememberComposer(project);navigate('composer');}return}
-    if(e.target.id==='composerQuantize'){const project=composerProject();if(project){project.quantize=e.target.value==='q'?'q':e.target.value==='e'?'e':'off';rememberComposer(project);}return}
+    if(e.target.id==='composerTitle'){const project=composerProject();if(project&&requirePremium()){navigate('composer');return;}if(project){project.title=String(e.target.value||'').replace(/[<>]/g,'').trim().slice(0,40)||'Boceto';rememberComposer(project);}return}
+    if(e.target.id==='composerBars'){const project=composerProject();if(project&&requirePremium()){navigate('composer');return;}if(project){project.bars=e.target.value==='2'?2:4;rememberComposer(project);navigate('composer');}return}
+    if(e.target.id==='composerQuantize'){const project=composerProject();if(project&&requirePremium()){navigate('composer');return;}if(project){project.quantize=e.target.value==='q'?'q':e.target.value==='e'?'e':'off';rememberComposer(project);}return}
     if(e.target.id==='noteNames'){state.noteNames=e.target.value==='letter'?'letter':'solfege';state.noteNamesChosen=true;save();if(route==='play')navigate('play');else navigate('profile');return}
     if(e.target.id==='micDebug'){state.micDebug=!!e.target.checked;save();return}
     if(e.target.id==='metroClick'){state.metroClick=!!e.target.checked;save();return}
@@ -4956,6 +4970,7 @@
       toast('Canción compartida guardada.');
       return;
     }
+    if(requirePremium()) return;
     if((state.projects||[]).length>=8){toast('Ya tienes 8 bocetos.');return;}
     const id='c'+Math.random().toString(36).slice(2,8);
     state.projects=(state.projects||[]).concat([{...parsed.project, id}]);
