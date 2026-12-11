@@ -30,7 +30,7 @@ for (const name of ['refreshEntitlement', 'startCheckout', 'pullCloudProgress', 
   const body = app.slice(at, at + 2600);
   assert.match(body, /ensureFreshSession\(\)|freshAccessToken\(\)/, `${name} refreshes the session first`);
 }
-assert.match(read('service-worker.js'), /sonata-mvp-v77/);
+assert.match(read('service-worker.js'), /sonata-mvp-v78/);
 
 // ---------- Pieces of app.js under test ----------
 const cut = (from, to) => {

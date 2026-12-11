@@ -70,10 +70,10 @@ assert.match(app, /<div class="auth-or" role="separator"><span>o<\/span><\/div>/
 assert.match(app, /fill="#4285F4"/);
 assert.match(app, /sessionStorage\.setItem\(OAUTH_PENDING_KEY,'google'\)/);
 assert.doesNotMatch(app + read('oauth.js') + read('config.js'), /GOCSPX|client_secret/i, 'no OAuth secret in client code');
-assert.match(read('app.html'), /<script defer src="\.\/oauth\.js"><\/script>\s*<script defer src="\.\/config\.js"><\/script>\s*<script defer src="\.\/app\.js">/);
+assert.match(read('app.html'), /<script defer src="\.\/oauth\.js"><\/script>\s*<script defer src="\.\/config\.js"><\/script>\s*<script defer src="\.\/platform\.js"><\/script>\s*<script defer src="\.\/app\.js">/);
 assert.match(read('index.html'), /authLike[\s\S]*location\.replace\('app\.html' \+ q \+ hash\)/);
 const sw = read('service-worker.js');
-assert.match(sw, /const CACHE = 'sonata-mvp-v77';/);
+assert.match(sw, /const CACHE = 'sonata-mvp-v78';/);
 assert.match(sw, /'\.\/oauth\.js'/);
 assert.match(read('styles.css'), /\.google-btn\{/);
 

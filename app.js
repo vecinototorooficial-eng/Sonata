@@ -938,7 +938,7 @@
   }
   function profile(){
     const facts=paymentsOn()?Music.billingFacts(window.SONATA_CONFIG, new Date()):null;
-    const billing=facts?`<div class="profile-card"><h2>Suscripción</h2><p>${facts.summary}</p><p>${facts.cancel}</p><button class="btn" id="cancelPremium" ${state.billingCanceled?'disabled':''}>${state.billingCanceled?'SUSCRIPCIÓN CANCELADA':'CANCELAR SUSCRIPCIÓN'}</button></div>`:'';
+    const billing=facts?`<div class="profile-card"><h2>Suscripción</h2><p>${facts.summary}</p><p>${facts.cancel}</p>${cancelButton()}</div>`:'';
     const footer=accountsOn()||paymentsOn()?'El progreso de práctica se guarda en este navegador. La suscripción, si la activas, va con tu cuenta.':'MVP de evaluación. Sin cuentas verificadas, pagos operativos ni sincronización entre dispositivos.';
     return `${heading('Tu perfil','Tu progreso y los ajustes de Sonata.')}${profileSwitcher()}${billing}${accountCard()}
       <div class="profile-card" id="statsCard"><h2>📊 Tus estadísticas</h2><p><strong>${completedCount()}</strong> <span>lecciones completas</span> · <strong>${state.xp}</strong> XP · <strong>${state.coins}</strong> ${coinIcon(14)} <span>monedas</span> · <strong>${Object.keys(state.songScores).length}</strong> <span>canciones terminadas</span></p>
@@ -963,6 +963,11 @@
       <div class="profile-card"><h2>🎤 Micrófono</h2><p>Tolerancia de afinación. Un valor más alto acepta pianos un poco desafinados.</p><label class="cents-label"><span>Tolerancia</span> <b id="centsRead">${state.centsTolerance||45}</b> cents</label><input id="centsTolerance" type="range" min="20" max="80" step="5" value="${state.centsTolerance||45}" aria-label="Tolerancia en cents"><label class="debug-label"><input id="micDebug" type="checkbox" ${state.micDebug?'checked':''}><span>Mostrar frecuencia y confianza</span></label></div>
       <div class="profile-card"><h2>⚙️ Pruebas</h2><p>Se guardan tus datos con el almacenamiento de este navegador. Si borras los datos del sitio, se perderá el progreso.</p><button class="btn ghost" id="resetProgress">BORRAR PROGRESO DE PRUEBA</button></div>
       <p class="footer-note">${footer} <a href="./index.html?site=1">Acerca de Sonata</a></p>`}
+  // Capa de plataforma (platform.js). Sin ella, o en la web, todo se comporta como siempre.
+  function plat(){return window.SonataPlatform||null;}
+  function nativeApp(){const P=plat();return !!(P&&P.isNative());}
+  function storeBilling(){const P=plat();return !!(P&&P.billing.storeManaged());}
+  function webCheckoutAllowed(){const P=plat();return !P||P.billing.allowsWebCheckout();}
   function paymentsOn(){
     const cfg=window.SONATA_CONFIG;
     return !!(cfg&&cfg.payments===true);
@@ -998,16 +1003,17 @@
   function oauthPending(){try{return sessionStorage.getItem(OAUTH_PENDING_KEY)||'';}catch(e){return '';}}
   function clearOauthPending(){try{sessionStorage.removeItem(OAUTH_PENDING_KEY);}catch(e){}}
   // Retorno de Supabase Auth (enlace mágico o Google): mismo formato #access_token=…&refresh_token=…&expires_at=…
-  function captureAuthHash(){
+  function captureAuthHash(link){
     if(!accountsOn()) return null;
     const OAuth=window.SonataOAuth;
     if(!OAuth) return null;
-    const result=OAuth.parseAuthReturn(location.hash, location.search);
+    const fromLink=!!(link&&typeof link==='object');
+    const result=fromLink?OAuth.parseAuthReturn(link.hash||'', link.search||''):OAuth.parseAuthReturn(location.hash, location.search);
     if(!result) return null;
     const viaGoogle=oauthPending()==='google';
     clearOauthPending();
-    // Los tokens salen de la barra de direcciones antes de hacer nada más.
-    history.replaceState(null,'',OAuth.sanitizedUrl(location.pathname, location.search));
+    // Los tokens salen de la barra de direcciones antes de hacer nada más (el deep link nativo no pasa por ella).
+    if(!fromLink) history.replaceState(null,'',OAuth.sanitizedUrl(location.pathname, location.search));
     if(result.type==='error'){
       setTimeout(()=>toast(OAuth.errorMessage(result, viaGoogle),false,7000),300);
       return null;
@@ -1037,7 +1043,34 @@
       return current.user;
     }catch(e){return null;}
   }
+  // Mismo flujo tras cualquier inicio de sesión: usuario, dispositivo activo (+ logout de los demás), progreso y permisos.
+  function afterLogin(session){
+    if(!session) return Promise.resolve();
+    scheduleSessionRefresh();
+    return loadAuthUser(session).finally(()=>pullCloudProgress().then(()=>repaintAfterSessionChange())).finally(()=>refreshEntitlement());
+  }
+  let nativeGoogleBusy=false;
+  async function startNativeGoogleSignIn(){
+    const cfg=window.SONATA_CONFIG||{};
+    const OAuth=window.SonataOAuth;
+    const msg=OAuth?OAuth.MESSAGES:{google:'No se pudo iniciar sesión con Google. Inténtalo de nuevo.',cancelled:'Cancelaste el inicio de sesión con Google.',success:'Sesión iniciada con Google.'};
+    if(nativeGoogleBusy||!accountsOn()) return;
+    nativeGoogleBusy=true;
+    try{
+      try{flushCloudProgress();}catch(e){}
+      const session=await plat().nativeGoogleSignIn(cfg);
+      const key=authStorageKey();
+      if(!key||!session) throw new Error('google');
+      localStorage.setItem(key, JSON.stringify(session));
+      try{localStorage.setItem(CLAIM_KEY,'1');}catch(e){}
+      toast(msg.success);
+      await afterLogin(session);
+    }catch(e){
+      toast(e&&e.code==='cancelled'?msg.cancelled:msg.google,false,7000);
+    }finally{nativeGoogleBusy=false;}
+  }
   function startGoogleSignIn(){
+    if(nativeApp()){startNativeGoogleSignIn();return;}
     const cfg=window.SONATA_CONFIG||{};
     const OAuth=window.SonataOAuth;
     const url=OAuth&&accountsOn()?OAuth.authorizeUrl(cfg.supabaseUrl, OAuth.redirectUrl(location)):'';
@@ -1178,7 +1211,7 @@
   }
   async function sendMagicLink(email){
     const cfg=window.SONATA_CONFIG||{};
-    const redirect=location.origin+'/app.html';
+    const redirect=plat()?plat().magicLinkRedirect(location):location.origin+'/app.html';
     try{
       const res=await fetch(`${String(cfg.supabaseUrl).replace(/\/$/,'')}/auth/v1/otp?redirect_to=${encodeURIComponent(redirect)}`,{
         method:'POST',
@@ -1188,11 +1221,14 @@
       toast(res.ok?'Revisa tu correo y abre el enlace en este dispositivo.':'No se pudo enviar el enlace.');
     }catch(e){toast('No se pudo enviar el enlace.');}
   }
+  function cancelButton(){
+    if(storeBilling()) return '<button class="btn" id="cancelPremium">GESTIONAR EN GOOGLE PLAY</button>';
+    return `<button class="btn" id="cancelPremium" ${state.billingCanceled?'disabled':''}>${state.billingCanceled?'SUSCRIPCIÓN CANCELADA':'CANCELAR SUSCRIPCIÓN'}</button>`;
+  }
   function paywall(){
     const facts=paymentsOn()?Music.billingFacts(window.SONATA_CONFIG, new Date()):null;
     if(!facts) return `${heading('Sonata Completo','El siguiente paso de tu camino musical.')}<div class="paywall"><div class="lock">🔐</div><div class="eyebrow">NIVEL INTERMEDIO Y CANCIONES</div><h1>Desbloquea todo Sonata</h1><div class="price">7,99 € / mes</div><p>Premium cuesta 7,99 € al mes o 49,99 € al año. Incluye las lecciones intermedias y todas las canciones de esta versión.</p><button class="btn" id="fakeCheckout">COMPRA NO DISPONIBLE EN EL MVP</button><p class="small-print">No se realiza ningún cobro. Antes de vender habrá que integrar pagos reales y verificar permisos en un servidor.</p></div>`;
-    const done=state.billingCanceled?'SUSCRIPCIÓN CANCELADA':'CANCELAR SUSCRIPCIÓN';
-    return `${heading('Sonata Completo','El siguiente paso de tu camino musical.')}<div class="paywall"><div class="lock">🔐</div><div class="eyebrow">NIVEL INTERMEDIO Y CANCIONES</div><h1>Desbloquea todo Sonata</h1><div class="price">${facts.month} / mes</div><p>${facts.summary}</p><p>${facts.cancel}</p><button class="btn" id="cancelPremium" ${state.billingCanceled?'disabled':''}>${done}</button><p class="small-print">El plan mensual no tiene prueba. El plan anual son ${facts.year}. Cancelar es un toque en Perfil o en este botón.</p></div>`;
+    return `${heading('Sonata Completo','El siguiente paso de tu camino musical.')}<div class="paywall"><div class="lock">🔐</div><div class="eyebrow">NIVEL INTERMEDIO Y CANCIONES</div><h1>Desbloquea todo Sonata</h1><div class="price">${facts.month} / mes</div><p>${facts.summary}</p><p>${facts.cancel}</p>${cancelButton()}<p class="small-print">El plan mensual no tiene prueba. El plan anual son ${facts.year}. Cancelar es un toque en Perfil o en este botón.</p></div>`;
   }
   // Panel oscuro del pago: la cabecera ("Facturación anual/mensual") ya se imprime encima, así que aquí no se repite.
   function payPanelLeft({yearly,trial,offer,days,remind}){
@@ -1222,6 +1258,12 @@
   }
   function openPremiumFlow(){
     offerFromFunnel=needsFunnel();
+    // App nativa: nunca Stripe ni pago web. La suscripción va por la tienda (Fase 2: Google Play Billing).
+    if(storeBilling()){
+      offerStep='store';
+      renderOffer();
+      return;
+    }
     if(!paymentsOffer()){
       if(offerFromFunnel) finishFunnelFree();
       else navigate('premium');
@@ -1251,9 +1293,24 @@
   function pianoGiftArt(){
     return `<svg class="offer-art" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="34" fill="#fff4d6"/><rect x="18" y="30" width="36" height="24" rx="3" fill="#e2a51a" stroke="#8a6410"/><path d="M22 30c0-8 6-12 14-12s14 4 14 12" fill="none" stroke="#f08a12" stroke-width="3"/><rect x="24" y="38" width="24" height="10" rx="1" fill="#fff"/><path d="M28 38v6M32 38v6M40 38v6M44 38v6" stroke="#24384a" stroke-width="2"/></svg>`;
   }
+  function storeOfferCard(){
+    const freeBtn=offerFromFunnel?'<button class="offer-later" type="button" data-offer="free">Seguir gratis</button>':'<button class="offer-later" type="button" data-offer="close">Ahora no</button>';
+    const manage=premiumAccess()?'<button class="btn offer-next" type="button" data-offer="store-manage">GESTIONAR EN GOOGLE PLAY</button>':'';
+    return `<div class="offer-card" role="dialog" aria-modal="true" aria-labelledby="offerTitle"><button class="offer-x" type="button" data-offer="close" aria-label="Cerrar oferta">×</button>${giftArt()}<h2 id="offerTitle">Sonata Premium en Google Play</h2><p>En Android, las suscripciones a Sonata Premium se gestionan a través de Google Play.</p><p>Muy pronto podrás suscribirte aquí mismo con Google Play. Mientras tanto, puedes seguir practicando gratis.</p><p>Si ya eres Premium, inicia sesión en Perfil con tu cuenta y tu acceso se activará en este dispositivo.</p>${manage}${freeBtn}</div>`;
+  }
   function renderOffer(){
-    const offer=paymentsOffer();
     const overlay=document.getElementById('offerOverlay');
+    if(offerStep==='store'&&overlay){
+      overlay.innerHTML=`<div class="offer-dim">${storeOfferCard()}</div>`;
+      overlay.hidden=false;
+      overlay.setAttribute('aria-hidden','false');
+      document.body.classList.add('offer-open');
+      const focus=overlay.querySelector('.offer-next, .offer-later');
+      if(focus) focus.focus();
+      return;
+    }
+    if(storeBilling()&&(offerStep==='pay'||offerStep==='plans'||offerStep==='close'||offerStep==='gift'||offerStep==='remind')){offerStep='store';renderOffer();return;}
+    const offer=paymentsOffer();
     if(!offer||!overlay||!offerStep){closeOffer();return;}
     const trial=trialAvailable();
     const name=offerName();
@@ -1304,6 +1361,7 @@
     }catch(e){return '';}
   }
   async function startCheckout(){
+    if(!webCheckoutAllowed()){offerStep='store';renderOffer();return;}
     const offer=paymentsOffer();
     const cfg=window.SONATA_CONFIG||{};
     if(!offer){closeOffer();return;}
@@ -1354,6 +1412,8 @@
     }catch(e){if(err) err.textContent='El pago todavía no está conectado.';}
   }
   function loadStripeJs(){
+    // js.stripe.com nunca se carga en la app nativa.
+    if(!webCheckoutAllowed()) return Promise.reject(new Error('store-billing'));
     if(window.Stripe) return Promise.resolve();
     return new Promise((resolve,reject)=>{
       const script=document.createElement('script');
@@ -1364,6 +1424,7 @@
     });
   }
   async function confirmCheckout(){
+    if(!webCheckoutAllowed()) return;
     if(!stripeHandle||!stripeElements||!payComplete||payBusy) return;
     payBusy=true;
     const btn=document.getElementById('payConfirm');
@@ -3209,6 +3270,7 @@
     if(micNav==='stop') stopInputs();
     else if(micNav==='resume-context') resumeKnownContexts();
     route=next;
+    if(plat()) plat().keepAwake(plat().keepAwakeFor(next));
     const pages={home,path,songs,rewards,shop,missions,profile,family:familyPage,premium:paywall,play:playPage,result:resultPage,calibrate:calibratePage,diagnose:diagnosePage,placement:placementPage,musicianship:musicianshipPage,gym:gymPage,courses:coursesPage,course:coursePage,practice:practicePage,rhythm:rhythmPage,composer:composerPage,improv:improvPage,hands:handsPage,technique:techniqueHub,listen:listenHub,create:createHub};
     listenStateSource='';listenNoteSource='';
     if(next==='play'&&activity) skipOtherHand();
@@ -4854,6 +4916,7 @@
       if(act==='next'){offerStep=offerStep==='gift'?'remind':'close';renderOffer();return}
       if(act==='plans'||act==='back'){offerStep='plans';renderOffer();return}
       if(act==='pick'){offerPlan=offered.dataset.plan==='month'?'month':'year';renderOffer();return}
+      if(act==='store-manage'){plat()&&plat().billing.openManage();return}
       if(act==='checkout'){if(offered.dataset.plan) offerPlan=offered.dataset.plan==='month'?'month':'year';startCheckout();return}
       return;
     }
@@ -5087,6 +5150,7 @@
     if(e.target.closest('#clearSongFilters')){libraryQuery='';libraryGrade='';libraryGenre='';libraryHand='';libraryFav=false;navigate('songs');return}
     if(e.target.closest('#shareResult')){shareResult();return}
     if(e.target.closest('#cancelPremium')){
+      if(storeBilling()){plat().billing.openManage();return;}
       const facts=Music.billingFacts(window.SONATA_CONFIG, new Date());
       if(!facts||state.billingCanceled) return;
       state.billingCanceled=true;
@@ -5347,7 +5411,7 @@
     const note=noteFromComputerKey(e);
     if(note){e.preventDefault(); if(route==='musicianship') musicianshipNote(note); else handleNote(note)}
   });
-  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
+  if((!plat()||plat().allowServiceWorker())&&'serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
     window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(err=>console.warn('SW:',err)));
   }
   function needsMigration(){
@@ -5384,7 +5448,7 @@
     });
   }
   function copyShare(hash){
-    const url=location.origin+location.pathname+location.search+'#'+hash;
+    const url=(plat()?plat().shareBase(location):location.origin+location.pathname+location.search)+'#'+hash;
     // Avoid triggering the `hashchange` handler that would immediately re-open the shared activity.
     history.replaceState(null,'',location.pathname+location.search+'#'+hash);
     if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(url).catch(()=>{});
@@ -5442,6 +5506,17 @@
   // Mismo flujo tras cualquier inicio de sesión: usuario, dispositivo activo (+ logout de los demás), progreso y permisos.
   if(freshLogin) loadAuthUser(freshLogin).finally(()=>{pullCloudProgress().then(()=>repaintAfterSessionChange());});
   else pullCloudProgress();
+  if(nativeApp()){
+    // Enlace mágico en la app: app.pianosonata.sonata://auth#access_token=…
+    plat().onAuthUrl(link=>{const session=captureAuthHash(link);if(session){toast('Sesión iniciada.');afterLogin(session);}});
+    // Botón Atrás de Android: cierra la oferta, vuelve al inicio y solo sale de la app desde el inicio.
+    plat().onBack(()=>{
+      const overlay=document.getElementById('offerOverlay');
+      if(overlay&&!overlay.hidden&&offerStep){if(offerFromFunnel) finishFunnelFree(); else closeOffer();return true;}
+      if(route!=='home'){navigate('home');return true;}
+      return false;
+    });
+  }
   const redirectStatus=(()=>{try{return new URLSearchParams(location.search).get('redirect_status')||'';}catch(e){return ''}})();
   refreshEntitlement().finally(()=>{
     syncHeader();navigate('home');applyComfort();document.documentElement.classList.add('sonata-interactiva');
@@ -5457,7 +5532,7 @@
     let dismissed=false;
     try{dismissed=localStorage.getItem('sonata_install_dismissed')==='1';}catch(e){}
     const standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
-    if(dismissed||standalone) return;
+    if(dismissed||standalone||(plat()&&!plat().allowInstallPrompt())) return;
     const text=document.getElementById('installText');
     const button=document.getElementById('installNow');
     const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
