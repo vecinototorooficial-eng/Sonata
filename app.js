@@ -651,7 +651,7 @@
     const fav=state.favourites.includes(song.id);
     const hand=HAND_LABEL[Music.songHand(song)]||'Derecha';
     const chart=Music.leadSymbol(song, 0)?' · <span>Cifrado</span>':'';
-    const meta=`${GRADE_LABEL[song.grade]||'Fácil'} · ${GENRE_LABEL[Music.songGenre(song)]||'Tradicional'} · ${hand}${chart}`;
+    const meta=`<span>${GRADE_LABEL[song.grade]||'Fácil'} · ${GENRE_LABEL[Music.songGenre(song)]||'Tradicional'} · ${hand}</span>${chart}`;
     const stars=state.songScores[song.id]?` · ${'★'.repeat(state.songScores[song.id])}`:'';
     return `<article class="song-card"><div class="song-art">${song.emoji||'🎵'}</div><div class="song-details"><h3><span>${clean(song.title)}</span>${songLocked(song)?'<span aria-hidden="true"> 🔒</span>':''}</h3><p><span>${song.personal?'Tu archivo':song.desc}</span><span>${stars}</span></p><p class="song-meta">${meta}</p><div class="song-actions"><button class="btn ${songLocked(song)?'secondary':''}" data-song="${song.id}">${songLocked(song)?premiumButtonLabel():'TOCAR →'}</button><button class="btn ghost" data-fav="${song.id}" aria-pressed="${fav?'true':'false'}">${fav?'EN FAVORITAS':'FAVORITA'}</button>${song.personal?`<button class="btn ghost" data-delete-song="${song.id}">QUITAR</button>`:''}</div></div></article>`;
   }
@@ -945,7 +945,7 @@
         <div class="stats-switch"><button class="btn ${statsSpan===7?'':'secondary'}" data-stats-span="7">Últimos 7 días</button><button class="btn ${statsSpan===30?'':'secondary'}" data-stats-span="30">Últimos 30 días</button></div>
         ${trendChart()}
         ${missedList()}
-        <p>Racha de práctica: <strong>${state.streak}</strong> ${state.streak===1?'día':'días'}. ${state.streakFreezeReady?'La congelación está lista.':'La congelación se usó y vuelve al practicar.'}</p>
+        <p>Racha de práctica: <strong>${state.streak}</strong> <span>${state.streak===1?'día':'días'}</span>. <span>${state.streakFreezeReady?'La congelación está lista.':'La congelación se usó y vuelve al practicar.'}</span></p>
         <p><span>Congelaciones compradas:</span> <strong>${state.freezeTokens||0}</strong>. <span>Cada una cuesta 60 monedas y cubre un día que falte.</span></p>
         <button class="btn secondary" id="buyFreeze" ${(state.coins||0)<60||(state.freezeTokens||0)>=5?'disabled':''}>${coinIcon(14)}<span>60 · COMPRAR CONGELACIÓN</span></button>
         <label class="debug-label"><input id="streakFreeze" type="checkbox" ${state.streakFreeze?'checked':''}><span>Usar una congelación si falta un día</span></label>

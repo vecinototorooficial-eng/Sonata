@@ -58,5 +58,5 @@ assert.match(i18n, /\[\/\^Unidad\$\/, \{en:'Unit', pt:'Unidade', fr:'Unité', it
 assert.match(i18n, /"Puedes ver todo lo que incluye\. Para empezar a practicar necesitas Sonata Premium\.": "You can look through everything it includes\./);
 for (const lang of ['pt', 'fr', 'it', 'de']) assert.ok(packs.includes('Puedes ver todo lo que incluye. Para empezar a practicar necesitas Sonata Premium.'), `${lang} pack`);
 
-assert.match(sw, /sonata-mvp-v73/);
+assert.match(sw, /sonata-mvp-v74/);
 console.log('browse pro tests ok');

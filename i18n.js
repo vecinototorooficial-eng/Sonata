@@ -1411,7 +1411,43 @@
   "Melodía": "Melody",
   "Notas musicales al terminar.": "Musical notes at the end.",
   "Se compra con monedas": "Bought with coins",
-  "Las monedas son ficticias, salen de la práctica y de los cofres, y no se compran con dinero real. Cada perfil guarda sus objetos en este dispositivo.": "The coins are pretend, they come from practice and from chests, and they are not bought with real money. Each profile keeps its items on this device."
+  "Las monedas son ficticias, salen de la práctica y de los cofres, y no se compran con dinero real. Cada perfil guarda sus objetos en este dispositivo.": "The coins are pretend, they come from practice and from chests, and they are not bought with real money. Each profile keeps its items on this device.",
+  "tu@email.com": "you@email.com",
+  "Partitura en clave de sol": "Treble clef staff",
+  "Coloca las manos": "Place your hands",
+  "Posición de las manos": "Hand position",
+  "Del primer Do a leer el pentagrama": "From your first C to reading the staff",
+  "GIMNASIO": "GYM",
+  "Do, Sol, Fa y La menor, con el metrónomo.": "C, G, F and A minor, with the metronome.",
+  "Oído y teoría": "Ear and theory",
+  "Juegos cortos de oído y lecciones de teoría.": "Short ear games and theory lessons.",
+  "Dos ritmos": "Two rhythms",
+  "Las manos ya no van a la vez": "The hands no longer move together",
+  "La derecha va en corcheas y la izquierda en negras. Al final suenan juntas.": "The right hand plays eighth notes and the left plays quarter notes. In the end they sound together.",
+  "Sin la guía": "Without the guide",
+  "Más rápido y a tiempo": "Faster and on time",
+  "El pentagrama sigue ahí. Los dedos ya no se encienden y el pulso cuenta.": "The staff is still there. The fingers no longer light up and the beat counts.",
+  "🎯 Las notas se verifican con el teclado en pantalla, las letras del ordenador, un piano MIDI o el micrófono. La unidad 1 es gratis. Las unidades 2 y 3 son Sonata Premium.": "🎯 Notes are checked with the on-screen keyboard, the computer letters, a MIDI piano or the microphone. Unit 1 is free. Units 2 and 3 are Sonata Premium.",
+  "Género": "Genre",
+  "Mano": "Hand",
+  "Latencia en milisegundos": "Latency in milliseconds",
+  "MICRÓFONO": "MICROPHONE",
+  "La mano derecha, más notas y la lectura. Lo que ya completaste sigue contando.": "The right hand, more notes and reading. What you already completed still counts.",
+  "Ahora no": "Not now",
+  "Cofre de temporada": "Seasonal chest",
+  "Un cofre al mes, pagado con la práctica.": "One chest a month, paid for with practice.",
+  "Cursos, oído, ritmo, dos manos, improvisación y compositor": "Courses, ear training, rhythm, two hands, improvisation and composer",
+  "¿Mayor o menor?": "Major or minor?",
+  "Mi canción": "My song",
+  "Ya tienes una suscripción.": "You already have a subscription.",
+  "La toma se guardó al cambiar a otra escucha.": "The take was saved when you switched to another listen.",
+  "La toma se guardó al cambiar el estilo.": "The take was saved when you changed the style.",
+  "Se practica mejor en horizontal.": "It is easier to practise in landscape.",
+  "Te enviamos un enlace a tu correo para confirmar el pago. Seguir gratis no pide cuenta.": "We sent a link to your email to confirm the payment. Continuing free does not need an account.",
+  "Audio no disponible": "Audio not available",
+  "/ mes": "/ month",
+  "/ año": "/ year",
+  "Repetición": "Loop"
 };
   const regexes = [
     [new RegExp("^¡Hola de nuevo! 👋$"),"Welcome back! 👋"],
@@ -1519,7 +1555,76 @@
     it:{solfege:['Do','Re','Mi','Fa','Sol','La','Si'], letter:LETTERS, high:word=>word+' acuto', low:word=>word+' grave'},
     de:{solfege:['Do','Re','Mi','Fa','Sol','La','Si'], letter:LETTERS, high:word=>'Hohes '+word, low:word=>'Tiefes '+word}
   };
+  const T=value=>translate(value);
   const DYNAMIC=[
+    [/^(\d+) (?:misión|misiones) (?:lista|listas)$/, {en:(m,n)=>`${n} ${n==='1'?'mission':'missions'} ready`, pt:(m,n)=>n==='1'?'1 missão pronta':`${n} missões prontas`, fr:(m,n)=>n==='1'?'1 mission prête':`${n} missions prêtes`, it:(m,n)=>n==='1'?'1 missione pronta':`${n} missioni pronte`, de:(m,n)=>n==='1'?'1 Mission bereit':`${n} Missionen bereit`}],
+    [/^Permiso del micrófono: (.+)$/, {en:'Microphone permission: $1', pt:'Permissão do microfone: $1', fr:'Autorisation du micro : $1', it:'Permesso del microfono: $1', de:'Mikrofonberechtigung: $1'}],
+    [/^¡Hola de nuevo! 👋$/, {en:'Welcome back! 👋', pt:'Bem-vindo de volta! 👋', fr:'Content de te revoir ! 👋', it:'Bentornato! 👋', de:'Willkommen zurück! 👋'}],
+    [/^¡Hola! 👋$/, {en:'Hello! 👋', pt:'Olá! 👋', fr:'Bonjour ! 👋', it:'Ciao! 👋', de:'Hallo! 👋'}],
+    [/^(\d+) rondas?$/, {en:(m,n)=>`${n} ${n==='1'?'round':'rounds'}`, pt:(m,n)=>`${n} ${n==='1'?'ronda':'rondas'}`, fr:(m,n)=>`${n} ${n==='1'?'manche':'manches'}`, it:(m,n)=>`${n} round`, de:(m,n)=>`${n} ${n==='1'?'Runde':'Runden'}`}],
+    [/^(\d+) de (\d+) lecciones$/, {en:'$1 of $2 lessons', pt:'$1 de $2 lições', fr:'$1 sur $2 leçons', it:'$1 di $2 lezioni', de:'$1 von $2 Lektionen'}],
+    [/^(🏅 )?(\d+) de (\d+) insignias desbloqueadas · Se ganan jugando y no cuestan monedas\.$/, {en:(m,e,a,b)=>`${e||''}${a} of ${b} badges unlocked · Earned through practice, never purchased.`, pt:(m,e,a,b)=>`${e||''}${a} de ${b} insígnias desbloqueadas · Conquistam-se a jogar e não custam moedas.`, fr:(m,e,a,b)=>`${e||''}${a} insignes débloqués sur ${b} · Ils se gagnent en jouant et ne coûtent aucune pièce.`, it:(m,e,a,b)=>`${e||''}${a} distintivi su ${b} sbloccati · Si ottengono giocando e non costano monete.`, de:(m,e,a,b)=>`${e||''}${a} von ${b} Abzeichen freigeschaltet · Sie werden durch Spielen verdient und kosten keine Münzen.`}],
+    [/^🎉 ¡Tienes (\d+) premios? listos? para reclamar!$/, {en:(m,n)=>`🎉 You have ${n} ${n==='1'?'reward':'rewards'} ready to claim!`, pt:(m,n)=>n==='1'?'🎉 Tens 1 prémio pronto para reclamar!':`🎉 Tens ${n} prémios prontos para reclamar!`, fr:(m,n)=>n==='1'?'🎉 Tu as 1 récompense à récupérer !':`🎉 Tu as ${n} récompenses à récupérer !`, it:(m,n)=>n==='1'?'🎉 Hai 1 premio pronto da riscattare!':`🎉 Hai ${n} premi pronti da riscattare!`, de:(m,n)=>n==='1'?'🎉 Du hast 1 Belohnung zum Abholen!':`🎉 Du hast ${n} Belohnungen zum Abholen!`}],
+    [/^Semana desde el lunes (.+)$/, {en:'Week starting Monday $1', pt:'Semana a partir de segunda-feira $1', fr:'Semaine à partir du lundi $1', it:'Settimana da lunedì $1', de:'Woche ab Montag $1'}],
+    [/^Reinician cada día · (.+)$/, {en:'Resets daily · $1', pt:'Reiniciam todos os dias · $1', fr:'Réinitialisation chaque jour · $1', it:'Si azzera ogni giorno · $1', de:'Wird täglich zurückgesetzt · $1'}],
+    [/^UNIDAD (\d+) · FUNDAMENTOS$/, {en:'UNIT $1 · BASICS', pt:'UNIDADE $1 · FUNDAMENTOS', fr:'UNITÉ $1 · BASES', it:'UNITÀ $1 · BASI', de:'EINHEIT $1 · GRUNDLAGEN'}],
+    [/^UNIDAD (\d+) · NIVEL INTERMEDIO$/, {en:'UNIT $1 · INTERMEDIATE', pt:'UNIDADE $1 · NÍVEL INTERMÉDIO', fr:'UNITÉ $1 · NIVEAU INTERMÉDIAIRE', it:'UNITÀ $1 · LIVELLO INTERMEDIO', de:'EINHEIT $1 · MITTLERES NIVEAU'}],
+    [/^UNIDAD (\d+) · INTERMEDIO · ACCESO ESPECIAL$/, {en:'UNIT $1 · INTERMEDIATE · SPECIAL ACCESS', pt:'UNIDADE $1 · INTERMÉDIO · ACESSO ESPECIAL', fr:'UNITÉ $1 · INTERMÉDIAIRE · ACCÈS SPÉCIAL', it:'UNITÀ $1 · INTERMEDIO · ACCESSO SPECIALE', de:'EINHEIT $1 · MITTLERES NIVEAU · SPEZIALZUGANG'}],
+    [/^UNIDAD (\d+) · INTERMEDIO · SONATA COMPLETO$/, {en:'UNIT $1 · INTERMEDIATE · SONATA PREMIUM', pt:'UNIDADE $1 · INTERMÉDIO · SONATA PREMIUM', fr:'UNITÉ $1 · INTERMÉDIAIRE · SONATA PREMIUM', it:'UNITÀ $1 · INTERMEDIO · SONATA PREMIUM', de:'EINHEIT $1 · MITTLERES NIVEAU · SONATA PREMIUM'}],
+    [/^(Principiante|Lectura|Ritmo|Seguro) · (Canciones populares|Música clásica|Leer música|Pasarlo bien)$/, {en:(m,a,b)=>`${T(a)} · ${T(b)}`, pt:(m,a,b)=>`${T(a)} · ${T(b)}`, fr:(m,a,b)=>`${T(a)} · ${T(b)}`, it:(m,a,b)=>`${T(a)} · ${T(b)}`, de:(m,a,b)=>`${T(a)} · ${T(b)}`}],
+    [/^(\d+) min · (.+)$/, {en:(m,n,r)=>`${n} min · ${T(r)}`, pt:(m,n,r)=>`${n} min · ${T(r)}`, fr:(m,n,r)=>`${n} min · ${T(r)}`, it:(m,n,r)=>`${n} min · ${T(r)}`, de:(m,n,r)=>`${n} Min. · ${T(r)}`}],
+    [/^Próximo cofre: (.+)$/, {en:(m,x)=>`Next chest: ${T(x)}`, pt:(m,x)=>`Próximo baú: ${T(x)}`, fr:(m,x)=>`Prochain coffre : ${T(x)}`, it:(m,x)=>`Prossimo forziere: ${T(x)}`, de:(m,x)=>`Nächste Truhe: ${T(x)}`}],
+    [/^Completa (\d+) lecciones? más para desbloquearlo\.$/, {en:(m,n)=>`Complete ${n} more ${n==='1'?'lesson':'lessons'} to unlock it.`, pt:(m,n)=>`Completa mais ${n} ${n==='1'?'lição':'lições'} para o desbloquear.`, fr:(m,n)=>`Termine encore ${n} ${n==='1'?'leçon':'leçons'} pour le débloquer.`, it:(m,n)=>`Completa ancora ${n} ${n==='1'?'lezione':'lezioni'} per sbloccarlo.`, de:(m,n)=>`Schließe noch ${n} ${n==='1'?'Lektion':'Lektionen'} ab, um sie freizuschalten.`}],
+    [/^Se desbloquea al completar (\d+) (?:lección|lecciones)$/, {en:(m,n)=>`Unlocks after ${n} completed ${n==='1'?'lesson':'lessons'}`, pt:(m,n)=>`Desbloqueia ao completar ${n} ${n==='1'?'lição':'lições'}`, fr:(m,n)=>`Se débloque après ${n} ${n==='1'?'leçon terminée':'leçons terminées'}`, it:(m,n)=>`Si sblocca dopo ${n} ${n==='1'?'lezione completata':'lezioni completate'}`, de:(m,n)=>`Wird nach ${n} ${n==='1'?'abgeschlossener Lektion':'abgeschlossenen Lektionen'} freigeschaltet`}],
+    [/^Conseguiste (\d+) XP y (\d+) monedas$/, {en:'You earned $1 XP and $2 coins', pt:'Ganhaste $1 XP e $2 moedas', fr:'Tu as gagné $1 XP et $2 pièces', it:'Hai ottenuto $1 XP e $2 monete', de:'Du hast $1 XP und $2 Münzen erhalten'}],
+    [/^🔒 Faltan (\d+) días de práctica$/, {en:'🔒 $1 more practice days needed', pt:'🔒 Faltam $1 dias de prática', fr:'🔒 Encore $1 jours de pratique', it:'🔒 Mancano $1 giorni di pratica', de:'🔒 Noch $1 Übungstage nötig'}],
+    [/^Disponible desde (\d+) días de práctica$/, {en:'Available after $1 practice days', pt:'Disponível após $1 dias de prática', fr:'Disponible après $1 jours de pratique', it:'Disponibile dopo $1 giorni di pratica', de:'Verfügbar nach $1 Übungstagen'}],
+    [/^(\d+) · (\d+) DÍAS$/, {en:'$1 · $2 DAYS', pt:'$1 · $2 DIAS', fr:'$1 · $2 JOURS', it:'$1 · $2 GIORNI', de:'$1 · $2 TAGE'}],
+    [/^(\d+) · COMPRAR$/, {en:'$1 · BUY', pt:'$1 · COMPRAR', fr:'$1 · ACHETER', it:'$1 · COMPRA', de:'$1 · KAUFEN'}],
+    [/^(.+) \(([A-G])\)$/, {en:(m,x,l)=>`${T(x)} (${l})`, pt:(m,x,l)=>`${T(x)} (${l})`, fr:(m,x,l)=>`${T(x)} (${l})`, it:(m,x,l)=>`${T(x)} (${l})`, de:(m,x,l)=>`${T(x)} (${l})`}],
+    [/^🎹 Esperando una nota.*$/, {en:'🎹 Waiting for a note · play a key or enable microphone', pt:'🎹 À espera de uma nota · toca uma tecla ou ativa o microfone', fr:'🎹 En attente d’une note · joue une touche ou active le micro', it:'🎹 In attesa di una nota · suona un tasto o attiva il microfono', de:'🎹 Warte auf eine Note · spiele eine Taste oder schalte das Mikrofon ein'}],
+    [/^✓ ¡Correcto! Tarde: llegó (\d+) ms después del pulso\. La compensación guardada es (\d+) ms\.$/, {en:'✓ Correct! Late: it arrived $1 ms after the beat. The saved offset is $2 ms.', pt:'✓ Correto! Tarde: chegou $1 ms depois do pulso. A compensação guardada é $2 ms.', fr:'✓ Juste ! En retard : arrivée $1 ms après le temps. Le décalage enregistré est de $2 ms.', it:'✓ Giusto! In ritardo: è arrivata $1 ms dopo il battito. La compensazione salvata è $2 ms.', de:'✓ Richtig! Zu spät: $1 ms nach dem Schlag. Der gespeicherte Ausgleich beträgt $2 ms.'}],
+    [/^✓ ¡Correcto! Pronto: llegó (\d+) ms antes del pulso\.$/, {en:'✓ Correct! Early: it arrived $1 ms before the beat.', pt:'✓ Correto! Cedo: chegou $1 ms antes do pulso.', fr:'✓ Juste ! En avance : arrivée $1 ms avant le temps.', it:'✓ Giusto! In anticipo: è arrivata $1 ms prima del battito.', de:'✓ Richtig! Zu früh: $1 ms vor dem Schlag.'}],
+    [/^✓ ¡Correcto! (.+)$/, {en:(m,x)=>`✓ Correct! ${T(x)}`, pt:(m,x)=>`✓ Correto! ${T(x)}`, fr:(m,x)=>`✓ Juste ! ${T(x)}`, it:(m,x)=>`✓ Giusto! ${T(x)}`, de:(m,x)=>`✓ Richtig! ${T(x)}`}],
+    [/^✕ Has tocado ([^.]+)\. Busca ([^.]+)\.(?: (.+))?$/, {en:(m,a,b,w)=>`✕ You played ${T(a)}. Try ${T(b)}.${w?' '+T(w):''}`, pt:(m,a,b,w)=>`✕ Tocaste ${T(a)}. Procura ${T(b)}.${w?' '+T(w):''}`, fr:(m,a,b,w)=>`✕ Tu as joué ${T(a)}. Cherche ${T(b)}.${w?' '+T(w):''}`, it:(m,a,b,w)=>`✕ Hai suonato ${T(a)}. Cerca ${T(b)}.${w?' '+T(w):''}`, de:(m,a,b,w)=>`✕ Du hast ${T(a)} gespielt. Suche ${T(b)}.${w?' '+T(w):''}`}],
+    [/^La prueba te sitúa en (.+)\. Las lecciones anteriores siguen disponibles\.$/, {en:(m,x)=>`The test starts you at ${T(x)}. Earlier lessons stay available.`, pt:(m,x)=>`O teste coloca-te em ${T(x)}. As lições anteriores continuam disponíveis.`, fr:(m,x)=>`Le test te place à ${T(x)}. Les leçons précédentes restent disponibles.`, it:(m,x)=>`Il test ti colloca a ${T(x)}. Le lezioni precedenti restano disponibili.`, de:(m,x)=>`Der Test stuft dich bei ${T(x)} ein. Frühere Lektionen bleiben verfügbar.`}],
+    [/^Empiezas en (.+)\.$/, {en:(m,x)=>`You start at ${T(x)}.`, pt:(m,x)=>`Começas em ${T(x)}.`, fr:(m,x)=>`Tu commences à ${T(x)}.`, it:(m,x)=>`Parti da ${T(x)}.`, de:(m,x)=>`Du startest bei ${T(x)}.`}],
+    [/^Acorde de (.+) mayor$/, {en:(m,x)=>`${T(x)} major chord`, pt:(m,x)=>`Acorde de ${T(x)} maior`, fr:(m,x)=>`Accord de ${T(x)} majeur`, it:(m,x)=>`Accordo di ${T(x)} maggiore`, de:(m,x)=>`${T(x)}-Dur-Akkord`}],
+    [/^Acorde de (.+) menor$/, {en:(m,x)=>`${T(x)} minor chord`, pt:(m,x)=>`Acorde de ${T(x)} menor`, fr:(m,x)=>`Accord de ${T(x)} mineur`, it:(m,x)=>`Accordo di ${T(x)} minore`, de:(m,x)=>`${T(x)}-Moll-Akkord`}],
+    [/^Premium cuesta (.+) al mes o (.+) al año\. La prueba de 7 días es solo del plan anual y termina el (\d{4}-\d{2}-\d{2})\.$/, {en:'Premium costs $1 per month or $2 per year. The 7-day trial is only on the yearly plan and ends on $3.', pt:'Premium custa $1 por mês ou $2 por ano. A prova de 7 dias é só do plano anual e termina em $3.', fr:'Premium coûte $1 par mois ou $2 par an. L’essai de 7 jours ne concerne que l’abonnement annuel et se termine le $3.', it:'Premium costa $1 al mese o $2 all’anno. La prova di 7 giorni è solo del piano annuale e termina il $3.', de:'Premium kostet $1 pro Monat oder $2 pro Jahr. Die 7-tägige Testphase gilt nur für das Jahresabo und endet am $3.'}],
+    [/^Para cancelar, abre Perfil y pulsa Cancelar suscripción\. Es un solo toque\. Si lo haces antes del (\d{4}-\d{2}-\d{2}), el año no se cobra\.$/, {en:'To cancel, open Profile and press Cancel subscription. It is one tap. If you do it before $1, the year is not charged.', pt:'Para cancelar, abre o Perfil e toca em Cancelar subscrição. É um só toque. Se o fizeres antes de $1, o ano não é cobrado.', fr:'Pour annuler, ouvre Profil et appuie sur Annuler l’abonnement. Un seul appui. Si tu le fais avant le $1, l’année n’est pas facturée.', it:'Per annullare, apri Profilo e premi Annulla abbonamento. Basta un tocco. Se lo fai prima del $1, l’anno non viene addebitato.', de:'Zum Kündigen öffne Profil und tippe auf Abonnement kündigen. Das ist ein einziger Tipp. Wenn du es vor dem $1 tust, wird das Jahr nicht abgebucht.'}],
+    [/^Suscripción cancelada\. El año que empezaría el (\d{4}-\d{2}-\d{2}) no se cobra\.$/, {en:'Subscription cancelled. The year that would have started on $1 is not charged.', pt:'Subscrição cancelada. O ano que começaria em $1 não é cobrado.', fr:'Abonnement annulé. L’année qui commencerait le $1 n’est pas facturée.', it:'Abbonamento annullato. L’anno che sarebbe iniziato il $1 non viene addebitato.', de:'Abonnement gekündigt. Das Jahr, das am $1 begonnen hätte, wird nicht abgebucht.'}],
+    [/^El plan mensual no tiene prueba\. El plan anual son (.+)\. Cancelar es un toque en Perfil o en este botón\.$/, {en:'The monthly plan has no trial. The yearly plan is $1. Cancel is one tap in Profile or on this button.', pt:'O plano mensal não tem prova. O plano anual são $1. Cancelar é um toque no Perfil ou neste botão.', fr:'La formule mensuelle n’a pas d’essai. La formule annuelle est de $1. Annuler se fait d’un appui dans Profil ou sur ce bouton.', it:'Il piano mensile non ha prova. Il piano annuale è di $1. Annullare richiede un tocco in Profilo o su questo pulsante.', de:'Das Monatsabo hat keine Testphase. Das Jahresabo kostet $1. Kündigen geht mit einem Tipp im Profil oder auf dieser Schaltfläche.'}],
+    [/^Tu siguiente lección es (.+)\.$/, {en:(m,x)=>`Your next lesson is ${T(x)}.`, pt:(m,x)=>`A tua próxima lição é ${T(x)}.`, fr:(m,x)=>`Ta prochaine leçon est ${T(x)}.`, it:(m,x)=>`La tua prossima lezione è ${T(x)}.`, de:(m,x)=>`Deine nächste Lektion ist ${T(x)}.`}],
+    [/^Posición: (.+) · pulgar en ([A-G]) \((.+)\)$/, {en:(m,p,l,s)=>`Position: ${T(p)} · thumb on ${l} (${T(s)})`, pt:(m,p,l,s)=>`Posição: ${T(p)} · polegar em ${l} (${T(s)})`, fr:(m,p,l,s)=>`Position : ${T(p)} · pouce sur ${l} (${T(s)})`, it:(m,p,l,s)=>`Posizione: ${T(p)} · pollice su ${l} (${T(s)})`, de:(m,p,l,s)=>`Position: ${T(p)} · Daumen auf ${l} (${T(s)})`}],
+    [/^(.+) Mano (derecha|izquierda) · dedo (\d+)$/, {en:(m,e,s,f)=>`${e} ${s==='derecha'?'Right':'Left'} hand · finger ${f}`, pt:(m,e,s,f)=>`${e} Mão ${s==='derecha'?'direita':'esquerda'} · dedo ${f}`, fr:(m,e,s,f)=>`${e} Main ${s==='derecha'?'droite':'gauche'} · doigt ${f}`, it:(m,e,s,f)=>`${e} Mano ${s==='derecha'?'destra':'sinistra'} · dito ${f}`, de:(m,e,s,f)=>`${e} ${s==='derecha'?'Rechte':'Linke'} Hand · Finger ${f}`}],
+    [/^Dedo recomendado (\d+)$/, {en:'Suggested finger $1', pt:'Dedo recomendado $1', fr:'Doigt conseillé $1', it:'Dito consigliato $1', de:'Empfohlener Finger $1'}],
+    [/^Tocar (.+)$/, {en:(m,x)=>`Play ${T(x)}`, pt:(m,x)=>`Tocar ${T(x)}`, fr:(m,x)=>`Jouer ${T(x)}`, it:(m,x)=>`Suona ${T(x)}`, de:(m,x)=>`${T(x)} spielen`}],
+    [/^Partitura en clave de sol: nota (.+)$/, {en:(m,x)=>`Treble clef: note ${T(x)}`, pt:(m,x)=>`Pauta em clave de sol: nota ${T(x)}`, fr:(m,x)=>`Portée en clé de sol : note ${T(x)}`, it:(m,x)=>`Pentagramma in chiave di violino: nota ${T(x)}`, de:(m,x)=>`Notensystem im Violinschlüssel: Note ${T(x)}`}],
+    [/^Partitura en clave de fa: nota (.+)$/, {en:(m,x)=>`Bass clef: note ${T(x)}`, pt:(m,x)=>`Pauta em clave de fá: nota ${T(x)}`, fr:(m,x)=>`Portée en clé de fa : note ${T(x)}`, it:(m,x)=>`Pentagramma in chiave di basso: nota ${T(x)}`, de:(m,x)=>`Notensystem im Bassschlüssel: Note ${T(x)}`}],
+    [/^Secuencia musical; nota actual (.+)$/, {en:(m,x)=>`Musical sequence; current note ${T(x)}`, pt:(m,x)=>`Sequência musical; nota atual ${T(x)}`, fr:(m,x)=>`Séquence musicale ; note actuelle ${T(x)}`, it:(m,x)=>`Sequenza musicale; nota attuale ${T(x)}`, de:(m,x)=>`Notenfolge; aktuelle Note ${T(x)}`}],
+    [/^Teclado de piano con letras (.+)$/, {en:'Piano keyboard with the letters $1', pt:'Teclado de piano com as letras $1', fr:'Clavier de piano avec les lettres $1', it:'Tastiera del pianoforte con le lettere $1', de:'Klaviertastatur mit den Buchstaben $1'}],
+    [/^Progreso de (.+)$/, {en:(m,x)=>`Progress for ${T(x)}`, pt:(m,x)=>`Progresso de ${T(x)}`, fr:(m,x)=>`Progression : ${T(x)}`, it:(m,x)=>`Progresso di ${T(x)}`, de:(m,x)=>`Fortschritt bei ${T(x)}`}],
+    [/^([A-G]) · (.+)$/, {en:(m,l,x)=>`${l} · ${T(x)}`, pt:(m,l,x)=>`${l} · ${T(x)}`, fr:(m,l,x)=>`${l} · ${T(x)}`, it:(m,l,x)=>`${l} · ${T(x)}`, de:(m,l,x)=>`${l} · ${T(x)}`}],
+    [/^Necesitas (\d+) días de práctica para desbloquear esta skin\.$/, {en:'You need $1 practice days to unlock this skin.', pt:'Precisas de $1 dias de prática para desbloquear este visual.', fr:'Il te faut $1 jours de pratique pour débloquer cette apparence.', it:'Servono $1 giorni di pratica per sbloccare questo aspetto.', de:'Du brauchst $1 Übungstage, um dieses Design freizuschalten.'}],
+    [/^¡Has comprado (.+)!$/, {en:(m,x)=>`You bought ${T(x)}!`, pt:(m,x)=>`Compraste ${T(x)}!`, fr:(m,x)=>`Tu as acheté ${T(x)} !`, it:(m,x)=>`Hai acquistato ${T(x)}!`, de:(m,x)=>`Du hast ${T(x)} gekauft!`}],
+    [/^(.+) equipada en tu piano\.$/, {en:(m,x)=>`${T(x)} is on your piano.`, pt:(m,x)=>`${T(x)} está no teu piano.`, fr:(m,x)=>`${T(x)} est sur ton piano.`, it:(m,x)=>`${T(x)} è sul tuo pianoforte.`, de:(m,x)=>`${T(x)} ist auf deinem Klavier.`}],
+    [/^(.+) equipada\.$/, {en:(m,x)=>`${T(x)} is equipped.`, pt:(m,x)=>`${T(x)} equipada.`, fr:(m,x)=>`${T(x)} équipé.`, it:(m,x)=>`${T(x)} equipaggiato.`, de:(m,x)=>`${T(x)} ausgerüstet.`}],
+    [/^¡Insignia (.+) equipada!$/, {en:(m,x)=>`Badge equipped: ${T(x)}!`, pt:(m,x)=>`Insígnia equipada: ${T(x)}!`, fr:(m,x)=>`Insigne équipé : ${T(x)} !`, it:(m,x)=>`Distintivo equipaggiato: ${T(x)}!`, de:(m,x)=>`Abzeichen ausgerüstet: ${T(x)}!`}],
+    [/^MIDI activo: (.+) · rango Do4–Sol5$/, {en:'MIDI active: $1 · range C4–G5', pt:'MIDI ativo: $1 · intervalo Dó4–Sol5', fr:'MIDI actif : $1 · plage Do4–Sol5', it:'MIDI attivo: $1 · intervallo Do4–Sol5', de:'MIDI aktiv: $1 · Bereich Do4–Sol5'}],
+    [/^(Fácil|Medio|Avanzado) · (Original|Tradicional|Clásica|Propia) · (Derecha|Izquierda|Ambas)$/, {en:(m,a,b,c)=>`${T(a)} · ${T(b)} · ${T(c)}`, pt:(m,a,b,c)=>`${T(a)} · ${T(b)} · ${T(c)}`, fr:(m,a,b,c)=>`${T(a)} · ${T(b)} · ${T(c)}`, it:(m,a,b,c)=>`${T(a)} · ${T(b)} · ${T(c)}`, de:(m,a,b,c)=>`${T(a)} · ${T(b)} · ${T(c)}`}],
+    [/^(🎯 )?¡Misión completada! \+(\d+) monedas$/, {en:(m,e,n)=>`${e||''}Mission complete! +${n} coins`, pt:(m,e,n)=>`${e||''}Missão cumprida! +${n} moedas`, fr:(m,e,n)=>`${e||''}Mission accomplie ! +${n} pièces`, it:(m,e,n)=>`${e||''}Missione completata! +${n} monete`, de:(m,e,n)=>`${e||''}Mission erfüllt! +${n} Münzen`}],
+    [/^\+(\d+) monedas por practicar hoy\.$/, {en:'+$1 coins for today’s practice.', pt:'+$1 moedas por praticares hoje.', fr:'+$1 pièces pour ta pratique du jour.', it:'+$1 monete per la pratica di oggi.', de:'+$1 Münzen fürs Üben heute.'}],
+    [/^Racha del cofre: (\d+) días\. Ábrelo una vez al día\. Si falta un día, el cofre vuelve a bronce y lo que ya tienes se queda\.$/, {en:'Chest streak: $1 days. Open it once a day. If you miss a day, the chest returns to bronze and what you already own stays.', pt:'Sequência do baú: $1 dias. Abre-o uma vez por dia. Se falhares um dia, o baú volta a bronze e o que já tens fica contigo.', fr:'Série du coffre : $1 jours. Ouvre-le une fois par jour. Si tu manques un jour, le coffre redevient bronze et ce que tu as déjà reste à toi.', it:'Serie del forziere: $1 giorni. Aprilo una volta al giorno. Se salti un giorno, il forziere torna di bronzo e ciò che hai già resta tuo.', de:'Truhen-Serie: $1 Tage. Öffne sie einmal pro Tag. Wenn du einen Tag verpasst, wird die Truhe wieder zu Bronze, und was du schon hast, bleibt dir.'}],
+    [/^Repetición (\d+) de (\d+)$/, {en:'Loop $1 of $2', pt:'Repetição $1 de $2', fr:'Répétition $1 sur $2', it:'Ripetizione $1 di $2', de:'Wiederholung $1 von $2'}],
+    [/^Fragmento limpio (\d+) veces\. Seguimos\.$/, {en:'Clean section $1 times. Moving on.', pt:'Trecho limpo $1 vezes. Seguimos.', fr:'Passage propre $1 fois. On continue.', it:'Passaggio pulito $1 volte. Andiamo avanti.', de:'Abschnitt $1-mal sauber. Weiter geht’s.'}],
+    [/^Ruido de la sala: (.+)$/, {en:'Room noise: $1', pt:'Ruído da sala: $1', fr:'Bruit de la pièce : $1', it:'Rumore della stanza: $1', de:'Raumgeräusch: $1'}],
+    [/^(\d+) notas se quedaron fuera\.$/, {en:'$1 notes were missed.', pt:'$1 notas ficaram de fora.', fr:'$1 notes ont été manquées.', it:'$1 note sono rimaste fuori.', de:'$1 Noten wurden verpasst.'}],
+    [/^Fallos de (.+)$/, {en:(m,x)=>`Mistakes in ${T(x)}`, pt:(m,x)=>`Erros em ${T(x)}`, fr:(m,x)=>`Erreurs en ${T(x)}`, it:(m,x)=>`Errori in ${T(x)}`, de:(m,x)=>`Fehler bei ${T(x)}`}],
+    [/^(\d+) días con todo desbloqueado\. Después, (.+) al año o (.+) al mes\. El día (\d+) te avisamos\.$/, {en:'$1 days with everything unlocked. Then $2 a year or $3 a month. We remind you on day $4.', pt:'$1 dias com tudo desbloqueado. Depois, $2 por ano ou $3 por mês. No dia $4 avisamos-te.', fr:'$1 jours avec tout débloqué. Ensuite, $2 par an ou $3 par mois. Nous te prévenons le jour $4.', it:'$1 giorni con tutto sbloccato. Poi $2 all’anno o $3 al mese. Il giorno $4 ti avvisiamo.', de:'$1 Tage mit allem freigeschaltet. Danach $2 pro Jahr oder $3 pro Monat. An Tag $4 erinnern wir dich.'}],
+    [/^Las (\d+) unidades y las (\d+) canciones$/, {en:'All $1 units and all $2 songs', pt:'As $1 unidades e as $2 canções', fr:'Les $1 unités et les $2 morceaux', it:'Le $1 unità e i $2 brani', de:'Alle $1 Einheiten und alle $2 Lieder'}],
+    [/^Sin cuenta para seguir con la unidad (\d+) y (\d+) canciones$/, {en:'No account needed to continue with unit $1 and $2 songs', pt:'Sem conta para continuar com a unidade $1 e $2 canções', fr:'Sans compte pour continuer avec l’unité $1 et $2 morceaux', it:'Senza account per continuare con l’unità $1 e $2 brani', de:'Ohne Konto weiter mit Einheit $1 und $2 Liedern'}],
+    [/^Empezar prueba de (\d+) días$/, {en:'Start $1-day trial', pt:'Começar prova de $1 dias', fr:'Commencer l’essai de $1 jours', it:'Inizia la prova di $1 giorni', de:'$1 Tage Testphase starten'}],
     [/^Unidad$/, {en:'Unit', pt:'Unidade', fr:'Unité', it:'Unità', de:'Einheit'}],
     [/^Nota (\d+) de (\d+)$/, {en:'Note $1 of $2', pt:'Nota $1 de $2', fr:'Note $1 sur $2', it:'Nota $1 di $2', de:'Note $1 von $2'}],
     [/^Prueba Sonata gratis durante (\d+) días$/, {en:'Try Sonata free for $1 days', pt:'Experimenta a Sonata grátis durante $1 dias', fr:'Essaie Sonata gratuitement pendant $1 jours', it:'Prova Sonata gratis per $1 giorni', de:'Teste Sonata $1 Tage kostenlos'}],
@@ -1608,11 +1713,17 @@
     if(replacement===undefined&&language!=='en') replacement=dictionary[value];
     if(replacement===undefined){
       for(const [regex, texts] of DYNAMIC){
-        if(regex.test(value)){regex.lastIndex=0;replacement=value.replace(regex, texts[language]||texts.en);break}
+        const tpl=texts[language]||texts.en;
+        if(!tpl) continue;
+        if(regex.test(value)){regex.lastIndex=0;replacement=typeof tpl==='function'?value.replace(regex,(...a)=>tpl(...a.slice(0,-2))):value.replace(regex,tpl);break}
         regex.lastIndex=0;
       }
     }
     if(replacement===undefined){
+      const lead=value.match(/^([^\p{L}\p{N}¿¡]+)(\p{L}.*)$/su);
+      if(lead){const rest=translate(lead[2]);if(rest!==lead[2]) replacement=lead[1]+rest;}
+    }
+    if(replacement===undefined&&language==='en'){
       for(const [regex,template] of regexes){
         regex.lastIndex=0;
         if(regex.test(value)){regex.lastIndex=0;replacement=value.replace(regex,template);break}
