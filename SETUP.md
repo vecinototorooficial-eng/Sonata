@@ -28,7 +28,7 @@ Mientras `payments` sea `false` en `config.js`, la aplicación no muestra el che
 | Campo | Qué poner |
 | --- | --- |
 | `payments` | `true` solo cuando Stripe y las funciones respondan |
-| `merchantLegalName` | `José Valdivieso` (ya es el valor por defecto; cámbialo solo si el nombre legal cambia) |
+| `merchantLegalName` | `Sonata`. Es el nombre del mandato de pago. El responsable legal sigue siendo José Valdivieso en privacidad y términos. |
 | `contactEmail` | El correo de privacidad y pagos. En producción es `hello@pianosonata.app`. |
 | `stripePublishableKey` | `pk_...` |
 | `subscriptionUrl` | URL de `create-subscription` |

@@ -83,13 +83,13 @@ function page(chord, lang) {
 <meta property="og:type" content="article">
 <meta property="og:image" content="${ORIGIN}/og.png">
 <meta name="theme-color" content="#218fe0">
-<link rel="icon" href="/icons/favicon.png">
+<link rel="icon" href="/icons/favicon.png?v=69">
 <link rel="stylesheet" href="/guides/guides.css">
 </head>
 <body>
 <a class="skip" href="#contenido">${lang === 'es' ? 'Saltar al contenido' : 'Skip to content'}</a>
 <header class="g-header">
-  <a class="logo" href="${lang === 'es' ? '/?lang=es' : '/'}"><img class="logo-mark" src="/icons/icon-192.png" alt="Sonata" width="34" height="34"> sonata</a>
+  <a class="logo" href="${lang === 'es' ? '/?lang=es' : '/'}"><img class="logo-mark" src="/icons/icon-192.png?v=69" alt="Sonata" width="34" height="34"> sonata</a>
   <nav aria-label="${lang === 'es' ? 'Guías' : 'Guides'}">
     <a href="${home}">${lang === 'es' ? 'Guías' : 'Guides'}</a>
     <a href="${library}">${lang === 'es' ? 'Acordes' : 'Chords'}</a>
@@ -164,13 +164,13 @@ function indexPage(list, lang) {
 <meta property="og:type" content="article">
 <meta property="og:image" content="${ORIGIN}/og.png">
 <meta name="theme-color" content="#218fe0">
-<link rel="icon" href="/icons/favicon.png">
+<link rel="icon" href="/icons/favicon.png?v=69">
 <link rel="stylesheet" href="/guides/guides.css">
 </head>
 <body>
 <a class="skip" href="#contenido">${lang === 'es' ? 'Saltar al contenido' : 'Skip to content'}</a>
 <header class="g-header">
-  <a class="logo" href="${lang === 'es' ? '/?lang=es' : '/'}"><img class="logo-mark" src="/icons/icon-192.png" alt="Sonata" width="34" height="34"> sonata</a>
+  <a class="logo" href="${lang === 'es' ? '/?lang=es' : '/'}"><img class="logo-mark" src="/icons/icon-192.png?v=69" alt="Sonata" width="34" height="34"> sonata</a>
   <nav aria-label="${lang === 'es' ? 'Guías' : 'Guides'}"><a href="${lang === 'es' ? '/es/guias/' : '/guides/'}">${lang === 'es' ? 'Guías' : 'Guides'}</a></nav>
   <p class="lang-pair"><a href="${lang === 'es' ? enUrl : esUrl}" hreflang="${lang === 'es' ? 'en' : 'es'}">${lang === 'es' ? 'English' : 'Español'}</a></p>
 </header>

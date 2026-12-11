@@ -10,7 +10,7 @@ const offer = music.premiumOffer({
   trialDays: 7,
   prices: { month: { amount: 799, priceId: 'price_m' }, year: { amount: 4999, priceId: 'price_y' } }
 }, 'es-ES');
-assert.equal(offer.merchant, 'José Valdivieso');
+assert.equal(offer.merchant, 'Sonata');
 assert.equal(offer.savings, 48);
 assert.equal(offer.currency, 'EUR');
 assert.equal(offer.trialDays, 7);
@@ -64,7 +64,8 @@ const publicConfig = readFileSync(new URL('../config.js', import.meta.url), 'utf
 assert.match(publicConfig, /accounts:\s*true/);
 assert.match(publicConfig, /payments:\s*true/);
 assert.match(publicConfig, /hello@pianosonata\.app/);
-assert.match(publicConfig, /José Valdivieso/);
+assert.match(publicConfig, /merchantLegalName:\s*'Sonata'/);
+assert.doesNotMatch(publicConfig, /José Valdivieso/);
 assert.match(publicConfig, /price_1UlRbC4roxdgnx6W0BD5dpB5/);
 assert.match(publicConfig, /price_1UlRbE4roxdgnx6W1ditH4q2/);
 assert.match(publicConfig, /pk_live_/);
@@ -74,7 +75,7 @@ assert.match(reminders, /hello@pianosonata\.app/);
 assert.match(reminders, /https:\/\/pianosonata\.app\/app\.html/);
 assert.doesNotMatch(reminders, /Nyserra|contacto@ejemplo/);
 const sw = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
-assert.match(sw, /sonata-mvp-v68/);
+assert.match(sw, /sonata-mvp-v69/);
 assert.match(sw, /\.\/icons\/apple-touch-icon\.png/);
 assert.match(sw, /\.\/icons\/logo-horizontal\.png/);
 assert.match(sw, /\.\/og\.png/);

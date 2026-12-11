@@ -2,7 +2,7 @@
 window.SONATA_CONFIG = Object.assign({
   accounts: true,
   payments: true,
-  merchantLegalName: 'José Valdivieso',
+  merchantLegalName: 'Sonata',
   contactEmail: 'hello@pianosonata.app',
   currency: 'EUR',
   trialDays: 7,

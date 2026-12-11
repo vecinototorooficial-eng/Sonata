@@ -6,14 +6,15 @@
 <meta name="description" content="Borrador de la política de privacidad de Sonata. El micrófono no sale del dispositivo.">
 <meta name="robots" content="index,follow">
 <link rel="canonical" href="https://pianosonata.app/privacy.html">
-<link rel="icon" href="./icons/favicon.png" type="image/png">
+<link rel="icon" href="./favicon.ico?v=69" sizes="any">
+<link rel="icon" href="./icons/favicon.png?v=69" type="image/png">
 <link rel="stylesheet" href="./styles.css">
 <title>Sonata — Privacidad</title>
 </head>
 <body>
 <div id="app">
   <header class="topbar">
-    <a class="brand" href="./index.html"><img class="brand-icon" src="./icons/icon-192.png" alt="Sonata" width="34" height="34"><span>sonata</span></a>
+    <a class="brand" href="./index.html"><img class="brand-icon" src="./icons/icon-192.png?v=69" alt="Sonata" width="34" height="34"><span>sonata</span></a>
     <label class="language-toggle" data-i18n-skip><span class="sr-only">Idioma</span><select id="languageSelect" aria-label="Idioma"><option value="es" selected>Español</option><option value="en">English</option><option value="pt">Português</option><option value="fr">Français</option><option value="it">Italiano</option><option value="de">Deutsch</option></select></label>
   </header>
   <main class="landing">
@@ -36,10 +37,7 @@
 <script>
 (function(){
   var cfg=window.SONATA_CONFIG||{};
-  var name=cfg.merchantLegalName||'José Valdivieso';
   var email=cfg.contactEmail||'hello@pianosonata.app';
-  var title=document.getElementById('legalName');
-  if(title) title.textContent=name;
   var mail=document.getElementById('legalMail');
   if(mail){mail.textContent=email;mail.href='mailto:'+email;}
 })();
