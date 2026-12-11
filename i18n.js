@@ -8,7 +8,6 @@
   "Para ejercer tus derechos o preguntar por un pago, escribe a": "To use your rights or ask about a payment, write to",
   "Sin una cuenta, el progreso, el nombre y la edad que indiques se quedan en este navegador y no se envían a ningún sitio.": "Without an account, your progress, name and age stay in this browser and are not sent anywhere.",
   "Si creas una cuenta, se guardan el correo y una copia del progreso para poder recuperarla en otro dispositivo.": "If you create an account, your email and a copy of your progress are stored so you can recover them on another device.",
-  "Si activas una suscripción, el cobro lo procesa Stripe en nombre de José Valdivieso. El precio mostrado incluye los impuestos cuando Stripe Tax está activo.": "If you start a subscription, Stripe charges it for José Valdivieso. The price shown includes tax when Stripe Tax is on.",
   "Las suscripciones, cuando están activadas, las vende": "Subscriptions, when they are turned on, are sold by",
   "El precio que ves incluye los impuestos que correspondan. Puedes cancelar cuando quieras. Hasta que los pagos estén activados, no se realiza ningún cobro.": "The price you see includes applicable tax. You can cancel whenever you want. Until payments are turned on, nothing is charged.",
   "Prueba Sonata gratis durante 7 días": "Try Sonata free for 7 days",
@@ -1458,7 +1457,12 @@
   "Cancelaste el inicio de sesión con Google.": "You cancelled signing in with Google.",
   "No se pudo iniciar sesión con Google. Inténtalo de nuevo.": "Could not sign in with Google. Please try again.",
   "El enlace de acceso no es válido o ha caducado. Pide uno nuevo.": "The sign-in link is invalid or has expired. Request a new one.",
-  "Sesión iniciada con Google.": "Signed in with Google."
+  "Sesión iniciada con Google.": "Signed in with Google.",
+  "Sonata Premium en Google Play": "Sonata Premium on Google Play",
+  "En Android, las suscripciones a Sonata Premium se gestionan a través de Google Play.": "On Android, Sonata Premium subscriptions are managed through Google Play.",
+  "Muy pronto podrás suscribirte aquí mismo con Google Play. Mientras tanto, puedes seguir practicando gratis.": "Very soon you will be able to subscribe right here with Google Play. In the meantime, you can keep practising for free.",
+  "Si ya eres Premium, inicia sesión en Perfil con tu cuenta y tu acceso se activará en este dispositivo.": "If you are already Premium, sign in with your account in Profile and your access will be activated on this device.",
+  "GESTIONAR EN GOOGLE PLAY": "MANAGE ON GOOGLE PLAY"
 };
   const regexes = [
     [new RegExp("^¡Hola de nuevo! 👋$"),"Welcome back! 👋"],

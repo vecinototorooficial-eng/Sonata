@@ -124,11 +124,12 @@ assert.equal(translators.it('Acorde de Do mayor'), 'Accordo di Do maggiore');
 assert.equal(translators.de('Acorde de Do menor'), 'Do-Moll-Akkord');
 assert.equal(translators.en('Tocar Mi'), 'Play Mi');
 
-// 4. The lookup is language aware for the paywall, the legal sentence keeps its name, and Spanish is untouched.
+// 4. The lookup is language aware for the paywall, no personal or company legal name ships in any translation, and Spanish is untouched.
 assert.equal(translators.de('Empezar prueba de 7 días'), '7 Tage Testphase starten');
 for (const lang of PACK_LANGS) {
-  assert.match(packs[lang]['Si activas una suscripción, el cobro lo procesa Stripe en nombre de José Valdivieso. El precio mostrado incluye los impuestos cuando Stripe Tax está activo.'], /José Valdivieso/);
+  for (const [key, value] of Object.entries(packs[lang])) assert.ok(!/Valdivieso|Nyserra/.test(key + value), `${lang} ships a legal name in ${key.slice(0, 40)}`);
 }
+assert.ok(!/Valdivieso|Nyserra/.test(read('i18n.js')), 'i18n.js ships a legal name');
 const es = load('es').SonataI18n.translate;
 assert.equal(es('Oído y teoría'), 'Oído y teoría');
 
@@ -144,5 +145,5 @@ assert.match(appJs, /<span>\$\{state\.streak===1\?'día':'días'\}<\/span>\. <sp
 assert.match(appJs, /const meta=`<span>\$\{GRADE_LABEL\[song\.grade\]/);
 
 // 7. Service worker cache bump.
-assert.match(read('service-worker.js'), /sonata-mvp-v77/);
+assert.match(read('service-worker.js'), /sonata-mvp-v78/);
 console.log('i18n coverage ok');
