@@ -279,7 +279,7 @@ function shell(page, lang, other) {
   ${page.html}
 </main>
 <footer class="g-footer wrap">
-  <p>© 2026 José Valdivieso</p>
+  <p>© 2026 Sonata</p>
   <p>
     <a href="${home}">${lang === 'es' ? 'Inicio' : 'Home'}</a>
     <a href="/privacy.html">${lang === 'es' ? 'Privacidad' : 'Privacy'}</a>

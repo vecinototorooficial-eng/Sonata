@@ -63,7 +63,7 @@ window.SONATA_SITE_LANGS = {
     'price.free.k': 'Gratis', 'price.free.n': '0 €', 'price.free.b': 'El primer curso, el plan del día, los cofres y los juegos básicos.', 'price.free.c': 'Empieza gratis',
     'price.pro.k': 'Premium', 'price.pro.n': '7,99 € / mes', 'price.pro.y': 'o 49,99 € / año',
     'price.pro.b': 'El resto de los cursos, la biblioteca de canciones y las herramientas de práctica. El plan anual incluye 7 días de prueba. El mensual, no.',
-    'price.pro.note': 'Si cancelas durante esos 7 días, no se cobra el año. José Valdivieso vende Premium. Consultas: hello@pianosonata.app.',
+    'price.pro.note': 'Si cancelas durante esos 7 días, no se cobra el año. Consultas: hello@pianosonata.app.',
     'price.pro.c': 'Ver Premium en la aplicación',
     'faq.title': 'Preguntas',
     'faq.1.q': '¿Necesito una cuenta?', 'faq.1.a': 'El progreso, los perfiles y los ajustes se quedan en este navegador. Para suscribirte, la aplicación envía un enlace al correo. No hace falta contraseña.',
@@ -77,7 +77,7 @@ window.SONATA_SITE_LANGS = {
     'sheet.web.k': 'Disponible ahora', 'sheet.web.t': 'Aplicación web', 'sheet.web.b': 'Se abre en este navegador. Puedes instalarla en la pantalla de inicio.',
     'sheet.and.t': 'Android', 'sheet.and.b': 'Google Play', 'sheet.apple.t': 'Apple', 'sheet.apple.b': 'App Store',
     'soon': 'Próximamente', 'suggest': 'Sugerido para este dispositivo',
-    'foot.blurb': 'Práctica de piano en el navegador. Hecho por José Valdivieso.',
+    'foot.blurb': 'Práctica de piano en el navegador.',
     'foot.privacy': 'Privacidad', 'foot.terms': 'Términos', 'foot.stores': 'Tiendas'
   },
   fr: {
@@ -144,7 +144,7 @@ window.SONATA_SITE_LANGS = {
     'price.free.k': 'Gratuit', 'price.free.n': '0 €', 'price.free.b': 'Le premier cours, le plan du jour, les coffres et les jeux de base.', 'price.free.c': 'Commencer gratuitement',
     'price.pro.k': 'Premium', 'price.pro.n': '7,99 € / mois', 'price.pro.y': 'ou 49,99 € / an',
     'price.pro.b': 'Le reste des cours, la bibliothèque de morceaux et les outils de travail. La formule annuelle inclut 7 jours d’essai. La formule mensuelle, non.',
-    'price.pro.note': 'Si vous annulez pendant ces 7 jours, l’année n’est pas débitée. José Valdivieso vend Premium. Questions : hello@pianosonata.app.',
+    'price.pro.note': 'Si vous annulez pendant ces 7 jours, l’année n’est pas débitée. Questions : hello@pianosonata.app.',
     'price.pro.c': 'Voir Premium dans l’application',
     'faq.title': 'Questions',
     'faq.1.q': 'Faut-il un compte ?', 'faq.1.a': 'La progression, les profils et les réglages restent dans ce navigateur. Pour s’abonner, l’application envoie un lien par e-mail. Aucun mot de passe.',
@@ -158,7 +158,7 @@ window.SONATA_SITE_LANGS = {
     'sheet.web.k': 'Disponible maintenant', 'sheet.web.t': 'Application web', 'sheet.web.b': 'S’ouvre dans ce navigateur. Vous pouvez l’installer sur l’écran d’accueil.',
     'sheet.and.t': 'Android', 'sheet.and.b': 'Google Play', 'sheet.apple.t': 'Apple', 'sheet.apple.b': 'App Store',
     'soon': 'Bientôt', 'suggest': 'Suggéré pour cet appareil',
-    'foot.blurb': 'Pratique du piano dans le navigateur. Par José Valdivieso.',
+    'foot.blurb': 'Pratique du piano dans le navigateur.',
     'foot.privacy': 'Confidentialité', 'foot.terms': 'Conditions', 'foot.stores': 'Boutiques'
   },
   de: {
@@ -225,7 +225,7 @@ window.SONATA_SITE_LANGS = {
     'price.free.k': 'Kostenlos', 'price.free.n': '0 €', 'price.free.b': 'Der erste Kurs, der Tagesplan, die Truhen und die einfachen Spiele.', 'price.free.c': 'Kostenlos starten',
     'price.pro.k': 'Premium', 'price.pro.n': '7,99 € / Monat', 'price.pro.y': 'oder 49,99 € / Jahr',
     'price.pro.b': 'Der Rest der Kurse, die Stückesammlung und die Übungswerkzeuge. Der Jahresplan enthält 7 Tage Probe. Der Monatsplan nicht.',
-    'price.pro.note': 'Kündigst du in diesen 7 Tagen, wird das Jahr nicht berechnet. José Valdivieso verkauft Premium. Fragen: hello@pianosonata.app.',
+    'price.pro.note': 'Kündigst du in diesen 7 Tagen, wird das Jahr nicht berechnet. Fragen: hello@pianosonata.app.',
     'price.pro.c': 'Premium in der App ansehen',
     'faq.title': 'Fragen',
     'faq.1.q': 'Brauche ich ein Konto?', 'faq.1.a': 'Fortschritt, Profile und Einstellungen bleiben in diesem Browser. Zum Abonnieren schickt die App einen Link per E-Mail. Kein Passwort.',
@@ -239,7 +239,7 @@ window.SONATA_SITE_LANGS = {
     'sheet.web.k': 'Jetzt verfügbar', 'sheet.web.t': 'Web-App', 'sheet.web.b': 'Öffnet sich in diesem Browser. Du kannst sie auf den Startbildschirm legen.',
     'sheet.and.t': 'Android', 'sheet.and.b': 'Google Play', 'sheet.apple.t': 'Apple', 'sheet.apple.b': 'App Store',
     'soon': 'Demnächst', 'suggest': 'Für dieses Gerät vorgeschlagen',
-    'foot.blurb': 'Klavierübung im Browser. Von José Valdivieso.',
+    'foot.blurb': 'Klavierübung im Browser.',
     'foot.privacy': 'Datenschutz', 'foot.terms': 'Bedingungen', 'foot.stores': 'Stores'
   },
   pt: {
@@ -306,7 +306,7 @@ window.SONATA_SITE_LANGS = {
     'price.free.k': 'Grátis', 'price.free.n': '0 €', 'price.free.b': 'O primeiro curso, o plano do dia, os baús e os jogos básicos.', 'price.free.c': 'Começar grátis',
     'price.pro.k': 'Premium', 'price.pro.n': '7,99 € / mês', 'price.pro.y': 'ou 49,99 € / ano',
     'price.pro.b': 'O resto dos cursos, a biblioteca de canções e as ferramentas de prática. O plano anual inclui 7 dias de prova. O mensal, não.',
-    'price.pro.note': 'Se cancelares durante esses 7 dias, o ano não é cobrado. José Valdivieso vende o Premium. Dúvidas: hello@pianosonata.app.',
+    'price.pro.note': 'Se cancelares durante esses 7 dias, o ano não é cobrado. Dúvidas: hello@pianosonata.app.',
     'price.pro.c': 'Ver Premium na aplicação',
     'faq.title': 'Perguntas',
     'faq.1.q': 'Preciso de uma conta?', 'faq.1.a': 'O progresso, os perfis e as definições ficam neste navegador. Para assinar, a aplicação envia um link por e-mail. Não é precisa senha.',
@@ -320,7 +320,7 @@ window.SONATA_SITE_LANGS = {
     'sheet.web.k': 'Disponível agora', 'sheet.web.t': 'Aplicação web', 'sheet.web.b': 'Abre neste navegador. Podes instalá-la no ecrã inicial.',
     'sheet.and.t': 'Android', 'sheet.and.b': 'Google Play', 'sheet.apple.t': 'Apple', 'sheet.apple.b': 'App Store',
     'soon': 'Em breve', 'suggest': 'Sugerido para este dispositivo',
-    'foot.blurb': 'Prática de piano no navegador. Feito por José Valdivieso.',
+    'foot.blurb': 'Prática de piano no navegador.',
     'foot.privacy': 'Privacidade', 'foot.terms': 'Termos', 'foot.stores': 'Lojas'
   },
   it: {
@@ -387,7 +387,7 @@ window.SONATA_SITE_LANGS = {
     'price.free.k': 'Gratis', 'price.free.n': '0 €', 'price.free.b': 'Il primo corso, il piano del giorno, i forzieri e i giochi di base.', 'price.free.c': 'Inizia gratis',
     'price.pro.k': 'Premium', 'price.pro.n': '7,99 € / mese', 'price.pro.y': 'oppure 49,99 € / anno',
     'price.pro.b': 'Il resto dei corsi, la biblioteca dei brani e gli strumenti di pratica. Il piano annuale include 7 giorni di prova. Quello mensile no.',
-    'price.pro.note': 'Se annulli durante quei 7 giorni, l’anno non viene addebitato. José Valdivieso vende Premium. Domande: hello@pianosonata.app.',
+    'price.pro.note': 'Se annulli durante quei 7 giorni, l’anno non viene addebitato. Domande: hello@pianosonata.app.',
     'price.pro.c': 'Vedi Premium nell’app',
     'faq.title': 'Domande',
     'faq.1.q': 'Mi serve un account?', 'faq.1.a': 'Progressi, profili e impostazioni restano in questo browser. Per abbonarti, l’app invia un link via e-mail. Non serve una password.',
@@ -401,7 +401,7 @@ window.SONATA_SITE_LANGS = {
     'sheet.web.k': 'Disponibile ora', 'sheet.web.t': 'App web', 'sheet.web.b': 'Si apre in questo browser. Puoi installarla nella schermata iniziale.',
     'sheet.and.t': 'Android', 'sheet.and.b': 'Google Play', 'sheet.apple.t': 'Apple', 'sheet.apple.b': 'App Store',
     'soon': 'Presto', 'suggest': 'Consigliata per questo dispositivo',
-    'foot.blurb': 'Pratica del piano nel browser. Di José Valdivieso.',
+    'foot.blurb': 'Pratica del piano nel browser.',
     'foot.privacy': 'Privacy', 'foot.terms': 'Termini', 'foot.stores': 'Store'
   }
 };
