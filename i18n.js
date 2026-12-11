@@ -1452,7 +1452,13 @@
   "Audio no disponible": "Audio not available",
   "/ mes": "/ month",
   "/ año": "/ year",
-  "Repetición": "Loop"
+  "Repetición": "Loop",
+  "Continuar con Google": "Continue with Google",
+  "o": "or",
+  "Cancelaste el inicio de sesión con Google.": "You cancelled signing in with Google.",
+  "No se pudo iniciar sesión con Google. Inténtalo de nuevo.": "Could not sign in with Google. Please try again.",
+  "El enlace de acceso no es válido o ha caducado. Pide uno nuevo.": "The sign-in link is invalid or has expired. Request a new one.",
+  "Sesión iniciada con Google.": "Signed in with Google."
 };
   const regexes = [
     [new RegExp("^¡Hola de nuevo! 👋$"),"Welcome back! 👋"],

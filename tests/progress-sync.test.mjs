@@ -109,7 +109,7 @@ assert.match(app, /function save\(\)\{[^\n]*scheduleCloudPush\(\)/);
 assert.match(app, /setTimeout\(\(\)=>\{pushCloudProgress\(\);\},1800\)/);
 assert.match(app, /document\.addEventListener\('visibilitychange'[\s\S]*?pullCloudProgress\(\)[\s\S]*?flushCloudProgress\(\)/);
 assert.match(app, /addEventListener\('pagehide',flushCloudProgress\)/);
-assert.match(app, /captureAuthHash\(\);\n\s*scheduleSessionRefresh\(\);\n\s*pullCloudProgress\(\);/);
+assert.match(app, /const freshLogin=captureAuthHash\(\);\n\s*scheduleSessionRefresh\(\);\n[^\n]*\n\s*if\(freshLogin\) loadAuthUser\(freshLogin\)\.finally\(\(\)=>\{pullCloudProgress\(\)[^\n]*\n\s*else pullCloudProgress\(\);/);
 assert.doesNotMatch(app, /El progreso de práctica se queda en este dispositivo/);
 assert.match(app, /Sin cuenta, el progreso de práctica se queda en este dispositivo\. Con una cuenta, se sincroniza/);
 assert.match(app, /Tu progreso de práctica se guarda en tu cuenta y se sincroniza entre tus dispositivos/);

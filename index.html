@@ -16,6 +16,12 @@
     location.replace('app.html' + hash);
     return;
   }
+  // Retorno de inicio de sesión (Google o enlace de acceso) que cae en la portada: se pasa tal cual a la app.
+  var authLike = /(?:^#|&)(?:access_token|error_description|error)=/.test(hash) || /(?:^\?|&)error_description=/.test(q);
+  if (authLike) {
+    location.replace('app.html' + q + hash);
+    return;
+  }
   if ((standalone || forceApp) && !seeSite) location.replace('app.html');
 })();
 </script>
