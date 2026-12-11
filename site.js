@@ -233,7 +233,7 @@ var SONATA_STORES = {
     document.querySelectorAll('img[data-shot]').forEach(function (img) {
       var name = img.getAttribute('data-shot');
       var folder = activeLang === 'es' ? 'es/' : '';
-      img.setAttribute('src', './images/marketing/' + folder + name + '.webp');
+      img.setAttribute('src', './images/marketing/' + folder + name + '.webp?v=69');
     });
     if (langButton) langButton.textContent = NAMES[activeLang] || 'English';
     if (langList) {

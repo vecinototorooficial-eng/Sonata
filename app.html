@@ -16,8 +16,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Sonata">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-<link rel="icon" href="./icons/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=69">
+<link rel="icon" href="./favicon.ico?v=69" sizes="any">
+<link rel="icon" href="./icons/favicon.png?v=69" type="image/png">
 <link rel="stylesheet" href="./styles.css">
 <title>Sonata — Learn piano</title>
 <noscript><style>.offline-preview{display:block}</style></noscript>
@@ -39,7 +40,7 @@ html:not(.sonata-interactiva) .brand,html:not(.sonata-interactiva) .top-avatar{p
 <p id="offlineBanner" class="offline-banner" hidden role="status">Estás sin conexión. La práctica guardada sigue disponible.</p>
 <div id="app">
   <header class="topbar">
-    <button class="brand" data-nav="home" aria-label="Sonata, ir al inicio"><img class="brand-icon" src="./icons/icon-192.png" alt="Sonata" width="34" height="34"><span>sonata</span></button>
+    <button class="brand" data-nav="home" aria-label="Sonata, ir al inicio"><img class="brand-icon" src="./icons/icon-192.png?v=69" alt="Sonata" width="34" height="34"><span>sonata</span></button>
     <div class="top-right"><label class="language-toggle" data-i18n-skip><span class="sr-only">Idioma</span><select id="languageSelect" aria-label="Idioma"><option value="es">Español</option><option value="en" selected>English</option><option value="pt">Português</option><option value="fr">Français</option><option value="it">Italiano</option><option value="de">Deutsch</option></select></label><span class="top-coins" id="topCoins"><span id="topCoinSlot" aria-hidden="true"></span> <b id="topCoinsValue" aria-hidden="true">0</b><span class="sr-only" id="topCoinsLabel">0 monedas</span></span><span class="top-xp"><span aria-hidden="true">✦</span> <b id="topXP">0</b> XP</span><button class="top-avatar" data-nav="profile" aria-label="Ir al perfil">P</button></div>
   </header>
   <div id="installHint" class="install-hint" hidden>

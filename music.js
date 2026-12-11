@@ -394,7 +394,7 @@
       monthPriceId,
       yearPriceId,
       hosted:cfg.hostedCheckout===true,
-      merchant:String(cfg.merchantLegalName||'José Valdivieso').replace(/[<>]/g,'').slice(0,80)
+      merchant:String(cfg.merchantLegalName||'Sonata').replace(/[<>]/g,'').slice(0,80)
     };
   }
   function sanitizeGym(value){
