@@ -144,5 +144,5 @@ assert.match(appJs, /<span>\$\{state\.streak===1\?'día':'días'\}<\/span>\. <sp
 assert.match(appJs, /const meta=`<span>\$\{GRADE_LABEL\[song\.grade\]/);
 
 // 7. Service worker cache bump.
-assert.match(read('service-worker.js'), /sonata-mvp-v76/);
+assert.match(read('service-worker.js'), /sonata-mvp-v77/);
 console.log('i18n coverage ok');

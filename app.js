@@ -994,25 +994,63 @@
       return String(json.email||'').replace(/[<>]/g,'').slice(0,120);
     }catch(e){return '';}
   }
+  const OAUTH_PENDING_KEY='sonata_oauth_pending';
+  function oauthPending(){try{return sessionStorage.getItem(OAUTH_PENDING_KEY)||'';}catch(e){return '';}}
+  function clearOauthPending(){try{sessionStorage.removeItem(OAUTH_PENDING_KEY);}catch(e){}}
+  // Retorno de Supabase Auth (enlace mágico o Google): mismo formato #access_token=…&refresh_token=…&expires_at=…
   function captureAuthHash(){
-    if(!accountsOn()) return;
-    const hash=location.hash.startsWith('#')?location.hash.slice(1):'';
-    if(!hash||hash.indexOf('access_token=')<0) return;
-    const params=new URLSearchParams(hash);
-    const access=params.get('access_token')||'';
-    if(!access) return;
+    if(!accountsOn()) return null;
+    const OAuth=window.SonataOAuth;
+    if(!OAuth) return null;
+    const result=OAuth.parseAuthReturn(location.hash, location.search);
+    if(!result) return null;
+    const viaGoogle=oauthPending()==='google';
+    clearOauthPending();
+    // Los tokens salen de la barra de direcciones antes de hacer nada más.
+    history.replaceState(null,'',OAuth.sanitizedUrl(location.pathname, location.search));
+    if(result.type==='error'){
+      setTimeout(()=>toast(OAuth.errorMessage(result, viaGoogle),false,7000),300);
+      return null;
+    }
     const key=authStorageKey();
-    if(!key) return;
-    const expiresIn=Number(params.get('expires_in'))||3600;
-    localStorage.setItem(key, JSON.stringify({
-      access_token:access,
-      refresh_token:params.get('refresh_token')||'',
-      expires_in:expiresIn,
-      expires_at:Math.floor(Date.now()/1000)+expiresIn,
-      token_type:params.get('token_type')||'bearer'
-    }));
+    if(!key) return null;
+    localStorage.setItem(key, JSON.stringify(result.session));
     try{localStorage.setItem(CLAIM_KEY,'1');}catch(e){}
-    history.replaceState(null,'',location.pathname+location.search);
+    if(viaGoogle) setTimeout(()=>toast(OAuth.MESSAGES.success),300);
+    return result.session;
+  }
+  // Guarda el usuario (id, email, metadatos) junto a la sesión, igual que el resto de inicios de sesión.
+  async function loadAuthUser(session){
+    if(!session||!session.access_token) return null;
+    const cfg=window.SONATA_CONFIG||{};
+    try{
+      const res=await fetch(`${String(cfg.supabaseUrl).replace(/\/$/,'')}/auth/v1/user`,{headers:{apikey:cfg.supabaseAnonKey,Authorization:`Bearer ${session.access_token}`}});
+      if(!res.ok) return null;
+      const user=await res.json();
+      if(!user||!user.id) return null;
+      const key=authStorageKey();
+      const current=readAuthRaw();
+      if(!key||!current||current.access_token!==session.access_token) return null;
+      current.user={id:String(user.id),email:String(user.email||''),user_metadata:user.user_metadata||{},app_metadata:user.app_metadata||{}};
+      localStorage.setItem(key, JSON.stringify(current));
+      if(user.email&&!state.email){state.email=String(user.email).slice(0,120);save();}
+      return current.user;
+    }catch(e){return null;}
+  }
+  function startGoogleSignIn(){
+    const cfg=window.SONATA_CONFIG||{};
+    const OAuth=window.SonataOAuth;
+    const url=OAuth&&accountsOn()?OAuth.authorizeUrl(cfg.supabaseUrl, OAuth.redirectUrl(location)):'';
+    if(!url){toast(OAuth?OAuth.MESSAGES.google:'No se pudo iniciar sesión con Google. Inténtalo de nuevo.');return;}
+    try{sessionStorage.setItem(OAUTH_PENDING_KEY,'google');}catch(e){}
+    try{flushCloudProgress();}catch(e){}
+    location.assign(url);
+  }
+  function googleMark(){
+    return `<svg class="google-g" viewBox="0 0 48 48" width="18" height="18" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>`;
+  }
+  function googleButton(){
+    return `<button class="google-btn" type="button" id="googleSignIn">${googleMark()}<span>Continuar con Google</span></button><div class="auth-or" role="separator"><span>o</span></div>`;
   }
   // ---- Sesión: renovación automática del token (refresh_token) ----
   const authFlight={promise:null,timer:0,fails:0};
@@ -1135,7 +1173,7 @@
     const email=session?sessionEmail(session):'';
     const body=session
       ? `<p>Sesión iniciada.</p>${email?`<p data-i18n-skip>${clean(email)}</p>`:''}<p>Tu progreso de práctica se guarda en tu cuenta y se sincroniza entre tus dispositivos. La suscripción usa esta sesión.</p><p>Solo un dispositivo puede tener la cuenta abierta a la vez: si inicias sesión en otro, este se cierra.</p><p>Al cerrar sesión, el progreso se quita de este dispositivo y sigue guardado en tu cuenta.</p><button class="btn secondary" type="button" id="signOut">CERRAR SESIÓN</button>`
-      : `<p>Sin cuenta, el progreso de práctica se queda en este dispositivo. Con una cuenta, se sincroniza entre todos tus dispositivos. Para crearla o suscribirte, te enviamos un enlace de acceso. No hace falta una contraseña.</p><form id="emailForm" class="field-row"><input type="email" id="emailInput" required autocomplete="email" placeholder="tu@email.com" value="${clean(state.email)}" aria-label="Correo de cuenta"><button class="btn" type="submit">ENVIAR ENLACE</button></form>`;
+      : `<p>Sin cuenta, el progreso de práctica se queda en este dispositivo. Con una cuenta, se sincroniza entre todos tus dispositivos. Para crearla o suscribirte, te enviamos un enlace de acceso. No hace falta una contraseña.</p>${googleButton()}<form id="emailForm" class="field-row"><input type="email" id="emailInput" required autocomplete="email" placeholder="tu@email.com" value="${clean(state.email)}" aria-label="Correo de cuenta"><button class="btn" type="submit">ENVIAR ENLACE</button></form>`;
     return `<div class="profile-card"><h2>👤 Tu cuenta</h2>${body}<span class="badge">${premiumAccess()?'Premium':'Plan principiante · Gratis'}</span></div>`;
   }
   async function sendMagicLink(email){
@@ -4824,6 +4862,7 @@
       signOutAccount();
       return;
     }
+    if(e.target.closest('#googleSignIn')){startGoogleSignIn();return}
     const hubTab=e.target.closest('[data-hub-tab]');
     if(hubTab){
       const group=hubTab.dataset.hub;
@@ -5398,9 +5437,11 @@
     navigate('play');
     openMicForPractice();
   }
-  captureAuthHash();
+  const freshLogin=captureAuthHash();
   scheduleSessionRefresh();
-  pullCloudProgress();
+  // Mismo flujo tras cualquier inicio de sesión: usuario, dispositivo activo (+ logout de los demás), progreso y permisos.
+  if(freshLogin) loadAuthUser(freshLogin).finally(()=>{pullCloudProgress().then(()=>repaintAfterSessionChange());});
+  else pullCloudProgress();
   const redirectStatus=(()=>{try{return new URLSearchParams(location.search).get('redirect_status')||'';}catch(e){return ''}})();
   refreshEntitlement().finally(()=>{
     syncHeader();navigate('home');applyComfort();document.documentElement.classList.add('sonata-interactiva');

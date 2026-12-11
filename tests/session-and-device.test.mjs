@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const Music = require('../music.js');
+const OAuth = require('../oauth.js');
 const read = name => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
 const app = read('app.js');
 const migration = read('supabase/migrations/20261211190000_user_progress_active_device.sql');
@@ -29,7 +30,7 @@ for (const name of ['refreshEntitlement', 'startCheckout', 'pullCloudProgress', 
   const body = app.slice(at, at + 2600);
   assert.match(body, /ensureFreshSession\(\)|freshAccessToken\(\)/, `${name} refreshes the session first`);
 }
-assert.match(read('service-worker.js'), /sonata-mvp-v76/);
+assert.match(read('service-worker.js'), /sonata-mvp-v77/);
 
 // ---------- Pieces of app.js under test ----------
 const cut = (from, to) => {
@@ -141,7 +142,7 @@ function makeDevice(srv, { name = 'A', store = {}, visible = 'visible' } = {}) {
   `);
   const api = factory({
     Music, fetch: srv.fetch, localStorage, events, document: doc, location: loc,
-    window: { SONATA_CONFIG: cfg, scrollY: 0, scrollTo() {} }, history: { replaceState() {} }, NOTE_BY_LANG: { es: 'solfege', en: 'letter' },
+    window: { SONATA_CONFIG: cfg, SonataOAuth: OAuth, scrollY: 0, scrollTo() {} }, history: { replaceState() {} }, NOTE_BY_LANG: { es: 'solfege', en: 'letter' },
     defaultState, state: { ...defaultState(), activeProfile: 'p1', roster: [{ id: 'p1', name: 'Perfil 1', avatar: '🎹' }], library: {} },
     setTimeout: (fn, ms) => { const t = { fn, ms, cleared: false }; timers.push(t); return t; }, clearTimeout: t => { if (t && typeof t === 'object') t.cleared = true; }
   });
@@ -552,6 +553,35 @@ for (const logoutStatus of [500, 404, 0]) {
   assert.equal(await g.api.pull(), false);
   assert.equal(await g.api.check(), 'none');
   assert.equal(srv.calls.length, 0);
+}
+
+// Google OAuth return: same session shape as the magic link (keeps Supabase's expires_at), claims the device, then the same pull flow.
+{
+  const srv = makeServer();
+  const d = makeDevice(srv);
+  const s = srv.login(UID);
+  const at = nowSec() + 3000;
+  d.loc.hash = `#access_token=${s.access_token}&expires_at=${at}&expires_in=3000&provider_token=ya29.secret&refresh_token=${s.refresh_token}&token_type=bearer`;
+  const fresh = d.api.captureAuthHash();
+  assert.equal(fresh.access_token, s.access_token);
+  const stored = d.stored();
+  assert.equal(stored.refresh_token, s.refresh_token);
+  assert.equal(stored.expires_at, at);
+  assert.ok(!('provider_token' in stored));
+  assert.equal(d.ls.get('sonata_claim_device'), '1');
+  assert.ok(await d.api.pull());
+  assert.equal(srv.rows[UID].active_device_id, d.api.deviceId());
+  assert.ok(srv.calls.some(call => call.url.includes('/auth/v1/logout?scope=others')));
+}
+// OAuth error return: nothing stored, a localized message is queued.
+{
+  const srv = makeServer();
+  const d = makeDevice(srv);
+  d.loc.search = '?error=access_denied&error_description=denied';
+  assert.equal(d.api.captureAuthHash(), null);
+  assert.equal(d.stored(), null);
+  d.timers.filter(t => !t.cleared && t.ms === 300).forEach(t => t.fn());
+  assert.equal(d.events.toasts.at(-1).m, 'El enlace de acceso no es válido o ha caducado. Pide uno nuevo.');
 }
 
 console.log('session and device tests ok');
