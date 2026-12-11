@@ -330,6 +330,8 @@
       quietFx: source.quietFx===true,
       leftHand: source.leftHand===true,
       billingCanceled: source.billingCanceled===true,
+      email: String(source.email||'').replace(/[<>]/g,'').trim().toLowerCase().slice(0,120),
+      funnelDone: source.funnelDone===true,
       welcomeDone: source.welcomeDone===true,
       sessionDay: dateOk(source.sessionDay) ? source.sessionDay : '',
       sessionSteps: ['warm','skill','song','review','gym','coach'].filter(id=>Array.isArray(source.sessionSteps)&&source.sessionSteps.includes(id)),
@@ -1272,33 +1274,33 @@
     {id:'l3',unit:1,title:'Encuentra el Do',subtitle:'Aprende a orientarte',emoji:'🎼',notes:['Do','Sol','Do','Mi','Do','Do'],xp:70,tip:'El Do está justo antes de dos teclas negras.'},
     {id:'l4',unit:1,title:'El primer ritmo',subtitle:'Practica una secuencia',emoji:'🥁',notes:['Do','Do','Re','Re','Mi','Re','Do'],xp:80,tip:'Primero la precisión; el ritmo exacto llegará más adelante.'},
     {id:'l5',unit:1,title:'Tu primera melodía',subtitle:'¡Completa la unidad!',emoji:'⭐',notes:['Do','Re','Mi','Sol','Mi','Re','Do','Do'],xp:100,tip:'Junta todo lo que ya has practicado.'},
-    {id:'l6',unit:2,free:true,after:'l5',minStars:2,title:'Mano derecha',subtitle:'Nuevas combinaciones',emoji:'✋',challengeIntro:'Nuevo reto: más notas con la mano derecha.',notes:['Mi','Fa','Sol','La','Sol','Fa','Mi'],xp:120,tip:'Un paso más: practica usando varios dedos.'},
-    {id:'l7',unit:2,free:true,after:'l6',title:'Melodías intermedias',subtitle:'Más notas, más música',emoji:'🎶',notes:['Do','Mi','Sol','La','Sol','Mi','Re','Do'],xp:135,tip:'Escucha cada nota y tócalas en orden.'},
-    {id:'l8',unit:2,free:true,after:'l7',title:'Concierto Sonata',subtitle:'Reto de fin de unidad',emoji:'🏆',notes:['Do','Re','Mi','Fa','Sol','La','Sol','Fa','Mi','Re','Do'],xp:160,tip:'Tu concierto final de esta primera versión.'},
-    {id:'l9',unit:3,free:true,after:'l8',minStars:2,title:'Leer en el pentagrama',subtitle:'Do, Mi y Sol',emoji:'🎼',challengeIntro:'Nuevo reto: leer en el pentagrama.',notes:['Do','Mi','Sol','Fa','Re','Sol','Mi','Do'],xp:80,tip:'Mira el pentagrama: el Do central va en la línea adicional de abajo.'},
-    {id:'l10',unit:3,free:true,after:'l9',minStars:2,title:'Figuras de ritmo',subtitle:'Negra, blanca, redonda y corchea',emoji:'🥁',meter:4,rhythm:true,challengeIntro:'Nuevo reto: figuras de ritmo.',notes:[
+    {id:'l6',unit:2,after:'l5',minStars:2,title:'Mano derecha',subtitle:'Nuevas combinaciones',emoji:'✋',challengeIntro:'Nuevo reto: más notas con la mano derecha.',notes:['Mi','Fa','Sol','La','Sol','Fa','Mi'],xp:120,tip:'Un paso más: practica usando varios dedos.'},
+    {id:'l7',unit:2,after:'l6',title:'Melodías intermedias',subtitle:'Más notas, más música',emoji:'🎶',notes:['Do','Mi','Sol','La','Sol','Mi','Re','Do'],xp:135,tip:'Escucha cada nota y tócalas en orden.'},
+    {id:'l8',unit:2,after:'l7',title:'Concierto Sonata',subtitle:'Reto de fin de unidad',emoji:'🏆',notes:['Do','Re','Mi','Fa','Sol','La','Sol','Fa','Mi','Re','Do'],xp:160,tip:'Tu concierto final de esta primera versión.'},
+    {id:'l9',unit:3,after:'l8',minStars:2,title:'Leer en el pentagrama',subtitle:'Do, Mi y Sol',emoji:'🎼',challengeIntro:'Nuevo reto: leer en el pentagrama.',notes:['Do','Mi','Sol','Fa','Re','Sol','Mi','Do'],xp:80,tip:'Mira el pentagrama: el Do central va en la línea adicional de abajo.'},
+    {id:'l10',unit:3,after:'l9',minStars:2,title:'Figuras de ritmo',subtitle:'Negra, blanca, redonda y corchea',emoji:'🥁',meter:4,rhythm:true,challengeIntro:'Nuevo reto: figuras de ritmo.',notes:[
       n('Do','q'), n('Do','h'), n('Do','w'), n('Mi','e'), n('Mi','e'), rest('q'), n('Sol','q'), n('Do','h')
     ],xp:90,tip:'La negra vale un pulso, la blanca dos, la redonda cuatro y la corchea medio pulso.'},
-    {id:'l11',unit:3,free:true,after:'l10',title:'Posición de Do',subtitle:'Cinco dedos, de Do a Sol',emoji:'🤚',challengeIntro:'Nuevo reto: cinco dedos y un registro más amplio.',notes:[
+    {id:'l11',unit:3,after:'l10',title:'Posición de Do',subtitle:'Cinco dedos, de Do a Sol',emoji:'🤚',challengeIntro:'Nuevo reto: cinco dedos y un registro más amplio.',notes:[
       n('Do','q'), n('Re','q'), n('Mi','q'), n('Fa','q'), n('Sol','h'), n('Fa','q'), n('Mi','q'), n('Re','q'), n('Do','h')
     ],xp:90,tip:'Pulgar derecho en Do central. Los dedos 1 a 5 cubren Do, Re, Mi, Fa y Sol.'},
-    {id:'l12',unit:3,free:true,after:'l11',title:'Posición de Sol',subtitle:'De Sol a Re agudo',emoji:'✋',notes:[
+    {id:'l12',unit:3,after:'l11',title:'Posición de Sol',subtitle:'De Sol a Re agudo',emoji:'✋',notes:[
       n('Sol','q'), n('La','q'), n('Si','q'), n('Do5','q'), n('Re5','h'), n('Do5','q'), n('Si','q'), n('La','q'), n('Sol','h')
     ],xp:100,tip:'Mueve la mano: ahora el pulgar derecho va en Sol.'},
-    {id:'l13',unit:3,free:true,after:'l12',minStars:2,fixedHand:'left',title:'Mano izquierda',subtitle:'Clave de fa, de Do grave a Sol grave',emoji:'🤚',challengeIntro:'Nuevo reto: la mano izquierda sola.',notes:[
+    {id:'l13',unit:3,after:'l12',minStars:2,fixedHand:'left',title:'Mano izquierda',subtitle:'Clave de fa, de Do grave a Sol grave',emoji:'🤚',challengeIntro:'Nuevo reto: la mano izquierda sola.',notes:[
       {left:['Do3'],dur:'q'}, {left:['Re3'],dur:'q'}, {left:['Mi3'],dur:'q'}, {left:['Fa3'],dur:'q'}, {left:['Sol3'],dur:'h'},
       {left:['Fa3'],dur:'q'}, {left:['Mi3'],dur:'q'}, {left:['Re3'],dur:'q'}, {left:['Do3'],dur:'h'}
     ],xp:100,tip:'En la clave de fa el pulgar izquierdo va en Sol grave, a la derecha de esa mano.'},
-    {id:'l14',unit:3,free:true,after:'l13',minStars:2,fixedHand:'both',title:'Las dos manos',subtitle:'Pentagrama grande',emoji:'🙌',challengeIntro:'Nuevo reto: las dos manos, primero por turnos.',notes:[
+    {id:'l14',unit:3,after:'l13',minStars:2,fixedHand:'both',title:'Las dos manos',subtitle:'Pentagrama grande',emoji:'🙌',challengeIntro:'Nuevo reto: las dos manos, primero por turnos.',notes:[
       n('Do','q'), {left:['Do3'],dur:'q'}, n('Mi','q'), {left:['Mi3'],dur:'q'}, n('Sol','h'), {left:['Sol3'],dur:'h'},
       {right:['Do','Mi','Sol'], left:['Do3'], dur:'h', chord:'Do'},
       {right:['Sol','Si','Re5'], left:['Sol3'], dur:'h', chord:'Sol'}
     ],xp:120,tip:'Arriba, clave de sol. Abajo, clave de fa. Cuando suenan juntas, toca las dos manos.'},
-    {id:'l15',unit:3,free:true,after:'l14',minStars:2,fixedHand:'right',title:'Acordes de Do, Fa, Sol y Lam',subtitle:'Tres notas a la vez',emoji:'🎹',chord:true,challengeIntro:'Nuevo reto: tres notas a la vez.',notes:[
+    {id:'l15',unit:3,after:'l14',minStars:2,fixedHand:'right',title:'Acordes de Do, Fa, Sol y Lam',subtitle:'Tres notas a la vez',emoji:'🎹',chord:true,challengeIntro:'Nuevo reto: tres notas a la vez.',notes:[
       chord('Do',['Do','Mi','Sol'],'h'), chord('Fa',['Fa','La','Do5'],'h'), chord('Sol',['Sol','Si','Re5'],'h'), chord('Lam',['La','Do5','Mi5'],'h'),
       chord('Do',['Do','Mi','Sol'],'q'), chord('Fa',['Fa','La','Do5'],'q'), chord('Sol',['Sol','Si','Re5'],'q'), chord('Do',['Do','Mi','Sol'],'h')
     ],xp:120,tip:'En la pantalla, el teclado y el MIDI toca las tres notas. Con el micrófono basta la más grave: esa detección es aproximada.'},
-    {id:'l16',unit:3,free:true,after:'l15',minStars:2,fixedHand:'both',title:'Dos ritmos',subtitle:'Las manos ya no van a la vez',emoji:'🙌',challengeIntro:'Nuevo reto: las dos manos con ritmos distintos.',notes:[
+    {id:'l16',unit:3,after:'l15',minStars:2,fixedHand:'both',title:'Dos ritmos',subtitle:'Las manos ya no van a la vez',emoji:'🙌',challengeIntro:'Nuevo reto: las dos manos con ritmos distintos.',notes:[
       n('Do','e'), n('Re','e'), {left:['Do3'],dur:'q'},
       n('Mi','e'), n('Fa','e'), {left:['Sol3'],dur:'q'},
       {right:['Sol'], left:['Do3'], dur:'q'},
@@ -1306,7 +1308,7 @@
       n('Re','e'), n('Mi','e'), {left:['Fa3'],dur:'q'},
       {right:['Do'], left:['Do3'], dur:'h'}
     ],xp:140,tip:'La derecha va en corcheas y la izquierda en negras. Al final suenan juntas.'},
-    {id:'l17',unit:3,free:true,after:'l16',minStars:2,fixedHand:'right',hints:false,keepTime:true,tempo:112,title:'Sin la guía',subtitle:'Más rápido y a tiempo',emoji:'⏱️',challengeIntro:'Nuevo reto: más rápido y sin la guía de los dedos.',notes:[
+    {id:'l17',unit:3,after:'l16',minStars:2,fixedHand:'right',hints:false,keepTime:true,tempo:112,title:'Sin la guía',subtitle:'Más rápido y a tiempo',emoji:'⏱️',challengeIntro:'Nuevo reto: más rápido y sin la guía de los dedos.',notes:[
       n('Do','e'), n('Mi','e'), n('Sol','e'), n('Mi','e'),
       n('Fa','q'), n('Re','q'),
       n('Sol','e'), n('La','e'), n('Sol','q'),
@@ -1342,7 +1344,7 @@
       n('Do','q'),{left:['Sol3'],dur:'q'},n('Do','h'),
       n('Do','q'),{left:['Sol3'],dur:'q'},n('Do','h')
     ]},
-    {id:'jingle',title:'Jingle Bells',emoji:'🛷',desc:'Dominio público · Medio · Pierpont, 1857',premium:false,grade:'medio',notes:[
+    {id:'jingle',title:'Jingle Bells',emoji:'🛷',desc:'Dominio público · Medio · Pierpont, 1857',premium:true,grade:'medio',notes:[
       n('Mi','q'),n('Mi','q'),n('Mi','h'), n('Mi','q'),n('Mi','q'),n('Mi','h'),
       n('Mi','q'),n('Sol','q'),n('Do','q'),n('Re','q'), n('Mi','w'),
       n('Fa','q'),n('Fa','q'),n('Fa','q'),n('Fa','q'), n('Fa','q'),n('Mi','q'),n('Mi','q'),n('Mi','q'),
@@ -1364,30 +1366,30 @@
       n('Sol','q'),n('La','q'),n('Sol','q'),n('Fa','q'), n('Mi','q'),n('Fa','q'),n('Sol','h'),
       n('Re','q'),n('Sol','q'),n('Mi','q'),n('Fa','q'), n('Re','q'),n('Do','h')
     ]},
-    {id:'macdonald',title:'El viejo MacDonald',emoji:'🚜',desc:'Dominio público · Medio · canción tradicional',premium:false,grade:'medio',notes:[
+    {id:'macdonald',title:'El viejo MacDonald',emoji:'🚜',desc:'Dominio público · Medio · canción tradicional',premium:true,grade:'medio',notes:[
       n('Sol','q'),n('Sol','q'),n('Sol','q'),n('Re','q'), n('Mi','q'),n('Mi','q'),n('Re','h'),
       n('Si','q'),n('Si','q'),n('La','q'),n('La','q'), n('Sol','h'),
       n('Re','q'),n('Re','q'),n('Sol','q'),n('Sol','q'), n('Sol','q'),n('Re','q'),n('Mi','q'),n('Mi','q'), n('Re','h'),
       n('Si','q'),n('Si','q'),n('La','q'),n('La','q'), n('Sol','h')
     ]},
-    {id:'aura',title:'Aura Lee',emoji:'💜',desc:'Dominio público · Medio · simplificada, 1861',premium:false,grade:'medio',notes:[
+    {id:'aura',title:'Aura Lee',emoji:'💜',desc:'Dominio público · Medio · simplificada, 1861',premium:true,grade:'medio',notes:[
       n('Mi','q'),n('Sol','q'),n('Do5','q'),n('Si','q'), n('La','q'),n('Sol','q'),n('Mi','q'),n('Do','q'),
       n('Re','q'),n('Fa','q'),n('Mi','q'),n('Re','q'), n('Do','h'),
       n('Mi','q'),n('Sol','q'),n('Do5','q'),n('Si','q'), n('La','q'),n('Sol','q'),n('Mi','q'),n('Do','q'),
       n('Re','q'),n('Fa','q'),n('Mi','q'),n('Re','q'), n('Do','w')
     ]},
-    {id:'saints',title:'When the Saints',emoji:'🎺',desc:'Dominio público · Medio · espiritual tradicional',premium:false,grade:'medio',notes:[
+    {id:'saints',title:'When the Saints',emoji:'🎺',desc:'Dominio público · Medio · espiritual tradicional',premium:true,grade:'medio',notes:[
       n('Do','q'),n('Mi','q'),n('Fa','q'),n('Sol','q'), n('Do5','q'),n('Do5','q'),n('Do5','h'),
       n('Mi','q'),n('Fa','q'),n('Sol','q'),n('Mi','q'), n('Do','q'),n('Mi','q'),n('Re','h'),
       n('Mi','q'),n('Mi','q'),n('Re','q'),n('Do','q'), n('Do','h'),
       n('Do','q'),n('Mi','q'),n('Fa','q'),n('Sol','q'), n('Mi','q'),n('Do','q'),n('Mi','q'),n('Re','q'), n('Do','w')
     ]},
-    {id:'minuet',title:'Minueto en Sol',emoji:'🎻',desc:'Dominio público · Avanzado · Petzold, simplificado sin sostenidos',premium:false,grade:'avanzado',meter:3,pickup:1,notes:[
+    {id:'minuet',title:'Minueto en Sol',emoji:'🎻',desc:'Dominio público · Avanzado · Petzold, simplificado sin sostenidos',premium:true,grade:'avanzado',meter:3,pickup:1,notes:[
       n('Re5','q'),
       n('Si','q'),n('Sol','q'),n('La','q'), n('Si','q'),n('Do5','q'),n('Re5','q'), n('Do5','q'),n('Si','q'),n('La','q'), n('Si','t'),
       n('Re5','q'),n('Sol5','q'),n('Re5','q'), n('Sol5','q'),n('Re5','q'),n('Si','q'), n('La','q'),n('Re5','q'),n('Re5','q'), n('Sol','t')
     ]},
-    {id:'canon',title:'Canon simplificado',emoji:'🔁',desc:'Dominio público · Avanzado · reducción en Do mayor del Canon de Pachelbel',premium:false,grade:'avanzado',fixedHand:'both',notes:[
+    {id:'canon',title:'Canon simplificado',emoji:'🔁',desc:'Dominio público · Avanzado · reducción en Do mayor del Canon de Pachelbel',premium:true,grade:'avanzado',fixedHand:'both',notes:[
       {left:['Do3'],dur:'h'}, {left:['Sol3'],dur:'h'},
       {left:['La3'],dur:'h'}, {left:['Mi3'],dur:'h'},
       {right:['Mi','Sol'], left:['Do3'], dur:'h'},
@@ -1401,80 +1403,80 @@
       {right:['Do','Mi','Sol'], left:['Do3'], dur:'w', chord:'Do'}
     ]},
     {id:'pollitos',title:'Los pollitos dicen',emoji:'🐤',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Re Mi Fa Sol Sol La La La La Sol Sol Fa Fa Fa Fa Mi Mi Re Re Re Re Do Do')},
-    {id:'raspa',title:'La raspa',emoji:'💃',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Mi Mi Mi Re Do Mi Mi Mi Re Do Sol Sol Sol Fa Mi Do:h')},
+    {id:'raspa',title:'La raspa',emoji:'💃',desc:'Dominio público · Fácil · canción tradicional',premium:true,grade:'fácil',genre:'tradicional',notes:seq('Mi Mi Mi Re Do Mi Mi Mi Re Do Sol Sol Sol Fa Mi Do:h')},
     {id:'colores',title:'De colores',emoji:'🌈',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Sol Mi Do Re Mi Sol La Sol Mi Do Re Mi Fa Mi Re Do')},
     {id:'arroz',title:'Arroz con leche',emoji:'🍚',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Re Mi Fa Sol Fa Mi Re Mi Fa Sol La Sol Fa Mi Fa Sol:h Do:h')},
     {id:'boton',title:'Debajo de un botón',emoji:'🐭',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Sol Sol Mi Sol Sol Sol Mi Fa Fa Re Fa Mi Mi Do:h')},
     {id:'patio',title:'El patio de mi casa',emoji:'🏡',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Do Sol Sol La La Sol:h Fa Fa Mi Mi Re Re Do:h')},
-    {id:'rana',title:'Cucú, cantaba la rana',emoji:'🐸',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Sol Do Sol Mi Sol Do:h Re La Re La Fa La Re:h Do Sol Do:h')},
+    {id:'rana',title:'Cucú, cantaba la rana',emoji:'🐸',desc:'Dominio público · Fácil · canción tradicional',premium:true,grade:'fácil',genre:'tradicional',notes:seq('Do Sol Do Sol Mi Sol Do:h Re La Re La Fa La Re:h Do Sol Do:h')},
     {id:'gato',title:'El señor don Gato',emoji:'🐱',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Mi Fa Sol Sol Fa Mi Fa Sol La Sol Fa Mi Re Do')},
     {id:'caballo',title:'Caballito blanco',emoji:'🐴',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Sol Sol Mi Sol La La Sol:h Fa Fa Re Fa Mi Do:h')},
     {id:'naranja',title:'Naranja dulce',emoji:'🍊',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Mi Re Do Re Mi Fa Mi Re Mi Re Do Re Mi Re Do:h')},
-    {id:'aserrin',title:'Aserrín aserrán',emoji:'🪵',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Sol Mi Do Sol Fa Re Sol Mi Do:h')},
+    {id:'aserrin',title:'Aserrín aserrán',emoji:'🪵',desc:'Dominio público · Fácil · canción tradicional',premium:true,grade:'fácil',genre:'tradicional',notes:seq('Sol Mi Do Sol Fa Re Sol Mi Do:h')},
     {id:'pinpon',title:'Pin Pon',emoji:'🧸',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Re Mi Do Re Mi Fa Re Mi Fa Sol Mi Do:h')},
     {id:'elefante',title:'Un elefante',emoji:'🐘',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Re Mi Fa Sol Fa Mi Re Mi Fa Sol La Sol Fa Do:h')},
-    {id:'cocherito',title:'Al cocherito',emoji:'🚃',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Sol Sol Sol Mi Fa Fa Re:h Mi Mi Do:h Sol:h')},
+    {id:'cocherito',title:'Al cocherito',emoji:'🚃',desc:'Dominio público · Fácil · canción tradicional',premium:true,grade:'fácil',genre:'tradicional',notes:seq('Sol Sol Sol Mi Fa Fa Re:h Mi Mi Do:h Sol:h')},
     {id:'mambru',title:'Mambrú',emoji:'🥁',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Do Sol Sol La La Sol:h Fa Fa Mi Mi Re Re Do:h')},
-    {id:'rema',title:'Rema, rema',emoji:'🚣',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Do Do Re Mi Mi Re Mi Fa Sol Do5 Do5 Do5 Sol Sol Sol Mi Mi Mi Do Do Do Sol Fa Mi Re Do:h')},
-    {id:'bollos',title:'Bollos calientes',emoji:'🍞',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Mi Re Do:h Mi Re Do:h Do Do Do Do Re Re Re Re Mi Re Do:h')},
-    {id:'yanqui',title:'Yanqui Doodle',emoji:'🎩',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Do Re Mi Do Mi Re Re Do Si Do Do Do Re Mi Do Mi Re Si Do:h')},
+    {id:'rema',title:'Rema, rema',emoji:'🚣',desc:'Dominio público · Fácil · canción tradicional',premium:true,grade:'fácil',genre:'tradicional',notes:seq('Do Do Do Re Mi Mi Re Mi Fa Sol Do5 Do5 Do5 Sol Sol Sol Mi Mi Mi Do Do Do Sol Fa Mi Re Do:h')},
+    {id:'bollos',title:'Bollos calientes',emoji:'🍞',desc:'Dominio público · Fácil · canción tradicional',premium:true,grade:'fácil',genre:'tradicional',notes:seq('Mi Re Do:h Mi Re Do:h Do Do Do Do Re Re Re Re Mi Re Do:h')},
+    {id:'yanqui',title:'Yanqui Doodle',emoji:'🎩',desc:'Dominio público · Fácil · canción tradicional',premium:true,grade:'fácil',genre:'tradicional',notes:seq('Do Do Re Mi Do Mi Re Re Do Si Do Do Do Re Mi Do Mi Re Si Do:h')},
     {id:'bingo',title:'Bingo',emoji:'🐶',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Sol Sol Sol Re Mi Mi Re:h Do Do Si La Sol Sol Mi Do:h')},
-    {id:'montana',title:'La montaña',emoji:'⛰️',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Sol Sol Mi Sol La Sol Mi Do Re Mi Sol Mi Re Do:h')},
-    {id:'viejito',title:'Este viejo',emoji:'👞',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Sol Mi Sol Sol La Sol Mi Re Mi Sol Mi Re Do:h')},
-    {id:'granjero',title:'El granjero',emoji:'🌾',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Sol Sol Sol Mi La La La Sol Mi Mi Sol Re Do:h')},
-    {id:'hickory',title:'El reloj de Hickory',emoji:'🐁',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Sol Sol La Sol Fa Mi Re Mi Fa Sol Do:h')},
-    {id:'arana',title:'La araña',emoji:'🕷️',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Do Do Re Mi Mi Mi Re Do Re Mi Do Re Re Mi Do Do:h')},
-    {id:'ruedas',title:'Las ruedas del bus',emoji:'🚌',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Fa Fa Fa Fa Mi Fa Sol Do Do Sol:h')},
-    {id:'lavanda',title:'Lavanda azul',emoji:'💜',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Mi Sol Sol Mi Do:h Re Fa Mi Re Do:h')},
-    {id:'gracia',title:'Sublime gracia',emoji:'✝️',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Sol Do Mi Do Mi Re Do Mi Sol La Sol Mi Do:h')},
-    {id:'regocijo',title:'Regocijad',emoji:'🔔',desc:'Dominio público · Fácil · pieza clásica simplificada',premium:false,grade:'fácil',genre:'clásica',notes:seq('Do5 Si La Sol Fa Mi Re Do Sol La Sol Fa Mi Re Do:h')},
-    {id:'noche',title:'Noche de paz',emoji:'🌟',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',meter:3,notes:seq('Sol La Sol Mi Sol La Sol Mi Re5:h Si Do5 La Sol:h')},
-    {id:'kumbaya',title:'Kumbaya',emoji:'🔥',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Mi Sol La Sol Mi Fa Mi Re Do:h')},
-    {id:'miguel',title:'Rema, Miguel',emoji:'⛵',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Do Do Mi Sol Mi Do Re Mi Sol Mi Re Do:h')},
-    {id:'solecito',title:'Sol solecito',emoji:'☀️',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Sol Sol Mi Sol La Sol Mi Fa Mi Re Do:h')},
-    {id:'llueva',title:'Que llueva',emoji:'🌧️',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Mi Sol Sol La Sol Mi Fa Re Do:h Mi Sol Sol Sol Mi Do:h')},
-    {id:'cucaracha',title:'La cucaracha',emoji:'🦗',desc:'Dominio público · Medio · canción tradicional',premium:false,grade:'medio',genre:'tradicional',notes:seq('Sol3 Sol3 Sol3 Do Mi Sol3 Sol3 Sol3 Do Mi Do Do Si3 Si3 La3 La3 Sol3 Sol3 Sol3 Sol3 Si3 Re Sol3 Sol3 Sol3 Si3 Re Sol La Sol Fa Mi Re Mi Do:h')},
-    {id:'susana',title:'Oh Susana',emoji:'🪕',desc:'Dominio público · Medio · canción tradicional',premium:false,grade:'medio',genre:'tradicional',notes:seq('Do Re Mi Sol Sol La Sol Mi Do Re Mi Mi Re Do Re Do Re Mi Sol Sol La Sol Mi Do Re Mi Mi Re Re Do:h')},
-    {id:'clementina',title:'Clementina',emoji:'⛏️',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',meter:3,notes:seq('Do Do Do Sol La Sol Fa Fa Mi Re Re Do Sol Sol Sol La Sol Fa Mi Re Do:h')},
-    {id:'camptown',title:'Carreras de Camptown',emoji:'🏇',desc:'Dominio público · Medio · canción tradicional',premium:false,grade:'medio',genre:'tradicional',notes:seq('Sol Sol Mi Sol La La Sol Mi Do Re Mi Do Sol Sol Mi Sol La La Sol Do:h')},
-    {id:'comadreja',title:'Pop va la comadreja',emoji:'🥁',desc:'Dominio público · Medio · canción tradicional',premium:false,grade:'medio',genre:'tradicional',notes:seq('Do Do Do Re Mi Mi Re Do Sol Sol La Sol Mi:h Do:h')},
-    {id:'columpio',title:'Baja el columpio',emoji:'🕊️',desc:'Dominio público · Medio · canción tradicional',premium:false,grade:'medio',genre:'tradicional',notes:seq('Sol Sol Si Do5 Re5 Mi5 Re5 Do5 La Sol:h')},
-    {id:'scarborough',title:'Feria de Scarborough',emoji:'🌿',desc:'Dominio público · Medio · canción tradicional',premium:false,grade:'medio',genre:'tradicional',meter:3,notes:seq('Re Re La La Sol Mi Fa Sol La Mi Re Do Re:h')},
-    {id:'mangas',title:'Mangas verdes',emoji:'🧥',desc:'Dominio público · Medio · canción tradicional',premium:false,grade:'medio',genre:'tradicional',meter:3,notes:seq('La Do Re Mi Fa Mi Re Do Re Mi:h La Do Re Mi Fa Mi Re Mi Do La:h')},
-    {id:'cielito',title:'Cielito lindo',emoji:'💖',desc:'Dominio público · Medio · canción tradicional',premium:false,grade:'medio',genre:'tradicional',meter:3,notes:seq('Do Mi Sol Do5 Do5 Do5 La Sol Mi Fa Sol La Sol Mi Re Do:h')},
-    {id:'mananitas',title:'Las mañanitas',emoji:'🌅',desc:'Dominio público · Medio · canción tradicional',premium:false,grade:'medio',genre:'tradicional',notes:seq('Do Mi Sol Sol Fa Mi Re Do Mi Sol Mi Re Do:h')},
-    {id:'jarabe',title:'Jarabe tapatío',emoji:'🎩',desc:'Dominio público · Medio · canción tradicional',premium:false,grade:'medio',genre:'tradicional',notes:seq('Mi Fa Sol La Sol Fa Mi Re Mi Fa Sol Fa Mi Re Do:h')},
-    {id:'bamba',title:'La bamba',emoji:'🎸',desc:'Dominio público · Medio · canción tradicional',premium:false,grade:'medio',genre:'tradicional',notes:seq('Do Mi Sol Sol La Sol Mi Fa Sol La Sol Mi Re Do:h')},
-    {id:'navidades',title:'Ya llegan las navidades',emoji:'🎄',desc:'Dominio público · Medio · canción tradicional',premium:false,grade:'medio',genre:'tradicional',notes:seq('Sol Fa Mi Re Do Re Mi Do Re Mi Fa Re Mi Fa Sol:h')},
-    {id:'serenata',title:'Pequeña serenata',emoji:'🎻',desc:'Dominio público · Medio · pieza clásica simplificada',premium:false,grade:'medio',genre:'clásica',notes:seq('Do:q Sol:e Do:e Sol:q Do:e Sol:e Do:q Mi:e Re:e Do:e Si:e Do:q Sol:h')},
-    {id:'facile',title:'Sonata en Do',emoji:'🎼',desc:'Dominio público · Avanzado · pieza clásica simplificada',premium:false,grade:'avanzado',genre:'clásica',notes:seq('Do:e Mi:e Sol:e Do5:e Mi5:e Sol5:e Mi5:e Do5:e Do:e Re:e La:e Re5:e Fa5:e Re5:e La:e Fa:e Do:e Mi:e Sol:e Do5:h')},
-    {id:'quinta',title:'Quinta sinfonía',emoji:'✊',desc:'Dominio público · Medio · pieza clásica simplificada',premium:false,grade:'medio',genre:'clásica',notes:seq('Re:e Re:e Re:e Si:h Do:e Do:e Do:e La:h Si:e Si:e Si:e Sol:h Re:w')},
-    {id:'preludio',title:'Preludio en Do',emoji:'🎹',desc:'Dominio público · Avanzado · pieza clásica simplificada',premium:false,grade:'avanzado',genre:'clásica',fixedHand:'both',notes:seq('+Do3:e Mi:e Sol:e Do5:e +Do3:e Re:e La:e Fa:e +Si3:e Re:e Sol:e Fa:e +Do3:e Mi:e Sol:e Do5:e +Do3:e Mi:e La:e Do5:h')},
-    {id:'musette',title:'Musette',emoji:'🪗',desc:'Dominio público · Medio · pieza clásica simplificada',premium:false,grade:'medio',genre:'clásica',fixedHand:'both',notes:seq('+Do3:h Do:q Mi:q Sol:q Do5:q +Do3:h Si:q Do:q Re:q Mi:q +Sol3:h Re:q Do:q Si:q La:q +Do3:w Sol:h')},
-    {id:'gymnopedie',title:'Gymnopédie n.º 1',emoji:'🌙',desc:'Dominio público · Avanzado · pieza clásica simplificada',premium:false,grade:'avanzado',genre:'clásica',meter:3,fixedHand:'both',notes:seq('+Fa3:h Mi5:q Sol5:q Fa5:q Mi5:q +Do3:q Si:q La:q +Fa3:q Si:q Do5:q Sol:h')},
-    {id:'cuna',title:'Canción de cuna',emoji:'💤',desc:'Dominio público · Medio · pieza clásica simplificada',premium:false,grade:'medio',genre:'clásica',meter:3,notes:seq('Mi:q Sol:q Sol:q Mi:q Sol:q Sol:q Mi:q Sol:q Do5:q Si:q La:q Sol:q Fa:q La:q La:q Sol:q Mi:q Do:h')},
-    {id:'auclair',title:'A la luz de la luna',emoji:'🌙',desc:'Dominio público · Fácil · canción tradicional francesa',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Do Do Re Mi Re Do Mi Re Re Do Do Do Do Re Mi Re Do Mi Re Re Do Re Re Re Re La La Re Do Mi Re Re Do')},
-    {id:'avignon',title:'En el puente de Aviñón',emoji:'🌉',desc:'Dominio público · Fácil · canción tradicional, simplificada en Do mayor',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Do Do Re Mi Do Mi Re Do Do Do Do Re Mi Do Mi Re Do Fa Fa Mi Re Mi Re Do')},
-    {id:'lightly',title:'Rema con calma',emoji:'🚣',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Do Do Re Mi Mi Re Re Do Do Mi Sol Sol Mi Do Do Do Do Re Mi Mi Re Re Do Do Mi Do')},
-    {id:'hacetiempo',title:'Hace mucho tiempo',emoji:'⏳',desc:'Dominio público · Fácil · Bayly, 1833, simplificada en Do mayor',premium:false,grade:'fácil',genre:'clásica',notes:seq('Do Do Do Re Mi Sol Sol Mi Re Re Fa Mi Re Do Do Do Do Re Mi Sol Sol Mi Re Fa Mi Re Do')},
-    {id:'rhody',title:'Ve y dile a la tía',emoji:'🪿',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Do Mi Mi Re Do Re Mi Do Do Mi Mi Re Re Do Mi Mi Sol Sol Mi Do Re Mi Do Do Mi Mi Re Re Do')},
-    {id:'skilou',title:'Salta, Luis',emoji:'👟',desc:'Dominio público · Fácil · canción tradicional',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Do Do Sol La Sol Mi Do Do Do Sol La Sol Mi Re Re Re La Sol Mi Do Do Do Do Sol La Sol Mi')},
-    {id:'muffin',title:'El panadero',emoji:'🍞',desc:'Dominio público · Fácil · canción tradicional inglesa',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Sol Sol Sol La Si Do5 Si La Sol Sol Sol La Si La Sol')},
-    {id:'fontaine',title:'A la clara fuente',emoji:'💧',desc:'Dominio público · Medio · canción tradicional francesa',premium:false,grade:'medio',genre:'tradicional',notes:seq('Do Re Mi Mi Re Do Re Mi Sol Sol Fa Mi Re Do Do Re Mi Mi Fa Mi Re Do')},
-    {id:'fresno',title:'El fresno',emoji:'🌳',desc:'Dominio público · Medio · canción tradicional galesa, simplificada en Do mayor',premium:false,grade:'medio',genre:'tradicional',notes:seq('Sol Sol Do Re Mi Re Do Sol Sol Do Re Mi Re Do Mi Mi Sol Fa Mi Re Do Re Re Mi Re Do')},
-    {id:'diossalve',title:'Dios salve',emoji:'👑',desc:'Dominio público · Fácil · melodía tradicional de 1744',premium:false,grade:'fácil',genre:'tradicional',notes:seq('Do Do Re Si3 Do Re Mi Mi Fa Mi Re Do Re Mi Do Re Mi Fa Fa Mi Re Do')},
-    {id:'palillos',title:'Palillos',emoji:'🥢',desc:'Dominio público · Fácil · arreglo fácil de Allen, 1877',premium:false,grade:'fácil',genre:'clásica',notes:seq('Mi Fa Sol Do5 Re Mi Fa Si Do Re Mi La Si Do Re Sol')},
-    {id:'palillos-m',title:'Palillos, intermedio',emoji:'🥢',desc:'Dominio público · Medio · arreglo intermedio de Allen, 1877',premium:false,grade:'medio',genre:'clásica',notes:seq('Mi:e Fa:e Sol:e Do5:e Re:e Mi:e Fa:e Si:e Do:e Re:e Mi:e La:e Si:e Do:e Re:e Sol:q Mi:e Fa:e Sol:e Do5:h')},
-    {id:'palillos-a',title:'Palillos, avanzado',emoji:'🥢',desc:'Dominio público · Avanzado · arreglo a dos manos de Allen, 1877',premium:false,grade:'avanzado',genre:'clásica',fixedHand:'both',notes:seq('+Sol3:q Mi:e Fa:e +Fa3:q Sol:e Do5:e +Mi3:q Re:e Mi:e +Re3:q Fa:e Si:q +Do3:h Do:h')},
-    {id:'danubio',title:'El Danubio',emoji:'🌊',desc:'Dominio público · Fácil · arreglo fácil de Strauss, 1867, en Do mayor',premium:false,grade:'fácil',genre:'clásica',meter:3,notes:seq('Do Mi Sol Sol Mi Do Mi Sol Sol Mi Re Fa La La Fa Mi Sol Do5')},
-    {id:'danubio-m',title:'El Danubio, intermedio',emoji:'🌊',desc:'Dominio público · Medio · arreglo intermedio de Strauss, 1867, en Do mayor',premium:false,grade:'medio',genre:'clásica',meter:3,notes:seq('Do:q Mi:q Sol:h Sol:q Mi:q Do:h Do:q Mi:q Sol:h Re:q Fa:q La:h Mi:q Sol:q Do5:h')},
-    {id:'danubio-a',title:'El Danubio, avanzado',emoji:'🌊',desc:'Dominio público · Avanzado · arreglo a dos manos de Strauss, 1867, en Do mayor',premium:false,grade:'avanzado',genre:'clásica',meter:3,fixedHand:'both',notes:seq('+Do3:h Mi:q Sol:q +Do3:h Sol:q Mi:q +Sol3:h Re:q Fa:q +Do3:h Mi:q Do5:h')},
-    {id:'cancan',title:'El cancán',emoji:'💃',desc:'Dominio público · Fácil · arreglo fácil de Offenbach, 1858, en Do mayor',premium:false,grade:'fácil',genre:'clásica',notes:seq('Sol Sol Sol La Sol Fa Mi Fa Fa Fa Sol Fa Mi Re Mi Mi Mi Fa Mi Re Do')},
-    {id:'cancan-m',title:'El cancán, intermedio',emoji:'💃',desc:'Dominio público · Medio · arreglo intermedio de Offenbach, 1858, en Do mayor',premium:false,grade:'medio',genre:'clásica',notes:seq('Sol:e Sol:e Sol:e La:e Sol:q Fa:e Mi:q Fa:e Fa:e Fa:e Sol:e Fa:q Mi:e Re:q Mi:e Mi:e Mi:e Fa:e Mi:q Re:e Do:h')},
-    {id:'cancan-a',title:'El cancán, avanzado',emoji:'💃',desc:'Dominio público · Avanzado · arreglo a dos manos de Offenbach, 1858, en Do mayor',premium:false,grade:'avanzado',genre:'clásica',fixedHand:'both',notes:seq('+Sol3:q Sol:e Sol:e +Do3:q La:e Sol:e +Fa3:q Fa:e Mi:e +Sol3:q Sol:e Fa:e +Do3:h Do:h')},
-    {id:'animador',title:'El animador',emoji:'🎩',desc:'Dominio público · Fácil · arreglo fácil de Joplin, 1902, sin cromatismos',premium:false,grade:'fácil',genre:'clásica',notes:seq('Mi Re Do Re Mi Do Re Mi Fa Mi Re Do Mi Re Do Re Mi Do Re Mi Re Do Do')},
-    {id:'animador-m',title:'El animador, intermedio',emoji:'🎩',desc:'Dominio público · Medio · arreglo intermedio de Joplin, 1902, sin cromatismos',premium:false,grade:'medio',genre:'clásica',notes:seq('Mi:e Re:e Do:e Re:e Mi:q Do:e Re:e Mi:e Fa:e Mi:q Re:e Do:q Mi:e Re:e Do:e Re:e Mi:q Do:h')},
-    {id:'animador-a',title:'El animador, avanzado',emoji:'🎩',desc:'Dominio público · Avanzado · arreglo a dos manos de Joplin, 1902, sin cromatismos',premium:false,grade:'avanzado',genre:'clásica',fixedHand:'both',notes:seq('+Do3:q Mi:e Re:e +Sol3:q Do:e Re:e +Fa3:q Mi:e Fa:e +Do3:q Re:e Do:e +Do3:h Do:h')}
+    {id:'montana',title:'La montaña',emoji:'⛰️',desc:'Dominio público · Fácil · canción tradicional',premium:true,grade:'fácil',genre:'tradicional',notes:seq('Sol Sol Mi Sol La Sol Mi Do Re Mi Sol Mi Re Do:h')},
+    {id:'viejito',title:'Este viejo',emoji:'👞',desc:'Dominio público · Fácil · canción tradicional',premium:true,grade:'fácil',genre:'tradicional',notes:seq('Sol Mi Sol Sol La Sol Mi Re Mi Sol Mi Re Do:h')},
+    {id:'granjero',title:'El granjero',emoji:'🌾',desc:'Dominio público · Fácil · canción tradicional',premium:true,grade:'fácil',genre:'tradicional',notes:seq('Sol Sol Sol Mi La La La Sol Mi Mi Sol Re Do:h')},
+    {id:'hickory',title:'El reloj de Hickory',emoji:'🐁',desc:'Dominio público · Fácil · canción tradicional',premium:true,grade:'fácil',genre:'tradicional',notes:seq('Sol Sol La Sol Fa Mi Re Mi Fa Sol Do:h')},
+    {id:'arana',title:'La araña',emoji:'🕷️',desc:'Dominio público · Fácil · canción tradicional',premium:true,grade:'fácil',genre:'tradicional',notes:seq('Do Do Do Re Mi Mi Mi Re Do Re Mi Do Re Re Mi Do Do:h')},
+    {id:'ruedas',title:'Las ruedas del bus',emoji:'🚌',desc:'Dominio público · Fácil · canción tradicional',premium:true,grade:'fácil',genre:'tradicional',notes:seq('Do Fa Fa Fa Fa Mi Fa Sol Do Do Sol:h')},
+    {id:'lavanda',title:'Lavanda azul',emoji:'💜',desc:'Dominio público · Fácil · canción tradicional',premium:true,grade:'fácil',genre:'tradicional',notes:seq('Do Mi Sol Sol Mi Do:h Re Fa Mi Re Do:h')},
+    {id:'gracia',title:'Sublime gracia',emoji:'✝️',desc:'Dominio público · Fácil · canción tradicional',premium:true,grade:'fácil',genre:'tradicional',notes:seq('Sol Do Mi Do Mi Re Do Mi Sol La Sol Mi Do:h')},
+    {id:'regocijo',title:'Regocijad',emoji:'🔔',desc:'Dominio público · Fácil · pieza clásica simplificada',premium:true,grade:'fácil',genre:'clásica',notes:seq('Do5 Si La Sol Fa Mi Re Do Sol La Sol Fa Mi Re Do:h')},
+    {id:'noche',title:'Noche de paz',emoji:'🌟',desc:'Dominio público · Fácil · canción tradicional',premium:true,grade:'fácil',genre:'tradicional',meter:3,notes:seq('Sol La Sol Mi Sol La Sol Mi Re5:h Si Do5 La Sol:h')},
+    {id:'kumbaya',title:'Kumbaya',emoji:'🔥',desc:'Dominio público · Fácil · canción tradicional',premium:true,grade:'fácil',genre:'tradicional',notes:seq('Do Mi Sol La Sol Mi Fa Mi Re Do:h')},
+    {id:'miguel',title:'Rema, Miguel',emoji:'⛵',desc:'Dominio público · Fácil · canción tradicional',premium:true,grade:'fácil',genre:'tradicional',notes:seq('Do Do Do Mi Sol Mi Do Re Mi Sol Mi Re Do:h')},
+    {id:'solecito',title:'Sol solecito',emoji:'☀️',desc:'Dominio público · Fácil · canción tradicional',premium:true,grade:'fácil',genre:'tradicional',notes:seq('Sol Sol Mi Sol La Sol Mi Fa Mi Re Do:h')},
+    {id:'llueva',title:'Que llueva',emoji:'🌧️',desc:'Dominio público · Fácil · canción tradicional',premium:true,grade:'fácil',genre:'tradicional',notes:seq('Mi Sol Sol La Sol Mi Fa Re Do:h Mi Sol Sol Sol Mi Do:h')},
+    {id:'cucaracha',title:'La cucaracha',emoji:'🦗',desc:'Dominio público · Medio · canción tradicional',premium:true,grade:'medio',genre:'tradicional',notes:seq('Sol3 Sol3 Sol3 Do Mi Sol3 Sol3 Sol3 Do Mi Do Do Si3 Si3 La3 La3 Sol3 Sol3 Sol3 Sol3 Si3 Re Sol3 Sol3 Sol3 Si3 Re Sol La Sol Fa Mi Re Mi Do:h')},
+    {id:'susana',title:'Oh Susana',emoji:'🪕',desc:'Dominio público · Medio · canción tradicional',premium:true,grade:'medio',genre:'tradicional',notes:seq('Do Re Mi Sol Sol La Sol Mi Do Re Mi Mi Re Do Re Do Re Mi Sol Sol La Sol Mi Do Re Mi Mi Re Re Do:h')},
+    {id:'clementina',title:'Clementina',emoji:'⛏️',desc:'Dominio público · Fácil · canción tradicional',premium:true,grade:'fácil',genre:'tradicional',meter:3,notes:seq('Do Do Do Sol La Sol Fa Fa Mi Re Re Do Sol Sol Sol La Sol Fa Mi Re Do:h')},
+    {id:'camptown',title:'Carreras de Camptown',emoji:'🏇',desc:'Dominio público · Medio · canción tradicional',premium:true,grade:'medio',genre:'tradicional',notes:seq('Sol Sol Mi Sol La La Sol Mi Do Re Mi Do Sol Sol Mi Sol La La Sol Do:h')},
+    {id:'comadreja',title:'Pop va la comadreja',emoji:'🥁',desc:'Dominio público · Medio · canción tradicional',premium:true,grade:'medio',genre:'tradicional',notes:seq('Do Do Do Re Mi Mi Re Do Sol Sol La Sol Mi:h Do:h')},
+    {id:'columpio',title:'Baja el columpio',emoji:'🕊️',desc:'Dominio público · Medio · canción tradicional',premium:true,grade:'medio',genre:'tradicional',notes:seq('Sol Sol Si Do5 Re5 Mi5 Re5 Do5 La Sol:h')},
+    {id:'scarborough',title:'Feria de Scarborough',emoji:'🌿',desc:'Dominio público · Medio · canción tradicional',premium:true,grade:'medio',genre:'tradicional',meter:3,notes:seq('Re Re La La Sol Mi Fa Sol La Mi Re Do Re:h')},
+    {id:'mangas',title:'Mangas verdes',emoji:'🧥',desc:'Dominio público · Medio · canción tradicional',premium:true,grade:'medio',genre:'tradicional',meter:3,notes:seq('La Do Re Mi Fa Mi Re Do Re Mi:h La Do Re Mi Fa Mi Re Mi Do La:h')},
+    {id:'cielito',title:'Cielito lindo',emoji:'💖',desc:'Dominio público · Medio · canción tradicional',premium:true,grade:'medio',genre:'tradicional',meter:3,notes:seq('Do Mi Sol Do5 Do5 Do5 La Sol Mi Fa Sol La Sol Mi Re Do:h')},
+    {id:'mananitas',title:'Las mañanitas',emoji:'🌅',desc:'Dominio público · Medio · canción tradicional',premium:true,grade:'medio',genre:'tradicional',notes:seq('Do Mi Sol Sol Fa Mi Re Do Mi Sol Mi Re Do:h')},
+    {id:'jarabe',title:'Jarabe tapatío',emoji:'🎩',desc:'Dominio público · Medio · canción tradicional',premium:true,grade:'medio',genre:'tradicional',notes:seq('Mi Fa Sol La Sol Fa Mi Re Mi Fa Sol Fa Mi Re Do:h')},
+    {id:'bamba',title:'La bamba',emoji:'🎸',desc:'Dominio público · Medio · canción tradicional',premium:true,grade:'medio',genre:'tradicional',notes:seq('Do Mi Sol Sol La Sol Mi Fa Sol La Sol Mi Re Do:h')},
+    {id:'navidades',title:'Ya llegan las navidades',emoji:'🎄',desc:'Dominio público · Medio · canción tradicional',premium:true,grade:'medio',genre:'tradicional',notes:seq('Sol Fa Mi Re Do Re Mi Do Re Mi Fa Re Mi Fa Sol:h')},
+    {id:'serenata',title:'Pequeña serenata',emoji:'🎻',desc:'Dominio público · Medio · pieza clásica simplificada',premium:true,grade:'medio',genre:'clásica',notes:seq('Do:q Sol:e Do:e Sol:q Do:e Sol:e Do:q Mi:e Re:e Do:e Si:e Do:q Sol:h')},
+    {id:'facile',title:'Sonata en Do',emoji:'🎼',desc:'Dominio público · Avanzado · pieza clásica simplificada',premium:true,grade:'avanzado',genre:'clásica',notes:seq('Do:e Mi:e Sol:e Do5:e Mi5:e Sol5:e Mi5:e Do5:e Do:e Re:e La:e Re5:e Fa5:e Re5:e La:e Fa:e Do:e Mi:e Sol:e Do5:h')},
+    {id:'quinta',title:'Quinta sinfonía',emoji:'✊',desc:'Dominio público · Medio · pieza clásica simplificada',premium:true,grade:'medio',genre:'clásica',notes:seq('Re:e Re:e Re:e Si:h Do:e Do:e Do:e La:h Si:e Si:e Si:e Sol:h Re:w')},
+    {id:'preludio',title:'Preludio en Do',emoji:'🎹',desc:'Dominio público · Avanzado · pieza clásica simplificada',premium:true,grade:'avanzado',genre:'clásica',fixedHand:'both',notes:seq('+Do3:e Mi:e Sol:e Do5:e +Do3:e Re:e La:e Fa:e +Si3:e Re:e Sol:e Fa:e +Do3:e Mi:e Sol:e Do5:e +Do3:e Mi:e La:e Do5:h')},
+    {id:'musette',title:'Musette',emoji:'🪗',desc:'Dominio público · Medio · pieza clásica simplificada',premium:true,grade:'medio',genre:'clásica',fixedHand:'both',notes:seq('+Do3:h Do:q Mi:q Sol:q Do5:q +Do3:h Si:q Do:q Re:q Mi:q +Sol3:h Re:q Do:q Si:q La:q +Do3:w Sol:h')},
+    {id:'gymnopedie',title:'Gymnopédie n.º 1',emoji:'🌙',desc:'Dominio público · Avanzado · pieza clásica simplificada',premium:true,grade:'avanzado',genre:'clásica',meter:3,fixedHand:'both',notes:seq('+Fa3:h Mi5:q Sol5:q Fa5:q Mi5:q +Do3:q Si:q La:q +Fa3:q Si:q Do5:q Sol:h')},
+    {id:'cuna',title:'Canción de cuna',emoji:'💤',desc:'Dominio público · Medio · pieza clásica simplificada',premium:true,grade:'medio',genre:'clásica',meter:3,notes:seq('Mi:q Sol:q Sol:q Mi:q Sol:q Sol:q Mi:q Sol:q Do5:q Si:q La:q Sol:q Fa:q La:q La:q Sol:q Mi:q Do:h')},
+    {id:'auclair',title:'A la luz de la luna',emoji:'🌙',desc:'Dominio público · Fácil · canción tradicional francesa',premium:true,grade:'fácil',genre:'tradicional',notes:seq('Do Do Do Re Mi Re Do Mi Re Re Do Do Do Do Re Mi Re Do Mi Re Re Do Re Re Re Re La La Re Do Mi Re Re Do')},
+    {id:'avignon',title:'En el puente de Aviñón',emoji:'🌉',desc:'Dominio público · Fácil · canción tradicional, simplificada en Do mayor',premium:true,grade:'fácil',genre:'tradicional',notes:seq('Do Do Do Re Mi Do Mi Re Do Do Do Do Re Mi Do Mi Re Do Fa Fa Mi Re Mi Re Do')},
+    {id:'lightly',title:'Rema con calma',emoji:'🚣',desc:'Dominio público · Fácil · canción tradicional',premium:true,grade:'fácil',genre:'tradicional',notes:seq('Do Do Do Re Mi Mi Re Re Do Do Mi Sol Sol Mi Do Do Do Do Re Mi Mi Re Re Do Do Mi Do')},
+    {id:'hacetiempo',title:'Hace mucho tiempo',emoji:'⏳',desc:'Dominio público · Fácil · Bayly, 1833, simplificada en Do mayor',premium:true,grade:'fácil',genre:'clásica',notes:seq('Do Do Do Re Mi Sol Sol Mi Re Re Fa Mi Re Do Do Do Do Re Mi Sol Sol Mi Re Fa Mi Re Do')},
+    {id:'rhody',title:'Ve y dile a la tía',emoji:'🪿',desc:'Dominio público · Fácil · canción tradicional',premium:true,grade:'fácil',genre:'tradicional',notes:seq('Do Do Mi Mi Re Do Re Mi Do Do Mi Mi Re Re Do Mi Mi Sol Sol Mi Do Re Mi Do Do Mi Mi Re Re Do')},
+    {id:'skilou',title:'Salta, Luis',emoji:'👟',desc:'Dominio público · Fácil · canción tradicional',premium:true,grade:'fácil',genre:'tradicional',notes:seq('Do Do Do Sol La Sol Mi Do Do Do Sol La Sol Mi Re Re Re La Sol Mi Do Do Do Do Sol La Sol Mi')},
+    {id:'muffin',title:'El panadero',emoji:'🍞',desc:'Dominio público · Fácil · canción tradicional inglesa',premium:true,grade:'fácil',genre:'tradicional',notes:seq('Sol Sol Sol La Si Do5 Si La Sol Sol Sol La Si La Sol')},
+    {id:'fontaine',title:'A la clara fuente',emoji:'💧',desc:'Dominio público · Medio · canción tradicional francesa',premium:true,grade:'medio',genre:'tradicional',notes:seq('Do Re Mi Mi Re Do Re Mi Sol Sol Fa Mi Re Do Do Re Mi Mi Fa Mi Re Do')},
+    {id:'fresno',title:'El fresno',emoji:'🌳',desc:'Dominio público · Medio · canción tradicional galesa, simplificada en Do mayor',premium:true,grade:'medio',genre:'tradicional',notes:seq('Sol Sol Do Re Mi Re Do Sol Sol Do Re Mi Re Do Mi Mi Sol Fa Mi Re Do Re Re Mi Re Do')},
+    {id:'diossalve',title:'Dios salve',emoji:'👑',desc:'Dominio público · Fácil · melodía tradicional de 1744',premium:true,grade:'fácil',genre:'tradicional',notes:seq('Do Do Re Si3 Do Re Mi Mi Fa Mi Re Do Re Mi Do Re Mi Fa Fa Mi Re Do')},
+    {id:'palillos',title:'Palillos',emoji:'🥢',desc:'Dominio público · Fácil · arreglo fácil de Allen, 1877',premium:true,grade:'fácil',genre:'clásica',notes:seq('Mi Fa Sol Do5 Re Mi Fa Si Do Re Mi La Si Do Re Sol')},
+    {id:'palillos-m',title:'Palillos, intermedio',emoji:'🥢',desc:'Dominio público · Medio · arreglo intermedio de Allen, 1877',premium:true,grade:'medio',genre:'clásica',notes:seq('Mi:e Fa:e Sol:e Do5:e Re:e Mi:e Fa:e Si:e Do:e Re:e Mi:e La:e Si:e Do:e Re:e Sol:q Mi:e Fa:e Sol:e Do5:h')},
+    {id:'palillos-a',title:'Palillos, avanzado',emoji:'🥢',desc:'Dominio público · Avanzado · arreglo a dos manos de Allen, 1877',premium:true,grade:'avanzado',genre:'clásica',fixedHand:'both',notes:seq('+Sol3:q Mi:e Fa:e +Fa3:q Sol:e Do5:e +Mi3:q Re:e Mi:e +Re3:q Fa:e Si:q +Do3:h Do:h')},
+    {id:'danubio',title:'El Danubio',emoji:'🌊',desc:'Dominio público · Fácil · arreglo fácil de Strauss, 1867, en Do mayor',premium:true,grade:'fácil',genre:'clásica',meter:3,notes:seq('Do Mi Sol Sol Mi Do Mi Sol Sol Mi Re Fa La La Fa Mi Sol Do5')},
+    {id:'danubio-m',title:'El Danubio, intermedio',emoji:'🌊',desc:'Dominio público · Medio · arreglo intermedio de Strauss, 1867, en Do mayor',premium:true,grade:'medio',genre:'clásica',meter:3,notes:seq('Do:q Mi:q Sol:h Sol:q Mi:q Do:h Do:q Mi:q Sol:h Re:q Fa:q La:h Mi:q Sol:q Do5:h')},
+    {id:'danubio-a',title:'El Danubio, avanzado',emoji:'🌊',desc:'Dominio público · Avanzado · arreglo a dos manos de Strauss, 1867, en Do mayor',premium:true,grade:'avanzado',genre:'clásica',meter:3,fixedHand:'both',notes:seq('+Do3:h Mi:q Sol:q +Do3:h Sol:q Mi:q +Sol3:h Re:q Fa:q +Do3:h Mi:q Do5:h')},
+    {id:'cancan',title:'El cancán',emoji:'💃',desc:'Dominio público · Fácil · arreglo fácil de Offenbach, 1858, en Do mayor',premium:true,grade:'fácil',genre:'clásica',notes:seq('Sol Sol Sol La Sol Fa Mi Fa Fa Fa Sol Fa Mi Re Mi Mi Mi Fa Mi Re Do')},
+    {id:'cancan-m',title:'El cancán, intermedio',emoji:'💃',desc:'Dominio público · Medio · arreglo intermedio de Offenbach, 1858, en Do mayor',premium:true,grade:'medio',genre:'clásica',notes:seq('Sol:e Sol:e Sol:e La:e Sol:q Fa:e Mi:q Fa:e Fa:e Fa:e Sol:e Fa:q Mi:e Re:q Mi:e Mi:e Mi:e Fa:e Mi:q Re:e Do:h')},
+    {id:'cancan-a',title:'El cancán, avanzado',emoji:'💃',desc:'Dominio público · Avanzado · arreglo a dos manos de Offenbach, 1858, en Do mayor',premium:true,grade:'avanzado',genre:'clásica',fixedHand:'both',notes:seq('+Sol3:q Sol:e Sol:e +Do3:q La:e Sol:e +Fa3:q Fa:e Mi:e +Sol3:q Sol:e Fa:e +Do3:h Do:h')},
+    {id:'animador',title:'El animador',emoji:'🎩',desc:'Dominio público · Fácil · arreglo fácil de Joplin, 1902, sin cromatismos',premium:true,grade:'fácil',genre:'clásica',notes:seq('Mi Re Do Re Mi Do Re Mi Fa Mi Re Do Mi Re Do Re Mi Do Re Mi Re Do Do')},
+    {id:'animador-m',title:'El animador, intermedio',emoji:'🎩',desc:'Dominio público · Medio · arreglo intermedio de Joplin, 1902, sin cromatismos',premium:true,grade:'medio',genre:'clásica',notes:seq('Mi:e Re:e Do:e Re:e Mi:q Do:e Re:e Mi:e Fa:e Mi:q Re:e Do:q Mi:e Re:e Do:e Re:e Mi:q Do:h')},
+    {id:'animador-a',title:'El animador, avanzado',emoji:'🎩',desc:'Dominio público · Avanzado · arreglo a dos manos de Joplin, 1902, sin cromatismos',premium:true,grade:'avanzado',genre:'clásica',fixedHand:'both',notes:seq('+Do3:q Mi:e Re:e +Sol3:q Do:e Re:e +Fa3:q Mi:e Fa:e +Do3:q Re:e Do:e +Do3:h Do:h')}
   ];
 
   function ledger(y, x1, x2, top, bottom){

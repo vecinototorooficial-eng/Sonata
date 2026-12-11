@@ -16,7 +16,7 @@ for (const ids of trios) {
     assert.ok(song, id);
     assert.equal(song.grade, grades[index], id);
     assert.equal(song.genre, 'clásica', id);
-    assert.equal(song.premium, false, id);
+    assert.equal(song.premium, true, id);
     const notes = music.normalizeScore(song.notes);
     assert.ok(notes.length >= 8, id);
     notes.forEach(step => music.stepPitches(step).forEach(name => assert.ok(music.NOTES[name], id + ' ' + name)));

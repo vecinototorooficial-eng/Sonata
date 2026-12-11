@@ -179,6 +179,8 @@
   };
   const isLocked = lesson => lesson.unit>1 && !lesson.free && !premiumAccess();
   const songLocked = song => song.premium && !premiumAccess();
+  const PREMIUM_ROUTES={courses:1,course:1,gym:1,rhythm:1,hands:1,musicianship:1,improv:1,composer:1,technique:1,listen:1,create:1};
+  const needsFunnel = () => !state.funnelDone && !state.welcomeDone && completedCount()===0;
   const isAvailable = index => Music.lessonOpen(LESSONS[index], LESSONS, state);
   const dailyKey = () => {const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
   const practiceDayCount = () => (Array.isArray(state.practiceDays)?new Set(state.practiceDays).size:0)+(state.skinBonusDays||0);
@@ -486,6 +488,7 @@
     return list[n%list.length];
   }
   function startGym(id){
+    if(!premiumAccess()){openPremiumFlow();return;}
     const data=Music.TECHNIQUE.find(item=>item.id===id);
     if(!data) return;
     stopInputs({mic:false});
@@ -544,35 +547,68 @@
     }).join('');
     return `${heading(course.title, course.blurb)}<p class="notice"><span>${courseDoneCount(course)} de ${course.steps.length} pasos</span></p><div class="lesson-list">${rows}</div><button class="btn ghost" data-nav="courses">Volver a los cursos</button>`;
   }
+  let hubTabs={technique:'gym',listen:'ear',create:'improv'};
+  let offerFromFunnel=false;
+  function homeMinutes(){
+    const ms=state.practiceLog[dailyKey()]||0;
+    return Math.floor(ms/60000);
+  }
+  function homeTile(route, icon, title, blurb){
+    const locked=!premiumAccess();
+    return `<button class="home-tile" type="button" data-nav="${route}"><span class="home-tile-icon" aria-hidden="true">${icon}</span><b>${title}</b><small>${blurb}</small>${locked?'<span class="pro-badge">PRO</span>':''}</button>`;
+  }
+  function homeRewardStrip(){
+    const view=chestView();
+    const chestReady=!!(view&&view.ok&&view.reason!=='claimed'&&view.reason!=='practice'&&view.reason!=='future');
+    const ready=MISSIONS.filter(m=>missionCount(m)>=m.goal&&!missionIsClaimed(m)).length;
+    if(chestReady) return `<button class="home-reward" id="claimDailyChest" type="button"><span>Cofre diario listo</span><b>ABRIR</b></button>`;
+    if(ready) return `<button class="home-reward" type="button" data-nav="missions"><span>${ready===1?'1 misión lista':ready+' misiones listas'}</span><b>RECLAMAR</b></button>`;
+    return '';
+  }
+  function homeHero(){
+    const fresh=completedCount()===0&&!state.placement;
+    if(fresh){
+      return `<article class="home-hero"><h2>Empieza tu primera lección</h2><p>Cuatro notas. El micrófono, la pantalla o las letras del ordenador.</p><button class="btn" type="button" data-lesson="l1">Empieza tu primera lección</button><button class="home-secondary" type="button" data-nav="placement">Hacer prueba de nivel (2 min)</button></article>`;
+    }
+    const lesson=nextPlanLesson();
+    const unitLessons=LESSONS.filter(item=>item.unit===lesson.unit);
+    const done=unitLessons.filter(item=>state.completed[item.id]).length;
+    const pct=Math.round(done/Math.max(1,unitLessons.length)*100);
+    const label=isLocked(lesson)?'VER SONATA PREMIUM':'CONTINUAR →';
+    return `<article class="home-hero"><div class="eyebrow">CONTINUAR APRENDIENDO</div><h2>${clean(lesson.title)}</h2><p>Unidad ${lesson.unit} · ${done} de ${unitLessons.length}</p><div class="home-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${unitLessons.length}" aria-valuenow="${done}"><span style="width:${pct}%"></span></div><button class="btn" type="button" data-lesson="${lesson.id}">${label}</button></article>`;
+  }
   function home(){
-    const l=nextPlanLesson();const i=Math.max(0, LESSONS.indexOf(l));const finish=completedCount();
-    const previewStart=Math.max(0, i-1);
-    const preview=LESSONS.slice(previewStart, previewStart+5).map((x)=>`<div class="mini-step ${state.completed[x.id]?'done':x.id===l.id?'current':''}"><i>${state.completed[x.id]?'✓':x.emoji}</i><b>${clean(x.title)}</b><small>${state.completed[x.id]?'Completada':x.id===l.id?'Siguiente':''}</small></div>`).join('');
-    const nextChest=CHESTS.find(c=>!state.chests[c.id]);
-    const chestLessonsLeft=nextChest?Math.max(0,nextChest.requires-finish):0;
-    return `${heading(`¡Hola${state.email?' de nuevo':''}! 👋`,'Tu próxima sesión de piano empieza aquí.', '🎹 APRENDE A TU RITMO')}
-      ${dailyChestCard()}
-      ${goalCard()}
-      ${planCard()}
-      <section class="plan-card"><div class="eyebrow">CURSOS</div><h2>Cursos con un orden</h2><p>El primer mes, la mano izquierda y la lectura del ritmo. Usan lecciones y canciones que ya tienes. Tu progreso anterior cuenta.</p><button class="btn" data-nav="courses">VER CURSOS</button></section>
-      <section class="plan-card"><div class="eyebrow">TÉCNICA</div><h2>Escalas y arpegios</h2><p>Do, Sol, Fa y La menor, con el metrónomo. Si una pasada sale bien, la siguiente va un poco más rápido.</p><button class="btn" data-nav="gym">ABRIR EL GIMNASIO</button></section>
-      <section class="plan-card"><div class="eyebrow">MÚSICOS</div><h2>Oído, teoría y lectura</h2><p>Juegos cortos de oído, lecciones de teoría y frases al azar. Suman XP y no borran tu progreso.</p><button class="btn" data-nav="musicianship">PRACTICAR EL OÍDO</button></section>
-      ${sightCard()}
-      ${rhythmCard()}
-      ${composerCard()}
-      ${improvCard()}
-      ${handsCard()}
-      ${section('Continuar aprendiendo','Ver curso','path')}
-      <section class="hero"><div class="hero-art"><div class="sheet"><span>♫</span></div></div><div class="hero-copy"><div class="eyebrow">UNIDAD ${l.unit} · ${l.unit===1?'FUNDAMENTOS':'NIVEL INTERMEDIO'}</div><h2>${clean(l.title)}</h2><p><span>${clean(l.subtitle)}</span>. <span>Practica nota a nota y consigue estrellas.</span></p><button class="btn" data-lesson="${l.id}">${isLocked(l)?'VER SONATA COMPLETO':finish===LESSONS.length?'REPETIR LECCIÓN':'CONTINUAR →'}</button></div></section>
-      <section class="stats"><div class="stat"><div class="s-icon">✦</div><div><b>${state.xp} XP</b><small>Experiencia</small></div></div><div class="stat"><div class="s-icon">🔥</div><div><b>${state.streak} ${state.streak===1?'día':'días'}</b><small>Racha de práctica</small></div></div><div class="stat"><div class="s-icon">🎵</div><div><b>${finish} de ${LESSONS.length}</b><small>Lecciones</small></div></div></section>
-      ${section('Misiones de hoy','Ver todas','missions')}
-      <div class="mission-home-card"><span class="mission-home-icon">🎯</span><div><b>${MISSIONS.filter(m=>missionCount(m)>=m.goal&&!missionIsClaimed(m)).length?'¡Tienes recompensas disponibles!':'Practica y gana monedas extra'}</b><p>Misiones diarias, semanales y rachas. Completa ejercicios para conseguir skins.</p></div><button class="btn" data-nav="missions">Misiones</button></div>
-      ${section('Tu camino musical','Ver lecciones','path')}
-      <button class="card path-preview" data-nav="path"><div class="eyebrow">UNIDAD ${l.unit} · ${l.unit===1?'FUNDAMENTOS':'NIVEL INTERMEDIO'}</div><div class="mini-track">${preview}</div></button>
-      ${section('Tienda de skins','Ver tienda','shop')}
-      <div class="reward-banner"><span class="emoji">🛍️</span><div><b>Personaliza tu piano</b><p>Consigue monedas abriendo cofres y cambia los colores de tu teclado.</p></div><button class="btn" data-nav="shop">TIENDA</button></div>
-      ${section('Tus recompensas','Ver cofres','rewards')}
-      <div class="reward-banner"><span class="emoji">🎁</span><div><b>${nextChest?`Próximo cofre: ${nextChest.name}`:'¡Todos los cofres conseguidos!'}</b><p>${nextChest?`Completa ${chestLessonsLeft} ${chestLessonsLeft===1?'lección':'lecciones'} más para desbloquearlo.`:'Has abierto toda la colección actual.'}</p></div><button class="btn gold" data-nav="rewards">COFRES</button></div>`;
+    const again=completedCount()>0||!!state.email||!!state.placement;
+    const goal=state.dailyGoal||10;
+    const mins=Math.min(goal, homeMinutes());
+    return `<section class="home-compact">
+      <div class="home-strip"><b>${again?'¡Hola de nuevo!':'¡Hola!'}</b><span class="home-pill">${mins}/${goal} min</span><span class="home-pill">🔥 ${state.streak||0}</span></div>
+      ${homeHero()}
+      <h2 class="home-kicker">Explorar y practicar</h2>
+      <div class="home-grid">
+        ${homeTile('courses','📅','Cursos','Tres recorridos cortos')}
+        ${homeTile('technique','✋','Técnica y ritmo','Escalas, ritmo y dos manos')}
+        ${homeTile('listen','👂','Oído y lectura','Teoría y primera vista')}
+        ${homeTile('create','✍️','Modo creativo','Improvisar y componer')}
+      </div>
+      ${homeRewardStrip()}
+    </section>`;
+  }
+  function hubTabsHtml(group, tabs){
+    return `<div class="hub-tabs" role="tablist">${tabs.map(([id,label])=>`<button type="button" role="tab" class="${hubTabs[group]===id?'is-on':''}" data-hub="${group}" data-hub-tab="${id}" aria-selected="${hubTabs[group]===id?'true':'false'}">${label}</button>`).join('')}</div>`;
+  }
+  function techniqueHub(){
+    const tab=hubTabs.technique;
+    const body=tab==='rhythm'?rhythmCard():tab==='hands'?handsCard():`<section class="plan-card"><div class="eyebrow">GIMNASIO</div><h2>Escalas y arpegios</h2><p>Do, Sol, Fa y La menor, con el metrónomo.</p><button class="btn" type="button" data-nav="gym">ABRIR EL GIMNASIO</button></section>`;
+    return `${heading('Técnica y ritmo','Elige un ejercicio. Cada uno abre su propia pantalla.')}${hubTabsHtml('technique',[['gym','Gimnasio'],['rhythm','Ritmo'],['hands','Dos manos']])}${body}`;
+  }
+  function listenHub(){
+    const body=hubTabs.listen==='sight'?sightCard():`<section class="plan-card"><div class="eyebrow">MÚSICOS</div><h2>Oído y teoría</h2><p>Juegos cortos de oído y lecciones de teoría.</p><button class="btn" type="button" data-nav="musicianship">PRACTICAR EL OÍDO</button></section>`;
+    return `${heading('Oído y lectura','Teoría y lectura a primera vista.')}${hubTabsHtml('listen',[['ear','Oído'],['sight','Lectura']])}${body}`;
+  }
+  function createHub(){
+    const body=hubTabs.create==='composer'?composerCard():improvCard();
+    return `${heading('Modo creativo','Improvisa o graba un boceto en este dispositivo.')}${hubTabsHtml('create',[['improv','Improvisar'],['composer','Compositor']])}${body}`;
   }
   function lessonRow(l,i){
     const done=state.completed[l.id],locked=isLocked(l),available=isAvailable(i),before=Music.placedBefore(l.id, LESSONS, state),disabled=!locked&&!available;
@@ -582,14 +618,14 @@
   function path(){
     const units=[
       {title:'UNIDAD 1 · PRINCIPIANTE · GRATIS', items:LESSONS.filter(l=>l.unit===1)},
-      {title:'UNIDAD 2 · MÁS NOTAS · GRATIS', items:LESSONS.filter(l=>l.unit===2)},
-      {title:'UNIDAD 3 · LECTURA, RITMO Y DOS MANOS · GRATIS', items:LESSONS.filter(l=>l.unit===3)}
+      {title:'UNIDAD 2 · MÁS NOTAS · PREMIUM', items:LESSONS.filter(l=>l.unit===2)},
+      {title:'UNIDAD 3 · LECTURA, RITMO Y DOS MANOS · PREMIUM', items:LESSONS.filter(l=>l.unit===3)}
     ];
     const blocks=units.map(unit=>`<div class="unit-title">${unit.title}</div><div class="lesson-list">${unit.items.map(l=>lessonRow(l,LESSONS.indexOf(l))).join('')}</div>`).join('');
     return `${heading('Tu camino musical','Aprende con ejercicios cortos y ve desbloqueando el siguiente paso.',`${completedCount()}/${LESSONS.length} LECCIONES`)}
     <div class="path-intro"><div><div class="eyebrow">TU PRIMER GRAN PASO</div><h2>Fundamentos del piano</h2><p>Una nota cada vez. ¡Haz que tu piano suene!</p></div><span class="big-note">🎹</span></div>
     ${blocks}
-    <div class="notice">🎯 Las notas se verifican con el teclado en pantalla, las letras del ordenador, un piano MIDI o el micrófono. El ritmo se puede apagar. Las canciones del curso intermedio forman parte de Sonata Completo.</div>`;
+    <div class="notice">🎯 Las notas se verifican con el teclado en pantalla, las letras del ordenador, un piano MIDI o el micrófono. La unidad 1 es gratis. Las unidades 2 y 3 son Sonata Premium.</div>`;
   }
   const GRADE_LABEL={fácil:'Fácil', medio:'Medio', avanzado:'Avanzado'};
   const GENRE_LABEL={original:'Original', tradicional:'Tradicional', clásica:'Clásica', propia:'Propia'};
@@ -1008,8 +1044,21 @@
     return raw.replace(/[<>]/g,'').trim().slice(0,30);
   }
   function premiumButtonLabel(){return paymentsOffer()?'SONATA PREMIUM':'SONATA COMPLETO · 7,99 € / mes';}
+  function finishFunnelFree(){
+    state.funnelDone=true;
+    offerFromFunnel=false;
+    save();
+    closeOffer();
+    if(state.micChoice==='unknown') showOnboarding();
+    if(route!=='home') navigate('home');
+  }
   function openPremiumFlow(){
-    if(!paymentsOffer()){navigate('premium');return;}
+    offerFromFunnel=needsFunnel();
+    if(!paymentsOffer()){
+      if(offerFromFunnel) finishFunnelFree();
+      else navigate('premium');
+      return;
+    }
     offerPlan='year';
     offerStep=trialAvailable()?'gift':'close';
     renderOffer();
@@ -1044,14 +1093,16 @@
     const remind=offer.reminderDay;
     let card='';
     if(offerStep==='gift'){
-      card=`<div class="offer-card" role="dialog" aria-modal="true" aria-labelledby="offerTitle"><button class="offer-x" type="button" data-offer="close" aria-label="Cerrar oferta">×</button>${giftArt()}${name?`<p class="offer-name">${clean(name)},</p>`:''}<h2 id="offerTitle"><span>Prueba Sonata gratis durante</span> <span class="offer-accent">${days} días</span></h2><ul class="offer-benefits"><li>Toca las canciones que te gustan</li><li>Suena bien desde la primera nota</li><li>Aprende rápido con corrección al instante</li></ul><button class="btn offer-next" type="button" data-offer="next">Continuar</button><button class="offer-later" type="button" data-offer="close">Ahora no</button></div>`;
+      const freeBtn=offerFromFunnel?'<button class="offer-later" type="button" data-offer="free">Seguir gratis</button>':'<button class="offer-later" type="button" data-offer="close">Ahora no</button>';
+      card=`<div class="offer-card" role="dialog" aria-modal="true" aria-labelledby="offerTitle"><button class="offer-x" type="button" data-offer="close" aria-label="Cerrar oferta">×</button>${giftArt()}${name?`<p class="offer-name">${clean(name)},</p>`:''}<h2 id="offerTitle"><span>Prueba Sonata gratis durante</span> <span class="offer-accent">${days} días</span></h2><p>7 días con todo desbloqueado. Después, ${clean(offer.year)} al año o ${clean(offer.month)} al mes. El día ${remind} te avisamos.</p><ul class="offer-benefits"><li>Las 3 unidades y las 91 canciones</li><li>Cursos, oído, ritmo, dos manos, improvisación y compositor</li><li>Sin cuenta para seguir con la unidad 1 y 20 canciones</li></ul><button class="btn offer-next" type="button" data-offer="next">Empezar prueba de ${days} días</button>${freeBtn}</div>`;
     }else if(offerStep==='remind'){
       const before=Math.max(1, days-remind);
       card=`<div class="offer-card" role="dialog" aria-modal="true" aria-labelledby="offerTitle"><button class="offer-x" type="button" data-offer="close" aria-label="Cerrar oferta">×</button>${envelopeArt()}<h2 id="offerTitle"><span>Te avisaremos</span> <span class="offer-accent">${before} días</span> <span>antes de que termine tu prueba gratis</span></h2><button class="btn offer-next" type="button" data-offer="next">Continuar</button></div>`;
     }else if(offerStep==='close'){
       const lead=trial?`<p class="offer-price"><span>7 días gratis, después</span> <strong data-i18n-skip>${clean(offer.year)}</strong> <span>al año</span> (<span data-i18n-skip>${clean(offer.perMonth)}</span><span>/mes</span>). <span>Cancela cuando quieras.</span></p>`:`<p class="offer-price"><strong data-i18n-skip>${clean(offer.year)}</strong> <span>al año</span> (<span data-i18n-skip>${clean(offer.perMonth)}</span><span>/mes</span>). <span>Cancela cuando quieras.</span></p>`;
       const cta=trial?`Empezar prueba gratis de ${days} días`:'Suscribirme';
-      card=`<div class="offer-card" role="dialog" aria-modal="true" aria-labelledby="offerTitle"><button class="offer-x" type="button" data-offer="close" aria-label="Cerrar oferta">×</button>${pianoGiftArt()}<h2 id="offerTitle">Empieza <span class="offer-accent">hoy</span> a tocar las canciones que te gustan</h2>${lead}<button class="btn offer-next" type="button" data-offer="checkout" data-plan="year">${cta}</button><button class="offer-link" type="button" data-offer="plans">Ver todas las opciones</button></div>`;
+      const freeBtn=offerFromFunnel?'<button class="offer-later" type="button" data-offer="free">Seguir gratis</button>':'';
+      card=`<div class="offer-card" role="dialog" aria-modal="true" aria-labelledby="offerTitle"><button class="offer-x" type="button" data-offer="close" aria-label="Cerrar oferta">×</button>${pianoGiftArt()}<h2 id="offerTitle">Empieza <span class="offer-accent">hoy</span> a tocar las canciones que te gustan</h2>${lead}<button class="btn offer-next" type="button" data-offer="checkout" data-plan="year">${cta}</button><button class="offer-link" type="button" data-offer="plans">Ver todas las opciones</button>${freeBtn}</div>`;
     }else if(offerStep==='plans'){
       const yearlyOn=offerPlan!=='month';
       card=`<div class="plan-modal" role="dialog" aria-modal="true" aria-labelledby="offerTitle"><div class="plan-top"><button class="offer-back" type="button" data-offer="back" aria-label="Volver a los planes">‹</button><button class="offer-x" type="button" data-offer="close" aria-label="Cerrar oferta">×</button></div><div class="plan-grid"><div class="plan-copy"><h2 id="offerTitle">Desbloquea Sonata Premium</h2><ul class="plan-checks"><li>Acceso a todos los cursos y ejercicios</li><li>Acceso ilimitado a todo el repertorio, de clásica a cine y videojuegos, y contenido exclusivo</li><li>Aprende en todos tus dispositivos</li></ul><p class="plan-trust">Sin anuncios · Cancela cuando quieras</p></div><div class="plan-choices"><button type="button" class="plan-card ${yearlyOn?'is-on':''}" data-offer="pick" data-plan="year"><span class="plan-radio" aria-hidden="true"></span><span><b>Anual</b>${trial?`<i class="plan-pill">Prueba gratis</i>`:''}<small>Ahorra un ${offer.savings} % con la suscripción anual</small></span><span class="plan-money"><b data-i18n-skip>${clean(offer.year)}</b> <span>/ año</span><em><s data-i18n-skip>${clean(offer.month)}</s> <span data-i18n-skip>${clean(offer.perMonth)}</span> <span>/ mes</span></em></span></button><button type="button" class="plan-card ${yearlyOn?'':'is-on'}" data-offer="pick" data-plan="month"><span class="plan-radio" aria-hidden="true"></span><span><b>Mensual</b><small>Flexible, con pago mes a mes</small></span><span class="plan-money"><b data-i18n-skip>${clean(offer.month)}</b> <span>/ mes</span></span></button><button class="btn offer-next" type="button" data-offer="checkout">Siguiente paso</button></div></div></div>`;
@@ -1060,7 +1111,8 @@
       const withTrial=yearly&&trial;
       const title=withTrial?`Empezar prueba gratis de ${days} días`:'Suscribirme';
       const left=withTrial?`<p class="pay-kicker"><span>7 días gratis, después</span></p><p class="pay-now"><strong data-i18n-skip>${clean(offer.perMonth)}</strong> <span>/mes</span></p><p>Se renueva por ${clean(offer.year)}.</p><hr><h3>Así funciona tu prueba gratis</h3><ol class="pay-time"><li><b>Hoy</b><span>Sin cargos</span></li><li><b>Día ${remind}</b><span>Recibes un recordatorio</span></li><li><b>Día ${days}</b><span>Pagas ${clean(offer.year)}</span></li></ol>`:`<p class="pay-kicker">Facturación mensual</p><p class="pay-now">Hoy pagas ${clean(offer.month)}.</p>`;
-      card=`<div class="pay-modal" role="dialog" aria-modal="true" aria-labelledby="offerTitle"><div class="pay-top"><button class="offer-back" type="button" data-offer="plans" aria-label="Volver a los planes">‹</button><button class="offer-x" type="button" data-offer="close" aria-label="Cerrar oferta">×</button></div><div class="pay-grid"><section class="pay-dark"><div class="pay-brand">♫ <span>Sonata Premium</span></div><p>${yearly?'Facturación anual':'Facturación mensual'}</p>${left}<p class="pay-foot">Puedes cancelar fácilmente cuando quieras</p></section><section class="pay-form"><h2 id="offerTitle" class="sr-only">${title}</h2><div id="paymentElement"></div><p id="payError" class="pay-error" role="alert"></p><p class="pay-mandate">Al suscribirte, autorizas a ${clean(offer.merchant)} a cobrarte según los términos hasta que canceles.</p><button class="btn offer-next" type="button" id="payConfirm" disabled>${title}</button></section></div></div>`;
+      const freeBtn=offerFromFunnel?'<button class="offer-later" type="button" data-offer="free">Seguir gratis</button>':'';
+      card=`<div class="pay-modal" role="dialog" aria-modal="true" aria-labelledby="offerTitle"><div class="pay-top"><button class="offer-back" type="button" data-offer="plans" aria-label="Volver a los planes">‹</button><button class="offer-x" type="button" data-offer="close" aria-label="Cerrar oferta">×</button></div><div class="pay-grid"><section class="pay-dark"><div class="pay-brand">♫ <span>Sonata Premium</span></div><p>${yearly?'Facturación anual':'Facturación mensual'}</p>${left}<p class="pay-foot">Puedes cancelar fácilmente cuando quieras</p></section><section class="pay-form"><h2 id="offerTitle" class="sr-only">${title}</h2><div id="paymentElement"></div><p id="payError" class="pay-error" role="alert"></p><p class="pay-mandate">Al suscribirte, autorizas a ${clean(offer.merchant)} a cobrarte según los términos hasta que canceles.</p><button class="btn offer-next" type="button" id="payConfirm" disabled>${title}</button>${freeBtn}</section></div></div>`;
     }else if(offerStep==='done'){
       card=`<div class="offer-card" role="dialog" aria-modal="true" aria-labelledby="offerTitle">${giftArt()}<h2 id="offerTitle">¡Bienvenido a Premium!</h2><p>Ya puedes tocar todo el repertorio de esta versión.</p><button class="btn offer-next" type="button" data-offer="close">Continuar</button></div>`;
     }
@@ -1108,7 +1160,11 @@
       return;
     }
     const token=accessToken();
-    if(!token){if(err) err.textContent='Inicia sesión en Perfil para suscribirte.';return;}
+    if(!token){
+      if(err) err.textContent=state.email?'Te enviamos un enlace a tu correo para confirmar el pago. Seguir gratis no pide cuenta.':'Inicia sesión en Perfil para suscribirte.';
+      if(state.email) sendMagicLink(state.email);
+      return;
+    }
     try{
       const res=await fetch(cfg.subscriptionUrl,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`},body:JSON.stringify({plan:yearly?'year':'month',priceId,trial})});
       const data=await res.json();
@@ -1156,6 +1212,8 @@
     state.entitlement={status:trial?'trialing':'active',plan:yearly?'year':'month',until,trialEnd:trial?until:0,trialUsed:trial||!!(state.entitlement&&state.entitlement.trialUsed)};
     save();
     offerStep='done';
+    state.funnelDone=true;
+    save();
     renderOffer();
     refreshEntitlement();
   }
@@ -1232,6 +1290,7 @@
     return `<section class="plan-card"><div class="eyebrow">LECTURA</div><h2>Entrenador de lectura</h2><p>Una frase corta al azar. El nivel cambia con tu precisión. Vale el micrófono, MIDI o el teclado. Solo teclas blancas.</p><p><span>Nivel</span> <span>${plan.level} de 8</span> · <span>${key}</span> · <span>${hands}</span> · <span>${rhythm}</span> · <span>${range}</span></p><button class="btn" id="startSight">EMPEZAR LECTURA</button></section>`;
   }
   function startSight(){
+    if(!premiumAccess()){openPremiumFlow();return;}
     const exercise=Music.sightExercise(state.sightLevel||1, Date.now()%100000);
     stopInputs({mic:false});
     const sightHands=exercise.hands==='both'?'both':exercise.hands==='left'?'left':'right';
@@ -2682,6 +2741,7 @@
     if(banner) banner.hidden=navigator.onLine!==false;
   }
   function navigate(next){
+    if(PREMIUM_ROUTES[next]&&!premiumAccess()){openPremiumFlow();return;}
     if(PRACTICE_ROUTES[next]) askLandscape();
     if(coachIntent==='hands'&&next!=='hands') coachIntent='';
     else if(coachIntent==='rhythm'&&next!=='rhythm') coachIntent='';
@@ -2697,7 +2757,7 @@
     if(micNav==='stop') stopInputs();
     else if(micNav==='resume-context') resumeKnownContexts();
     route=next;
-    const pages={home,path,songs,rewards,shop,missions,profile,family:familyPage,premium:paywall,play:playPage,result:resultPage,calibrate:calibratePage,diagnose:diagnosePage,placement:placementPage,musicianship:musicianshipPage,gym:gymPage,courses:coursesPage,course:coursePage,practice:practicePage,rhythm:rhythmPage,composer:composerPage,improv:improvPage,hands:handsPage};
+    const pages={home,path,songs,rewards,shop,missions,profile,family:familyPage,premium:paywall,play:playPage,result:resultPage,calibrate:calibratePage,diagnose:diagnosePage,placement:placementPage,musicianship:musicianshipPage,gym:gymPage,courses:coursesPage,course:coursePage,practice:practicePage,rhythm:rhythmPage,composer:composerPage,improv:improvPage,hands:handsPage,technique:techniqueHub,listen:listenHub,create:createHub};
     listenStateSource='';listenNoteSource='';
     if(next==='play'&&activity) skipOtherHand();
     main.innerHTML=(pages[next]||home)();
@@ -3901,6 +3961,19 @@
     overlay.innerHTML='';
     delete overlay.dataset.micHelp;
   }
+  function showFunnel(){
+    const overlay=document.getElementById('offerOverlay');
+    if(!overlay) return;
+    if(state.learnGoal&&state.email){openPremiumFlow();return;}
+    const goal=state.learnGoal?'':`<div class="offer-card" role="dialog" aria-modal="true" aria-labelledby="funnelTitle"><h2 id="funnelTitle">¿Qué quieres tocar?</h2><p>Esto guarda tu preferencia en este dispositivo. Luego pedimos un correo, antes de la prueba.</p><button class="btn" type="button" data-funnel-goal="fun">Pasarlo bien</button><button class="btn secondary" type="button" data-funnel-goal="pop">Canciones populares</button><button class="btn secondary" type="button" data-funnel-goal="classical">Música clásica</button><button class="btn secondary" type="button" data-funnel-goal="reading">Leer música</button></div>`;
+    const email=state.learnGoal?`<form id="funnelEmail" class="offer-card"><h2 id="funnelTitle">Tu correo</h2><p>Lo guardamos en este dispositivo antes de la prueba. Seguir gratis no crea una cuenta.</p><input id="funnelEmailInput" type="email" required autocomplete="email" placeholder="tu@email.com" aria-label="Correo" value="${clean(state.email)}"><button class="btn" type="submit">Continuar</button></form>`:'';
+    overlay.innerHTML=`<div class="offer-dim">${goal||email}</div>`;
+    overlay.hidden=false;
+    overlay.setAttribute('aria-hidden','false');
+    document.body.classList.add('offer-open');
+    const focus=overlay.querySelector('button, input');
+    if(focus) focus.focus();
+  }
   function showOnboarding(){
     const overlay=document.getElementById('micOverlay');
     if(!overlay) return;
@@ -4264,6 +4337,7 @@
     const offered=e.target.closest('[data-offer]');
     if(offered){
       const act=offered.dataset.offer;
+      if(act==='free'||(act==='close'&&offerFromFunnel)){finishFunnelFree();return}
       if(act==='close'){closeOffer();return}
       if(act==='next'){offerStep=offerStep==='gift'?'remind':'close';renderOffer();return}
       if(act==='plans'||act==='back'){offerStep='plans';renderOffer();return}
@@ -4278,6 +4352,20 @@
       if(state.entitlement){state.entitlement=null;save();}
       navigate('profile');
       toast('Sesión cerrada en este dispositivo.');
+      return;
+    }
+    const hubTab=e.target.closest('[data-hub-tab]');
+    if(hubTab){
+      const group=hubTab.dataset.hub;
+      if(hubTabs[group]) hubTabs[group]=hubTab.dataset.hubTab;
+      navigate(group);
+      return;
+    }
+    const goalPick=e.target.closest('[data-funnel-goal]');
+    if(goalPick){
+      state.learnGoal=goalPick.dataset.funnelGoal;
+      save();
+      showFunnel();
       return;
     }
     const nav=e.target.closest('[data-nav]');if(nav){if(nav.dataset.nav==='premium'){openPremiumFlow();return}if(nav.dataset.nav==='musicianship') earMode='hub'; navigate(nav.dataset.nav);return}
@@ -4633,6 +4721,15 @@
     if(e.target.id==='importSong'&&e.target.files&&e.target.files[0]){const file=e.target.files[0];e.target.value='';importSongFile(file);}
   });
   document.addEventListener('submit',e=>{
+    if(e.target.id==='funnelEmail'){
+      e.preventDefault();
+      const email=normalize(document.getElementById('funnelEmailInput').value);
+      if(!email.includes('@')||!email.includes('.')){toast('Escribe un correo válido.');return;}
+      state.email=email;
+      save();
+      openPremiumFlow();
+      return;
+    }
     if(e.target.id==='emailForm'){
       e.preventDefault();
       const email=normalize(document.getElementById('emailInput').value);
@@ -4850,7 +4947,8 @@
       try{localStorage.setItem('sonata_install_dismissed','1');}catch(e){}
     });
   })();
-  if(state.micChoice==='unknown') showOnboarding();
+  if(needsFunnel()) showFunnel();
+  else if(state.micChoice==='unknown') showOnboarding();
   function resumeMicFromGesture(event){
     const overlay=document.getElementById('micOverlay');
     const inOverlay=!!(overlay && overlay.classList.contains('show') && event && event.target && overlay.contains(event.target));

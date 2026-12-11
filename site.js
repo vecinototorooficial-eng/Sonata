@@ -9,7 +9,7 @@ var SONATA_STORES = {
   var STRINGS = {
     en: {
       'meta.title': 'Sonata — Learn piano in the browser',
-      'meta.desc': 'Sonata listens with the microphone or MIDI and answers straight away. The first course, the daily plan, chests and basic games are free.',
+      'meta.desc': 'Sonata listens with the microphone or MIDI and answers straight away. Unit 1 and 20 starter songs are free. No account.',
       'nav.how': 'How it works',
       'nav.price': 'Plans',
       'nav.faq': 'Questions',
@@ -21,7 +21,7 @@ var SONATA_STORES = {
       'lang.button': 'Español',
       'hero.kicker': 'Piano in the browser',
       'hero.title': 'Learn piano on the instrument you already have',
-      'hero.lead': 'Sonata hears each note through the microphone or a MIDI keyboard and tells you at once whether it was right. No account. The first course is free.',
+      'hero.lead': 'Sonata hears each note through the microphone or a MIDI keyboard and tells you at once whether it was right. No account. Unit 1 and 20 starter songs are free.',
       'hero.alt': 'Sonata home screen on a phone',
       'facts.1': 'The microphone stays on the device',
       'facts.2': 'No account',
@@ -73,12 +73,12 @@ var SONATA_STORES = {
       'nav.diff': 'Why Sonata',
       'nav.game': 'Rewards',
       'price.free.n': '€0',
-      'price.free.b': 'The first course, the daily plan, chests and the basic games.',
+      'price.free.b': 'Unit 1, 20 starter songs, the placement test, and the microphone or keyboard. No account required.',
       'price.free.c': 'Start free',
       'price.pro.k': 'Premium',
       'price.pro.n': '€7.99 / month',
       'price.pro.y': 'or €49.99 / year',
-      'price.pro.b': 'The rest of the courses, the song library and the full practice tools. The yearly plan includes 7 days of trial. The monthly plan does not.',
+      'price.pro.b': 'All 3 units, 90+ songs, the courses, scales, ear training, sight-reading, rhythm, two hands, improvisation and the composer. The yearly plan includes 7 days of trial. The monthly plan does not.',
       'price.pro.note': 'If you cancel during those 7 days, the year is not charged. Questions: hello@pianosonata.app.',
       'price.pro.c': 'See Premium in the app',
       'faq.title': 'Questions',
@@ -91,7 +91,7 @@ var SONATA_STORES = {
       'faq.4.q': 'Does it work offline?',
       'faq.4.a': 'After the first visit, yes. Sonata is a web app you can install and open without a network.',
       'faq.5.q': 'How much does it cost?',
-      'faq.5.a': 'Free covers the first course, the daily plan, chests and the basic games. Premium is €7.99 a month or €49.99 a year. The 7-day trial is only on the yearly plan. Cancel during the trial and the year is not charged.',
+      'faq.5.a': 'Free, with no account, covers Unit 1, 20 starter songs, the placement test and the microphone or keyboard. Premium is €7.99 a month or €49.99 a year and unlocks the rest. The 7-day trial is only on the yearly plan.',
       'faq.7.q': 'Are the coins real money?',
       'faq.7.a': 'No. Coins come from practice and chests. The shop spends them on looks. They are not sold for real money, and they do not unlock lessons.',
       'diff.title': 'Why Sonata is different',
@@ -112,7 +112,7 @@ var SONATA_STORES = {
       'diff.r4.us': 'Lessons can show a hand guide that colours each finger on the key.',
       'diff.r4.them': 'Not something this page claims about other apps.',
       'diff.r5.k': 'Free to start',
-      'diff.r5.us': 'The first course, the daily plan, chests and the basic games are free. Some later songs are marked Premium. Checkout is in the app.',
+      'diff.r5.us': 'Unit 1, 20 starter songs, the placement test and the microphone or keyboard are free, with no account. The other units, 71 songs and the advanced modes are Premium.',
       'diff.r5.them': 'Free tiers differ. This page does not list them.',
       'diff.r6.k': 'Price',
       'diff.r6.us': '€7.99 a month, or €49.99 a year. The 7-day trial is only on the yearly plan. Cancel during those days and the year is not charged.',
@@ -233,7 +233,7 @@ var SONATA_STORES = {
     document.querySelectorAll('img[data-shot]').forEach(function (img) {
       var name = img.getAttribute('data-shot');
       var folder = activeLang === 'es' ? 'es/' : '';
-      img.setAttribute('src', './images/marketing/' + folder + name + '.webp?v=69');
+      img.setAttribute('src', './images/marketing/' + folder + name + '.webp?v=70');
     });
     if (langButton) langButton.textContent = NAMES[activeLang] || 'English';
     if (langList) {

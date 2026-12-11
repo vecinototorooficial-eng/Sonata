@@ -27,10 +27,12 @@ assert.equal(music.lessonOpen(byId('l10'), lessons, {placement:{level:'rhythm'},
 const confidentIndex = lessons.findIndex(lesson => lesson.id === 'l11');
 const afterGate = lessons.findIndex(lesson => lesson.id === 'l12');
 assert.equal(music.nextPlanIndex(lessons, confident, false), confidentIndex);
-assert.equal(music.nextPlanIndex(lessons, {placement:{level:'confident'}, completed:{l11:{stars:1}}}, false), afterGate);
+assert.equal(music.nextPlanIndex(lessons, {placement:{level:'confident'}, completed:{l11:{stars:1}}}, false), confidentIndex);
+assert.equal(music.nextPlanIndex(lessons, {placement:{level:'confident'}, completed:{l11:{stars:1}}}, true), afterGate);
 assert.notEqual(music.nextPlanIndex(lessons, {completed:{l1:{stars:3}}}, false), 0);
 const allDone = {completed:{}};
 lessons.forEach(lesson => { allDone.completed[lesson.id] = {stars:3}; });
-assert.equal(music.nextPlanIndex(lessons, allDone, false), lessons.length - 1);
+assert.equal(music.nextPlanIndex(lessons, allDone, false), 4);
+assert.equal(music.nextPlanIndex(lessons, allDone, true), lessons.length - 1);
 
 console.log('placement start tests ok');
