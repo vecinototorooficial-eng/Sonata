@@ -53,6 +53,8 @@ const statics = {
   '🔔 Recordatorio': { en: '🔔 Reminder', pt: '🔔 Lembrete', fr: '🔔 Rappel', it: '🔔 Promemoria', de: '🔔 Erinnerung' },
   '☀️ Misiones diarias': null,
   'Racha de práctica:': { en: 'Practice streak:', pt: 'Sequência de prática:', fr: 'Série de pratique :', it: 'Serie di pratica:', de: 'Übungsserie:' },
+  'Tu cuenta se abrió en otro dispositivo. Vuelve a iniciar sesión aquí si quieres usarla en este.': { en: 'Your account was opened on another device. Sign in again here if you want to use it on this one.', pt: 'A tua conta foi aberta noutro dispositivo. Inicia sessão novamente aqui se quiseres usá-la neste.', fr: 'Ton compte a été ouvert sur un autre appareil. Reconnecte-toi ici si tu veux l’utiliser sur celui-ci.', it: 'Il tuo account è stato aperto su un altro dispositivo. Accedi di nuovo qui se vuoi usarlo su questo.', de: 'Dein Konto wurde auf einem anderen Gerät geöffnet. Melde dich hier erneut an, wenn du es auf diesem Gerät nutzen möchtest.' },
+  'Solo un dispositivo puede tener la cuenta abierta a la vez: si inicias sesión en otro, este se cierra.': { en: 'Only one device can have the account open at a time: if you sign in on another, this one is signed out.', pt: 'Só um dispositivo pode ter a conta aberta de cada vez: se iniciares sessão noutro, este termina a sessão.', fr: 'Un seul appareil à la fois peut avoir le compte ouvert : si tu te connectes sur un autre, celui-ci est déconnecté.', it: 'Solo un dispositivo alla volta può avere l’account aperto: se accedi da un altro, questo viene disconnesso.', de: 'Das Konto kann immer nur auf einem Gerät geöffnet sein: Wenn du dich auf einem anderen anmeldest, wirst du hier abgemeldet.' },
   'Partitura en clave de sol': { en: 'Treble clef staff', pt: 'Pauta em clave de sol', fr: 'Portée en clé de sol', it: 'Pentagramma in chiave di violino', de: 'Notensystem im Violinschlüssel' }
 };
 for (const [source, expected] of Object.entries(statics)) {
@@ -142,5 +144,5 @@ assert.match(appJs, /<span>\$\{state\.streak===1\?'día':'días'\}<\/span>\. <sp
 assert.match(appJs, /const meta=`<span>\$\{GRADE_LABEL\[song\.grade\]/);
 
 // 7. Service worker cache bump.
-assert.match(read('service-worker.js'), /sonata-mvp-v75/);
+assert.match(read('service-worker.js'), /sonata-mvp-v76/);
 console.log('i18n coverage ok');

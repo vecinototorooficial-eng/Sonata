@@ -257,6 +257,8 @@
   "Revisa tu correo y abre el enlace en este dispositivo.": "Check your email and open the link on this device.",
   "No se pudo enviar el enlace.": "The link could not be sent.",
   "Sesión cerrada en este dispositivo.": "Signed out on this device.",
+  "Tu cuenta se abrió en otro dispositivo. Vuelve a iniciar sesión aquí si quieres usarla en este.": "Your account was opened on another device. Sign in again here if you want to use it on this one.",
+  "Solo un dispositivo puede tener la cuenta abierta a la vez: si inicias sesión en otro, este se cierra.": "Only one device can have the account open at a time: if you sign in on another, this one is signed out.",
   "Inicia sesión en Perfil para suscribirte.": "Sign in from Profile to subscribe.",
   "El progreso de práctica se guarda en este navegador. La suscripción, si la activas, va con tu cuenta.": "Practice progress stays in this browser. A subscription, if you start one, follows your account.",
   "Escribe un correo para simular una cuenta. No se envía ningún mensaje ni se verifica la propiedad de la dirección: todavía no hay inicio de sesión real.": "Enter an email to simulate an account. No emails are sent or verified: there is no real sign-in yet.",
