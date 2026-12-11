@@ -266,7 +266,7 @@ function shell(page, lang, other) {
 <body>
 <a class="skip" href="#contenido">${lang === 'es' ? 'Saltar al contenido' : 'Skip to content'}</a>
 <header class="g-header">
-  <a class="logo" href="${home}"><span class="logo-mark" aria-hidden="true">♫</span> sonata</a>
+  <a class="logo" href="${home}"><img class="logo-mark" src="/icons/icon-192.png" alt="Sonata" width="34" height="34"> sonata</a>
   <nav aria-label="${label}">
     <a href="${guidesHome}"${page.file.endsWith('index.html') ? ' aria-current="page"' : ''}>${label}</a>
     <a href="/app.html">${lang === 'es' ? 'Abrir la app' : 'Open the app'}</a>
