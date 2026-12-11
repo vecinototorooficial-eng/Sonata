@@ -57,6 +57,8 @@ assert.deepEqual(fresh.handPosSkip, ['l9']);
 assert.doesNotMatch(app, /data-hand="both"/);
 assert.match(app, /id="startPiece"/);
 assert.match(app, /Gira el móvil/);
-assert.match(app, /orientation\.lock\('landscape'\)/);
+assert.doesNotMatch(app, /orientation\.lock/);
+assert.doesNotMatch(app, /skipHandPos|No volver a mostrar/);
+assert.match(app, /Never interrupt a song in progress/);
 
 console.log('v50-ok');

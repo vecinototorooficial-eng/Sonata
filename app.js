@@ -1896,11 +1896,9 @@
   }
   function placeHandsStep(){
     const frame=placementNow()||Music.placementFrame(activity.notes, activity.hand);
-    const early=/^l[1-5]$/.test(activity.id||'');
     const intro=activity.challengeIntro?`<p class="challenge-intro">${activity.challengeIntro}</p>`:'';
     const mic=micStream?'':`<button class="btn secondary" type="button" data-mic-ask>🎤 ACTIVAR MICRÓFONO</button><p class="mic-note">Sin micrófono puedes usar la pantalla o las letras C D E F G A B.</p>`;
-    const skip=early?'':`<label class="debug-label"><input id="skipHandPos" type="checkbox"><span>No volver a mostrar para esta lección</span></label>`;
-    return `<div class="hand-position" id="handChooser" role="dialog" aria-modal="true" aria-label="Coloca las manos"><div class="hand-position-card"><div class="eyebrow">ANTES DE EMPEZAR</div><h2>${handSentence()}</h2>${intro}<div class="place-frame">${placementSvg(frame, false)}</div><div class="place-staff">${notePicture(activity.notes[activity.index])}</div>${mic}${skip}<button class="btn" type="button" id="startPiece">EMPEZAR</button></div></div>`;
+    return `<div class="hand-position" id="handChooser" role="dialog" aria-modal="true" aria-label="Coloca las manos"><div class="hand-position-card"><div class="eyebrow">ANTES DE EMPEZAR</div><h2>${handSentence()}</h2>${intro}<div class="place-frame">${placementSvg(frame, false)}</div><div class="place-staff">${notePicture(activity.notes[activity.index])}</div>${mic}<button class="btn" type="button" id="startPiece">EMPEZAR</button></div></div>`;
   }
   function handStrip(){
     const step=activity.notes[activity.index];
@@ -2742,7 +2740,6 @@
   }
   function navigate(next){
     if(PREMIUM_ROUTES[next]&&!premiumAccess()){openPremiumFlow();return;}
-    if(PRACTICE_ROUTES[next]) askLandscape();
     if(coachIntent==='hands'&&next!=='hands') coachIntent='';
     else if(coachIntent==='rhythm'&&next!=='rhythm') coachIntent='';
     else if((coachIntent==='sight'||coachIntent==='notes'||coachIntent==='scale')&&(next!=='play'||(activity&&activity.type!=='sight'&&activity.type!=='coach'))) coachIntent='';
@@ -3239,8 +3236,8 @@
     if(!key) return;
     activity.shownWindows=activity.shownWindows||{};
     if(activity.shownWindows[key]) return;
-    activity.placeHands=true;
-    navigate('play');
+    // Never interrupt a song in progress: the live hand rail already shows the new position.
+    activity.shownWindows[key]=true;
   }
   function updateHandRail(){
     if(route!=='play'||!activity||activity.placeHands||activity.finished) return;
@@ -3252,19 +3249,10 @@
   }
   function beginPiece(){
     if(!activity) return;
-    const box=document.getElementById('skipHandPos');
-    const early=/^l[1-5]$/.test(activity.id||'');
-    if(box&&box.checked&&!early){
-      const skip=Array.isArray(state.handPosSkip)?state.handPosSkip.slice():[];
-      if(!skip.includes(activity.id)) skip.push(activity.id);
-      state.handPosSkip=skip.slice(-40);
-      save();
-    }
     activity.placeHands=false;
     activity.shownWindows=activity.shownWindows||{};
     const key=currentWindowKey();
     if(key) activity.shownWindows[key]=true;
-    askLandscape();
     navigate('play');
   }
   function rememberMiss(note){
@@ -4873,6 +4861,8 @@
       }
       return;
     }
+    const rotateBox=document.getElementById('rotateOverlay');
+    if(e.key==='Escape'&&rotateBox&&!rotateBox.hidden){e.preventDefault();skipRotate();return}
     if(e.key==='Escape'){dismissPrize();return}
     if(route==='rhythm'){
       if(e.repeat||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) return;
@@ -5066,6 +5056,22 @@
     return coarse && Math.min(window.innerWidth, window.innerHeight)<=520;
   }
   function phonePortrait(){return phoneTouch() && window.innerHeight>window.innerWidth;}
+  let portraitSkip=false;
+  function unlockOrientation(){
+    try{
+      if(screen.orientation&&typeof screen.orientation.unlock==='function') screen.orientation.unlock();
+    }catch(e){}
+    try{
+      if(document.fullscreenElement&&document.exitFullscreen){
+        const pending=document.exitFullscreen();
+        if(pending&&pending.catch) pending.catch(()=>{});
+      }
+    }catch(e){}
+  }
+  function skipRotate(){
+    portraitSkip=true;
+    syncOrientation();
+  }
   function ensureRotateOverlay(){
     if(document.getElementById('rotateOverlay')) return;
     const node=document.createElement('div');
@@ -5075,21 +5081,13 @@
     node.setAttribute('role','dialog');
     node.setAttribute('aria-modal','true');
     node.setAttribute('aria-label','Gira el móvil');
-    node.innerHTML='<div class="rotate-phone" aria-hidden="true"></div><h2>Gira el móvil</h2><p>La práctica se hace en horizontal.</p>';
+    node.innerHTML='<div class="rotate-phone" aria-hidden="true"></div><h2>Gira el móvil</h2><p>Se practica mejor en horizontal.</p><button type="button" class="btn rotate-stay" id="rotateStay">Seguir en vertical</button>';
     document.body.appendChild(node);
+    const stay=node.querySelector('#rotateStay');
+    if(stay) stay.addEventListener('click',skipRotate);
   }
-  function askLandscape(){
-    if(!phoneTouch()) return;
-    const lock=()=>{try{if(screen.orientation&&screen.orientation.lock){const pending=screen.orientation.lock('landscape');if(pending&&pending.catch) pending.catch(()=>{});}}catch(e){}};
-    try{
-      const root=document.documentElement;
-      if(root.requestFullscreen&&!document.fullscreenElement){
-        const pending=root.requestFullscreen();
-        if(pending&&pending.then){pending.then(lock).catch(lock);return;}
-      }
-    }catch(e){}
-    lock();
-  }
+  // Rotation is only recommended, never forced: no orientation lock and no fullscreen request,
+  // so the phone keeps auto-rotating and the app never gets stuck in landscape.
   function holdClocks(){
     const now=performance.now();
     if(rhythmRun&&rhythmRun.live&&!rhythmRun.heldAt){rhythmRun.heldAt=now;if(rhythmRun.raf) cancelAnimationFrame(rhythmRun.raf);}
@@ -5148,15 +5146,25 @@
   }
   function syncOrientation(){
     ensureRotateOverlay();
-    const hold=phonePortrait()&&!!PRACTICE_ROUTES[route];
+    const practicing=!!PRACTICE_ROUTES[route];
+    const portrait=phonePortrait();
+    if(!portrait||!practicing) portraitSkip=false;
+    if(!practicing) unlockOrientation();
+    const hold=portrait&&practicing&&!portraitSkip;
     const overlay=document.getElementById('rotateOverlay');
-    if(overlay){overlay.hidden=!hold;overlay.setAttribute('aria-hidden', hold?'false':'true');}
+    if(overlay){
+      const wasHidden=overlay.hidden;
+      overlay.hidden=!hold;
+      overlay.setAttribute('aria-hidden', hold?'false':'true');
+      if(hold&&wasHidden){const stay=document.getElementById('rotateStay');if(stay) stay.focus();}
+    }
     if(hold&&!portraitHold){portraitHold=true;holdClocks();}
     else if(!hold&&portraitHold){portraitHold=false;releaseClocks();}
   }
   ['pointerdown','keydown','touchend'].forEach(type=>document.addEventListener(type, resumeMicFromGesture, true));
   window.addEventListener('resize', syncOrientation);
   window.addEventListener('orientationchange', syncOrientation);
+  try{if(screen.orientation&&screen.orientation.addEventListener) screen.orientation.addEventListener('change', syncOrientation);}catch(e){}
   ensureRotateOverlay();
   syncOrientation();
   document.addEventListener('visibilitychange',()=>{

@@ -23,7 +23,7 @@ assert.match(es, /Practicar en Sonata/);
 assert.match(map, /https:\/\/pianosonata\.app\/guides\/chords\/b-minor\.html/);
 assert.match(map, /https:\/\/pianosonata\.app\/es\/guias\/acordes\/si-menor\.html/);
 assert.equal((map.match(/<loc>/g) || []).length > 50, true);
-assert.match(sw, /sonata-mvp-v70/);
+assert.match(sw, /sonata-mvp-v71/);
 assert.doesNotMatch(sw, /chords\/c-major/);
 
 assert.deepEqual(music.chordDrill('c-major'), { playable: true, title: 'Acorde de Do mayor', notes: ['Do', 'Mi', 'Sol'] });
