@@ -60,4 +60,21 @@ assert.doesNotMatch(reminders, /decodeJwtPayload/);
 assert.match(config, /\[functions\.stripe-webhook\][\s\S]*verify_jwt = false/);
 assert.match(config, /\[functions\.send-trial-reminders\][\s\S]*verify_jwt = false/);
 
+const publicConfig = readFileSync(new URL('../config.js', import.meta.url), 'utf8');
+assert.match(publicConfig, /accounts:\s*true/);
+assert.match(publicConfig, /payments:\s*true/);
+assert.match(publicConfig, /hello@pianosonata\.app/);
+assert.match(publicConfig, /José Valdivieso/);
+assert.match(publicConfig, /price_1UlRbC4roxdgnx6W0BD5dpB5/);
+assert.match(publicConfig, /price_1UlRbE4roxdgnx6W1ditH4q2/);
+assert.match(publicConfig, /pk_live_/);
+assert.doesNotMatch(publicConfig, /sk_live_|sk_test_|service_role/);
+assert.match(app, /auth\/v1\/otp/);
+assert.match(reminders, /hello@pianosonata\.app/);
+assert.match(reminders, /https:\/\/pianosonata\.app\/app\.html/);
+assert.doesNotMatch(reminders, /Nyserra|contacto@ejemplo/);
+const sw = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
+assert.match(sw, /sonata-mvp-v66/);
+assert.match(sw, /\.\/config\.js/);
+
 console.log('plans-ok');

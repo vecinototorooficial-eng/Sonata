@@ -7,7 +7,7 @@ const music = require('../music.js');
 const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 const sw = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
 
-assert.match(sw, /sonata-mvp-v50/);
+assert.match(sw, /sonata-mvp-v\d+/);
 assert.equal(music.validateCatalog().length, 0);
 assert.equal(music.songHand({notes: music.LESSONS.find(item => item.id === 'l1').notes}), 'right');
 assert.equal(music.songHand({notes: music.LESSONS.find(item => item.id === 'l13').notes, fixedHand: 'left'}), 'left');

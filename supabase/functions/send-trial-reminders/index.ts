@@ -35,13 +35,13 @@ Deno.serve(async (req) => {
     const period = row.plan === 'month' ? 'mensual' : 'anual';
     const portal = await stripe.billingPortal.sessions.create({
       customer: row.customer_id,
-      return_url: 'https://vecinototorooficial-eng.github.io/Sonata/'
+      return_url: 'https://pianosonata.app/app.html'
     });
     const response = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        from: Deno.env.get('RESEND_FROM') || 'Sonata <onboarding@resend.dev>',
+        from: Deno.env.get('RESEND_FROM') || 'Sonata <hello@pianosonata.app>',
         to: email,
         subject: 'Tu prueba de Sonata termina en 2 días',
         text: `Hola. El ${when} se cobrará ${money} por la suscripción ${period}. Puedes cancelar cuando quieras: ${portal.url}`

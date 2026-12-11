@@ -894,7 +894,8 @@
   function profile(){
     const facts=paymentsOn()?Music.billingFacts(window.SONATA_CONFIG, new Date()):null;
     const billing=facts?`<div class="profile-card"><h2>Suscripción</h2><p>${facts.summary}</p><p>${facts.cancel}</p><button class="btn" id="cancelPremium" ${state.billingCanceled?'disabled':''}>${state.billingCanceled?'SUSCRIPCIÓN CANCELADA':'CANCELAR SUSCRIPCIÓN'}</button></div>`:'';
-    return `${heading('Tu perfil','Tu progreso y los ajustes de Sonata.')}${profileSwitcher()}${billing}<div class="profile-card"><h2>👤 Tu cuenta (modo prueba)</h2><p>Escribe un correo para simular una cuenta. No se envía ningún mensaje ni se verifica la propiedad de la dirección: todavía no hay inicio de sesión real. El correo no desbloquea lecciones ni canciones.</p><form id="emailForm" class="field-row"><input type="email" id="emailInput" required autocomplete="email" placeholder="tu@email.com" value="${clean(state.email)}" aria-label="Correo de cuenta"><button class="btn" type="submit">GUARDAR</button></form><span class="badge">Plan principiante · Gratis</span></div>
+    const footer=accountsOn()||paymentsOn()?'El progreso de práctica se guarda en este navegador. La suscripción, si la activas, va con tu cuenta.':'MVP de evaluación. Sin cuentas verificadas, pagos operativos ni sincronización entre dispositivos.';
+    return `${heading('Tu perfil','Tu progreso y los ajustes de Sonata.')}${profileSwitcher()}${billing}${accountCard()}
       <div class="profile-card" id="statsCard"><h2>📊 Tus estadísticas</h2><p><strong>${completedCount()}</strong> <span>lecciones completas</span> · <strong>${state.xp}</strong> XP · <strong>${state.coins}</strong> ${coinIcon(14)} <span>monedas</span> · <strong>${Object.keys(state.songScores).length}</strong> <span>canciones terminadas</span></p>
         ${weeklyReportCard()}
         ${skillRadar()}
@@ -916,10 +917,78 @@
       <div class="profile-card"><h2>🥁 Ritmo</h2><label class="debug-label"><input id="waitMode" type="checkbox" ${state.waitMode?'checked':''}><span>Modo espera</span></label><p>El ejercicio no avanza hasta la nota correcta y no marca tarde por esperar. Es el modo para empezar.</p><label class="cents-label">Tempo <b id="tempoReadProfile">${state.tempoScale}</b>%</label><input id="tempoScaleProfile" type="range" min="50" max="100" step="5" value="${state.tempoScale}" aria-label="Tempo"><label class="debug-label"><input id="loopAuto" type="checkbox" ${state.loopAutoTempo?'checked':''}><span>+5% al acertar el fragmento</span></label><label class="debug-label"><input id="rhythmOff" type="checkbox" ${state.rhythmOff?'checked':''}><span>Practicar sin ritmo</span></label><p>Si lo activas, las lecciones no puntúan si llegas pronto o tarde. El metrónomo se apaga.</p><button class="btn" data-nav="practice">AJUSTES DE PRÁCTICA</button> <button class="btn secondary" data-nav="diagnose">DIAGNÓSTICO DEL MICRÓFONO</button></div>
       <div class="profile-card"><h2>🎤 Micrófono</h2><p>Tolerancia de afinación. Un valor más alto acepta pianos un poco desafinados.</p><label class="cents-label"><span>Tolerancia</span> <b id="centsRead">${state.centsTolerance||45}</b> cents</label><input id="centsTolerance" type="range" min="20" max="80" step="5" value="${state.centsTolerance||45}" aria-label="Tolerancia en cents"><label class="debug-label"><input id="micDebug" type="checkbox" ${state.micDebug?'checked':''}><span>Mostrar frecuencia y confianza</span></label></div>
       <div class="profile-card"><h2>⚙️ Pruebas</h2><p>Se guardan tus datos con el almacenamiento de este navegador. Si borras los datos del sitio, se perderá el progreso.</p><button class="btn ghost" id="resetProgress">BORRAR PROGRESO DE PRUEBA</button></div>
-      <p class="footer-note">MVP de evaluación. Sin cuentas verificadas, pagos operativos ni sincronización entre dispositivos. <a href="./index.html?site=1">Acerca de Sonata</a></p>`}
+      <p class="footer-note">${footer} <a href="./index.html?site=1">Acerca de Sonata</a></p>`}
   function paymentsOn(){
     const cfg=window.SONATA_CONFIG;
     return !!(cfg&&cfg.payments===true);
+  }
+  function accountsOn(){
+    const cfg=window.SONATA_CONFIG;
+    return !!(cfg&&cfg.accounts===true&&cfg.supabaseUrl&&cfg.supabaseAnonKey);
+  }
+  function authStorageKey(){
+    const cfg=window.SONATA_CONFIG||{};
+    const match=String(cfg.supabaseUrl||'').match(/^https:\/\/([a-z0-9]+)\.supabase\.co\/?$/i);
+    return match?`sb-${match[1]}-auth-token`:'';
+  }
+  function readAuthSession(){
+    try{
+      const key=authStorageKey();
+      if(!key) return null;
+      const raw=JSON.parse(localStorage.getItem(key)||'null');
+      if(!raw||!raw.access_token) return null;
+      if(Number.isFinite(raw.expires_at)&&raw.expires_at*1000<=Date.now()) return null;
+      return raw;
+    }catch(e){return null;}
+  }
+  function sessionEmail(session){
+    try{
+      const part=String(session.access_token||'').split('.')[1]||'';
+      const json=JSON.parse(atob(part.replace(/-/g,'+').replace(/_/g,'/')));
+      return String(json.email||'').replace(/[<>]/g,'').slice(0,120);
+    }catch(e){return '';}
+  }
+  function captureAuthHash(){
+    if(!accountsOn()) return;
+    const hash=location.hash.startsWith('#')?location.hash.slice(1):'';
+    if(!hash||hash.indexOf('access_token=')<0) return;
+    const params=new URLSearchParams(hash);
+    const access=params.get('access_token')||'';
+    if(!access) return;
+    const key=authStorageKey();
+    if(!key) return;
+    const expiresIn=Number(params.get('expires_in'))||3600;
+    localStorage.setItem(key, JSON.stringify({
+      access_token:access,
+      refresh_token:params.get('refresh_token')||'',
+      expires_in:expiresIn,
+      expires_at:Math.floor(Date.now()/1000)+expiresIn,
+      token_type:params.get('token_type')||'bearer'
+    }));
+    history.replaceState(null,'',location.pathname+location.search);
+  }
+  function accountCard(){
+    if(!accountsOn()){
+      return `<div class="profile-card"><h2>👤 Tu cuenta (modo prueba)</h2><p>Escribe un correo para simular una cuenta. No se envía ningún mensaje ni se verifica la propiedad de la dirección: todavía no hay inicio de sesión real. El correo no desbloquea lecciones ni canciones.</p><form id="emailForm" class="field-row"><input type="email" id="emailInput" required autocomplete="email" placeholder="tu@email.com" value="${clean(state.email)}" aria-label="Correo de cuenta"><button class="btn" type="submit">GUARDAR</button></form><span class="badge">Plan principiante · Gratis</span></div>`;
+    }
+    const session=readAuthSession();
+    const email=session?sessionEmail(session):'';
+    const body=session
+      ? `<p>Sesión iniciada.</p>${email?`<p data-i18n-skip>${clean(email)}</p>`:''}<p>El progreso de práctica se queda en este dispositivo. La suscripción usa esta sesión.</p><button class="btn secondary" type="button" id="signOut">CERRAR SESIÓN</button>`
+      : `<p>El progreso de práctica se queda en este dispositivo. Para suscribirte, te enviamos un enlace de acceso. No hace falta una contraseña.</p><form id="emailForm" class="field-row"><input type="email" id="emailInput" required autocomplete="email" placeholder="tu@email.com" value="${clean(state.email)}" aria-label="Correo de cuenta"><button class="btn" type="submit">ENVIAR ENLACE</button></form>`;
+    return `<div class="profile-card"><h2>👤 Tu cuenta</h2>${body}<span class="badge">${premiumAccess()?'Premium':'Plan principiante · Gratis'}</span></div>`;
+  }
+  async function sendMagicLink(email){
+    const cfg=window.SONATA_CONFIG||{};
+    const redirect=location.origin+'/app.html';
+    try{
+      const res=await fetch(`${String(cfg.supabaseUrl).replace(/\/$/,'')}/auth/v1/otp?redirect_to=${encodeURIComponent(redirect)}`,{
+        method:'POST',
+        headers:{apikey:cfg.supabaseAnonKey,Authorization:`Bearer ${cfg.supabaseAnonKey}`,'Content-Type':'application/json'},
+        body:JSON.stringify({email,create_user:true})
+      });
+      toast(res.ok?'Revisa tu correo y abre el enlace en este dispositivo.':'No se pudo enviar el enlace.');
+    }catch(e){toast('No se pudo enviar el enlace.');}
   }
   function paywall(){
     const facts=paymentsOn()?Music.billingFacts(window.SONATA_CONFIG, new Date()):null;
@@ -1003,8 +1072,11 @@
     if(focus) focus.focus();
   }
   function accessToken(){
+    if(accountsOn()){
+      const session=readAuthSession();
+      return session?session.access_token:'';
+    }
     try{
-      const cfg=window.SONATA_CONFIG||{};
       const key=Object.keys(localStorage).find(name=>name.startsWith('sb-')&&name.endsWith('-auth-token'));
       if(!key) return '';
       const raw=JSON.parse(localStorage.getItem(key)||'null');
@@ -1036,7 +1108,7 @@
       return;
     }
     const token=accessToken();
-    if(!token){if(err) err.textContent='Inicia sesión para suscribirte.';return;}
+    if(!token){if(err) err.textContent='Inicia sesión en Perfil para suscribirte.';return;}
     try{
       const res=await fetch(cfg.subscriptionUrl,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`},body:JSON.stringify({plan:yearly?'year':'month',priceId,trial})});
       const data=await res.json();
@@ -4200,6 +4272,14 @@
       return;
     }
     if(e.target.closest('#payConfirm')){confirmCheckout();return}
+    if(e.target.closest('#signOut')){
+      const key=authStorageKey();
+      if(key) localStorage.removeItem(key);
+      if(state.entitlement){state.entitlement=null;save();}
+      navigate('profile');
+      toast('Sesión cerrada en este dispositivo.');
+      return;
+    }
     const nav=e.target.closest('[data-nav]');if(nav){if(nav.dataset.nav==='premium'){openPremiumFlow();return}if(nav.dataset.nav==='musicianship') earMode='hub'; navigate(nav.dataset.nav);return}
     if(e.target.closest('#startSight')){startSight();return}
     if(e.target.closest('#rhythmStart')){startRhythmRound();return}
@@ -4553,7 +4633,16 @@
     if(e.target.id==='importSong'&&e.target.files&&e.target.files[0]){const file=e.target.files[0];e.target.value='';importSongFile(file);}
   });
   document.addEventListener('submit',e=>{
-    if(e.target.id==='emailForm'){e.preventDefault();state.email=normalize(document.getElementById('emailInput').value);save();navigate('profile');toast('Correo de prueba guardado en este dispositivo.');return}
+    if(e.target.id==='emailForm'){
+      e.preventDefault();
+      const email=normalize(document.getElementById('emailInput').value);
+      state.email=email;
+      save();
+      if(accountsOn()){sendMagicLink(email);return;}
+      navigate('profile');
+      toast('Correo de prueba guardado en este dispositivo.');
+      return;
+    }
     if(e.target.id==='profileForm'){e.preventDefault();const name=String(document.getElementById('profileName').value||'').replace(/[<>]/g,'').trim().slice(0,24);if(!name)return;syncLibrary();const id='p'+Math.random().toString(36).slice(2,8);const fresh=hydrateLearner({});fresh.noteNames=NOTE_BY_LANG[(window.SonataI18n&&SonataI18n.getLanguage())||'en']||'solfege';state.roster.push({id, name, avatar:Music.PROFILE_AVATARS.includes(draftAvatar)?draftAvatar:'🎹'});state.library[id]=learnerSnapshot(fresh);draftAvatar='🎹';adoptProfile(id);navigate('profile');return}
   });
   const LOWER_OCTAVE={c:'Do',d:'Re',e:'Mi',f:'Fa',g:'Sol',a:'La',b:'Si'};
@@ -4720,6 +4809,7 @@
     navigate('play');
     openMicForPractice();
   }
+  captureAuthHash();
   const redirectStatus=(()=>{try{return new URLSearchParams(location.search).get('redirect_status')||'';}catch(e){return ''}})();
   refreshEntitlement().finally(()=>{
     syncHeader();navigate('home');applyComfort();document.documentElement.classList.add('sonata-interactiva');

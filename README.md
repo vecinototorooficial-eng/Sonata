@@ -10,14 +10,12 @@ Aplicación web progresiva (PWA) diseñada para probarse en Android, iPhone y Ch
 - 4 canciones de práctica originales (2 gratuitas, 2 de nivel intermedio).
 - 5 cofres de rarezas, desbloqueados al completar 1, 2, 4, 6 y 8 lecciones. Cada cofre se abre una sola vez. XP y monedas se guardan en el navegador.
 - Progreso conservado con localStorage del dispositivo.
-- Pantalla de Sonata Completo a 10 € **sin cobro operativo**.
-- Perfil de prueba: se puede guardar un correo solo en este dispositivo. No inicia sesión ni desbloquea contenido.
+- Premium: 7,99 € al mes o 49,99 € al año, vendido por José Valdivieso. La prueba de 7 días es solo del plan anual.
+- Cuenta por enlace de correo para la suscripción. El progreso de práctica sigue en este navegador.
 - Manifest, iconos y service worker para instalación y funcionamiento básico sin conexión tras la primera carga.
 
 ## Lo que NO funciona aún
-- Compras y pagos reales. No introduzcas datos de tarjetas: no hay checkout.
-- Identidad validada y acceso Premium real. Esta versión pública no incluye un desbloqueo por correo.
-- Sincronización entre dispositivos, gestión de usuarios, revisión de compras y restauración.
+- Sincronización del progreso entre dispositivos.
 - Análisis profesional del ritmo, manos o calidad de interpretación.
 - Detección de micrófono garantizada: está en fase **experimental** y depende del entorno, dispositivo y navegador.
 - App Store o Google Play nativas: esta es una PWA, no una publicación en tiendas.
@@ -40,8 +38,8 @@ Dentro de esta carpeta ejecuta `python -m http.server 8080`, y visita `http://lo
 2. Termina la lección, comprueba estrellas y XP. La siguiente debe desbloquearse.
 3. En Recompensas abre el cofre común. Comprueba que solo puede abrirse una vez.
 4. Actualiza la página y comprueba que el progreso sigue guardado.
-5. Abre un contenido intermedio: debe aparecer Sonata Completo (10 €, sin cobro).
-6. En Perfil puedes guardar un correo local. No desbloquea el nivel intermedio: ese contenido sigue mostrando Sonata Completo a 10 €, sin cobro.
+5. Abre un contenido intermedio: debe aparecer Premium a 7,99 € al mes o 49,99 € al año.
+6. En Perfil, el enlace de acceso se envía al correo. Sin esa sesión no se inicia el cobro.
 7. En un móvil prueba también orientación vertical, teclado táctil y, con HTTPS, permisos del micrófono.
 
 ## Archivo de prueba directa
