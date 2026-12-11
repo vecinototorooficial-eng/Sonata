@@ -2,6 +2,8 @@
 (() => {
   'use strict';
   const STORE_KEY = 'sonata_mvp_v1';
+  const SYNC_META_KEY = 'sonata_sync_meta';
+  const cloud = {timer:0,seq:0,readyUid:'',pulling:null,pushing:null,again:false,applying:false,replaceNext:false};
   const NOTE_BY_LANG={es:'solfege', pt:'solfege', fr:'solfege', it:'solfege', en:'letter', de:'letter'};
   const Music = window.SonataMusic;
   const NOTES = Music.NOTES;
@@ -272,7 +274,7 @@
     state.roster=Array.isArray(state.roster)?state.roster:[{id:state.activeProfile, name:'Perfil 1', avatar:'🎹'}];
     state.library[state.activeProfile]=learnerSnapshot(state);
   }
-  function save(){syncLibrary();try{localStorage.setItem(STORE_KEY,JSON.stringify(state))}catch(e){console.warn('No se pudo guardar progreso',e)}syncHeader();if(window.SonataI18n&&SonataI18n.setNoteNames)SonataI18n.setNoteNames(state.noteNames||'solfege');}
+  function save(){syncLibrary();try{localStorage.setItem(STORE_KEY,JSON.stringify(state))}catch(e){console.warn('No se pudo guardar progreso',e)}scheduleCloudPush();syncHeader();if(window.SonataI18n&&SonataI18n.setNoteNames)SonataI18n.setNoteNames(state.noteNames||'solfege');}
   function syncHeader(){
     document.getElementById('topXP').textContent=state.xp;
     const coinValue=document.getElementById('topCoinsValue');
@@ -1015,8 +1017,8 @@
     const session=readAuthSession();
     const email=session?sessionEmail(session):'';
     const body=session
-      ? `<p>Sesión iniciada.</p>${email?`<p data-i18n-skip>${clean(email)}</p>`:''}<p>El progreso de práctica se queda en este dispositivo. La suscripción usa esta sesión.</p><button class="btn secondary" type="button" id="signOut">CERRAR SESIÓN</button>`
-      : `<p>El progreso de práctica se queda en este dispositivo. Para suscribirte, te enviamos un enlace de acceso. No hace falta una contraseña.</p><form id="emailForm" class="field-row"><input type="email" id="emailInput" required autocomplete="email" placeholder="tu@email.com" value="${clean(state.email)}" aria-label="Correo de cuenta"><button class="btn" type="submit">ENVIAR ENLACE</button></form>`;
+      ? `<p>Sesión iniciada.</p>${email?`<p data-i18n-skip>${clean(email)}</p>`:''}<p>Tu progreso de práctica se guarda en tu cuenta y se sincroniza entre tus dispositivos. La suscripción usa esta sesión.</p><p>Al cerrar sesión, el progreso se quita de este dispositivo y sigue guardado en tu cuenta.</p><button class="btn secondary" type="button" id="signOut">CERRAR SESIÓN</button>`
+      : `<p>Sin cuenta, el progreso de práctica se queda en este dispositivo. Con una cuenta, se sincroniza entre todos tus dispositivos. Para crearla o suscribirte, te enviamos un enlace de acceso. No hace falta una contraseña.</p><form id="emailForm" class="field-row"><input type="email" id="emailInput" required autocomplete="email" placeholder="tu@email.com" value="${clean(state.email)}" aria-label="Correo de cuenta"><button class="btn" type="submit">ENVIAR ENLACE</button></form>`;
     return `<div class="profile-card"><h2>👤 Tu cuenta</h2>${body}<span class="badge">${premiumAccess()?'Premium':'Plan principiante · Gratis'}</span></div>`;
   }
   async function sendMagicLink(email){
@@ -1036,6 +1038,12 @@
     if(!facts) return `${heading('Sonata Completo','El siguiente paso de tu camino musical.')}<div class="paywall"><div class="lock">🔐</div><div class="eyebrow">NIVEL INTERMEDIO Y CANCIONES</div><h1>Desbloquea todo Sonata</h1><div class="price">7,99 € / mes</div><p>Premium cuesta 7,99 € al mes o 49,99 € al año. Incluye las lecciones intermedias y todas las canciones de esta versión.</p><button class="btn" id="fakeCheckout">COMPRA NO DISPONIBLE EN EL MVP</button><p class="small-print">No se realiza ningún cobro. Antes de vender habrá que integrar pagos reales y verificar permisos en un servidor.</p></div>`;
     const done=state.billingCanceled?'SUSCRIPCIÓN CANCELADA':'CANCELAR SUSCRIPCIÓN';
     return `${heading('Sonata Completo','El siguiente paso de tu camino musical.')}<div class="paywall"><div class="lock">🔐</div><div class="eyebrow">NIVEL INTERMEDIO Y CANCIONES</div><h1>Desbloquea todo Sonata</h1><div class="price">${facts.month} / mes</div><p>${facts.summary}</p><p>${facts.cancel}</p><button class="btn" id="cancelPremium" ${state.billingCanceled?'disabled':''}>${done}</button><p class="small-print">El plan mensual no tiene prueba. El plan anual son ${facts.year}. Cancelar es un toque en Perfil o en este botón.</p></div>`;
+  }
+  // Panel oscuro del pago: la cabecera ("Facturación anual/mensual") ya se imprime encima, así que aquí no se repite.
+  function payPanelLeft({yearly,trial,offer,days,remind}){
+    if(yearly&&trial) return `<p class="pay-kicker"><span>7 días gratis, después</span></p><p class="pay-now"><strong data-i18n-skip>${clean(offer.perMonth)}</strong> <span>/mes</span></p><p>Se renueva por ${clean(offer.year)}.</p><hr><h3>Así funciona tu prueba gratis</h3><ol class="pay-time"><li><b>Hoy</b><span>Sin cargos</span></li><li><b>Día ${remind}</b><span>Recibes un recordatorio</span></li><li><b>Día ${days}</b><span>Pagas ${clean(offer.year)}</span></li></ol>`;
+    if(yearly) return `<p class="pay-now">Hoy pagas ${clean(offer.year)}.</p><p>Se renueva cada año.</p>`;
+    return `<p class="pay-now">Hoy pagas ${clean(offer.month)}.</p><p>Se renueva cada mes.</p>`;
   }
   function paymentsOffer(){
     const cfg=window.SONATA_CONFIG;
@@ -1115,7 +1123,7 @@
       const yearly=offerPlan!=='month';
       const withTrial=yearly&&trial;
       const title=withTrial?`Empezar prueba gratis de ${days} días`:'Suscribirme';
-      const left=withTrial?`<p class="pay-kicker"><span>7 días gratis, después</span></p><p class="pay-now"><strong data-i18n-skip>${clean(offer.perMonth)}</strong> <span>/mes</span></p><p>Se renueva por ${clean(offer.year)}.</p><hr><h3>Así funciona tu prueba gratis</h3><ol class="pay-time"><li><b>Hoy</b><span>Sin cargos</span></li><li><b>Día ${remind}</b><span>Recibes un recordatorio</span></li><li><b>Día ${days}</b><span>Pagas ${clean(offer.year)}</span></li></ol>`:`<p class="pay-kicker">Facturación mensual</p><p class="pay-now">Hoy pagas ${clean(offer.month)}.</p>`;
+      const left=payPanelLeft({yearly,trial,offer,days,remind});
       const freeBtn=offerFromFunnel?'<button class="offer-later" type="button" data-offer="free">Seguir gratis</button>':'';
       card=`<div class="pay-modal" role="dialog" aria-modal="true" aria-labelledby="offerTitle"><div class="pay-top"><button class="offer-back" type="button" data-offer="plans" aria-label="Volver a los planes">‹</button><button class="offer-x" type="button" data-offer="close" aria-label="Cerrar oferta">×</button></div><div class="pay-grid"><section class="pay-dark"><div class="pay-brand">♫ <span>Sonata Premium</span></div><p>${yearly?'Facturación anual':'Facturación mensual'}</p>${left}<p class="pay-foot">Puedes cancelar fácilmente cuando quieras</p></section><section class="pay-form"><h2 id="offerTitle" class="sr-only">${title}</h2><div id="paymentElement"></div><p id="payError" class="pay-error" role="alert"></p><p class="pay-mandate">Al suscribirte, autorizas a ${clean(offer.merchant)} a cobrarte según los términos hasta que canceles.</p><button class="btn offer-next" type="button" id="payConfirm" disabled>${title}</button>${freeBtn}</section></div></div>`;
     }else if(offerStep==='done'){
@@ -1257,6 +1265,193 @@
       save();
     }catch(e){}
   }
+  // ---- Sincronización del progreso en la nube (solo con sesión iniciada) ----
+  function stableJson(value){
+    if(Array.isArray(value)) return '['+value.map(stableJson).join(',')+']';
+    if(value&&typeof value==='object') return '{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+stableJson(value[key])).join(',')+'}';
+    return JSON.stringify(value===undefined?null:value);
+  }
+  function syncMeta(){
+    try{const meta=JSON.parse(localStorage.getItem(SYNC_META_KEY)||'null');return meta&&typeof meta==='object'?meta:{};}catch(e){return {};}
+  }
+  function setSyncMeta(meta){
+    try{if(meta&&Object.keys(meta).length) localStorage.setItem(SYNC_META_KEY,JSON.stringify(meta)); else localStorage.removeItem(SYNC_META_KEY);}catch(e){}
+  }
+  function tokenUserId(token){
+    try{
+      const part=String(token||'').split('.')[1]||'';
+      const json=JSON.parse(atob(part.replace(/-/g,'+').replace(/_/g,'/')));
+      const id=String(json.sub||'');
+      return /^[0-9a-f-]{32,40}$/i.test(id)?id:'';
+    }catch(e){return '';}
+  }
+  function syncSession(){
+    if(!accountsOn()) return null;
+    const session=readAuthSession();
+    const token=accessToken();
+    if(!session||!token) return null;
+    const uid=(session.user&&/^[0-9a-f-]{32,40}$/i.test(String(session.user.id||''))&&String(session.user.id))||tokenUserId(token);
+    if(!uid) return null;
+    const cfg=window.SONATA_CONFIG||{};
+    return {uid,token,base:String(cfg.supabaseUrl).replace(/\/$/,''),anon:cfg.supabaseAnonKey};
+  }
+  function cloudHeaders(s,extra){
+    return {apikey:s.anon,Authorization:`Bearer ${s.token}`,Accept:'application/json',...(extra||{})};
+  }
+  function localProgress(){
+    syncLibrary();
+    return Music.progressPayload(state);
+  }
+  function localSnapshot(){
+    syncLibrary();
+    return {activeProfile:state.activeProfile,roster:state.roster,library:state.library};
+  }
+  function scheduleCloudPush(){
+    if(cloud.applying) return;
+    const s=syncSession();
+    if(!s) return;
+    cloud.seq++;
+    const meta=syncMeta();
+    if(meta.dirty!==true) setSyncMeta({...meta,dirty:true});
+    if(cloud.readyUid!==s.uid) return;
+    clearTimeout(cloud.timer);
+    cloud.timer=setTimeout(()=>{pushCloudProgress();},1800);
+  }
+  function flushCloudProgress(){
+    const s=syncSession();
+    if(!s||cloud.readyUid!==s.uid||syncMeta().dirty!==true) return;
+    pushCloudProgress({keepalive:true});
+  }
+  async function fetchCloudRow(s){
+    const res=await fetch(`${s.base}/rest/v1/user_progress?select=payload,updated_at&user_id=eq.${encodeURIComponent(s.uid)}`,{headers:cloudHeaders(s)});
+    if(!res.ok) throw new Error('pull '+res.status);
+    const rows=await res.json();
+    if(!Array.isArray(rows)) throw new Error('pull shape');
+    const row=rows[0];
+    return row&&row.payload&&typeof row.payload==='object'&&!Array.isArray(row.payload)?row:null;
+  }
+  async function pushCloudProgress(options){
+    const opts=options||{};
+    clearTimeout(cloud.timer);
+    const s=syncSession();
+    if(!s||cloud.readyUid!==s.uid) return false;
+    if(cloud.pushing){cloud.again=true;return cloud.pushing;}
+    const run=async()=>{
+      try{
+        const seq=cloud.seq;
+        const replace=cloud.replaceNext===true;
+        cloud.replaceNext=false;
+        let payload=localProgress();
+        if(!opts.keepalive&&!replace){
+          try{
+            // Recoge lo que otro dispositivo haya subido para no pisarlo (no se aplica aquí a la pantalla).
+            const row=await fetchCloudRow(s);
+            if(row) payload=Music.progressPayload(Music.mergeProgressStates(payload,row.payload,{preferCloud:false}));
+          }catch(e){}
+        }
+        const body=JSON.stringify({user_id:s.uid,payload,updated_at:new Date().toISOString()});
+        const res=await fetch(`${s.base}/rest/v1/user_progress?on_conflict=user_id`,{
+          method:'POST',
+          headers:cloudHeaders(s,{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'}),
+          body,
+          keepalive:!!opts.keepalive&&body.length<60000
+        });
+        if(!res.ok) return false;
+        const meta=syncMeta();
+        setSyncMeta({...meta,uid:s.uid,dirty:seq!==cloud.seq});
+        return true;
+      }catch(e){return false;}
+    };
+    cloud.pushing=run().finally(()=>{
+      cloud.pushing=null;
+      if(cloud.again){cloud.again=false;scheduleCloudPush();}
+    });
+    return cloud.pushing;
+  }
+  function applyCloudProgress(merged){
+    const before=stableJson(localProgress());
+    const active=merged.library[merged.activeProfile]||{};
+    const next=settleWelcome(hydrateLearner(active));
+    next.activeProfile=merged.activeProfile;
+    next.roster=merged.roster;
+    next.library=merged.library;
+    Music.SYNC_DEVICE_KEYS.forEach(key=>{if(state[key]!==undefined) next[key]=state[key];});
+    if(stableJson(Music.progressPayload(next))===before) return false;
+    cloud.applying=true;
+    try{
+      state=next;
+      if(state.noteNamesChosen!==true){
+        try{state.noteNames=NOTE_BY_LANG[localStorage.getItem('sonata_ui_language')||'en']||'solfege';}catch(e){}
+      }
+      save();
+    }finally{cloud.applying=false;}
+    if(!activity&&['home','profile','rewards','family','songs','path','missions','shop','courses'].includes(route)){
+      const keepScroll=window.scrollY;
+      navigate(route);
+      window.scrollTo({top:keepScroll,behavior:'instant'});
+    }
+    return true;
+  }
+  function resetLocalProgress(){
+    cloud.applying=true;
+    try{
+      state=blankProfiles(defaultState());
+      settleWelcome(state);
+      save();
+    }finally{cloud.applying=false;}
+  }
+  async function pullCloudProgress(){
+    const s=syncSession();
+    if(!s) return false;
+    if(cloud.pulling) return cloud.pulling;
+    cloud.pulling=(async()=>{
+      try{
+        const row=await fetchCloudRow(s);
+        const current=syncSession();
+        if(!current||current.uid!==s.uid) return false;
+        const meta=syncMeta();
+        const foreign=!!meta.uid&&meta.uid!==s.uid;
+        if(row){
+          const dirty=foreign?false:meta.dirty!==false||meta.uid!==s.uid;
+          const merged=Music.mergeProgressStates(localSnapshot(),row.payload,{adoptCloud:foreign,preferCloud:!dirty});
+          applyCloudProgress(merged);
+        }else if(foreign){
+          resetLocalProgress();
+        }
+        const needsUpload=!row?Music.hasMeaningfulProgress(state):stableJson(localProgress())!==stableJson(Music.progressPayload(row.payload));
+        cloud.replaceNext=false;
+        cloud.readyUid=s.uid;
+        setSyncMeta({uid:s.uid,dirty:needsUpload});
+        if(needsUpload) pushCloudProgress();
+        return true;
+      }catch(e){return false;}
+    })().finally(()=>{cloud.pulling=null;});
+    return cloud.pulling;
+  }
+  async function signOutAccount(){
+    const s=syncSession();
+    const meta=syncMeta();
+    let wipe=false;
+    if(s&&meta.uid===s.uid){
+      wipe=meta.dirty!==true;
+      if(!wipe&&cloud.readyUid===s.uid){
+        const timeout=new Promise(resolve=>setTimeout(()=>resolve(false),4000));
+        wipe=!!(await Promise.race([pushCloudProgress(),timeout]));
+      }
+    }
+    const key=authStorageKey();
+    if(key) localStorage.removeItem(key);
+    clearTimeout(cloud.timer);
+    cloud.readyUid='';
+    if(wipe){
+      resetLocalProgress();
+      setSyncMeta({});
+    }
+    if(state.entitlement){state.entitlement=null;save();}
+    navigate('profile');
+    toast('Sesión cerrada en este dispositivo.');
+  }
+
   function getLesson(id){return LESSONS.find(l=>l.id===id)}
   function getSong(id){return state.userSongs.find(song=>song.id===id)||SONGS.find(s=>s.id===id)}
   function startActivity(type,id){
@@ -4416,11 +4611,7 @@
     }
     if(e.target.closest('#payConfirm')){confirmCheckout();return}
     if(e.target.closest('#signOut')){
-      const key=authStorageKey();
-      if(key) localStorage.removeItem(key);
-      if(state.entitlement){state.entitlement=null;save();}
-      navigate('profile');
-      toast('Sesión cerrada en este dispositivo.');
+      signOutAccount();
       return;
     }
     const hubTab=e.target.closest('[data-hub-tab]');
@@ -4656,10 +4847,10 @@
       return;
     }
     if(e.target.closest('#fakeCheckout')){toast('Todavía no se realizan pagos en el MVP.');return}
-    if(e.target.closest('#resetProgress')){const ask='¿Quieres borrar el progreso de este perfil en este dispositivo?';if(confirm(window.SonataI18n?window.SonataI18n.translate(ask):ask)){const id=state.activeProfile;const fresh=hydrateLearner({});Object.assign(fresh,{micChoice:state.micChoice,centsTolerance:state.centsTolerance,micDebug:state.micDebug,bpm:state.bpm,metroClick:state.metroClick,rhythmOff:state.rhythmOff,dailyGoal:state.dailyGoal,streakFreeze:state.streakFreeze,dailyChestGate:state.dailyChestGate,waitMode:state.waitMode,tempoScale:state.tempoScale,loopGoal:state.loopGoal,loopAutoTempo:state.loopAutoTempo,noteNames:state.noteNames,noteNamesChosen:state.noteNamesChosen,backing:state.backing,duet:state.duet,reminders:state.reminders,latencyMs:state.latencyMs,midiId:state.midiId,midiOn:state.midiOn,fontSize:state.fontSize,contrast:state.contrast,quietFx:state.quietFx,leftHand:state.leftHand});fresh.activeProfile=id;fresh.roster=state.roster;fresh.library=state.library;state=fresh;coachIntent='';save();navigate('home');toast('Progreso de prueba borrado.')}return}
+    if(e.target.closest('#resetProgress')){const ask='¿Quieres borrar el progreso de este perfil en este dispositivo?';if(confirm(window.SonataI18n?window.SonataI18n.translate(ask):ask)){cloud.replaceNext=true;const id=state.activeProfile;const fresh=hydrateLearner({});Object.assign(fresh,{micChoice:state.micChoice,centsTolerance:state.centsTolerance,micDebug:state.micDebug,bpm:state.bpm,metroClick:state.metroClick,rhythmOff:state.rhythmOff,dailyGoal:state.dailyGoal,streakFreeze:state.streakFreeze,dailyChestGate:state.dailyChestGate,waitMode:state.waitMode,tempoScale:state.tempoScale,loopGoal:state.loopGoal,loopAutoTempo:state.loopAutoTempo,noteNames:state.noteNames,noteNamesChosen:state.noteNamesChosen,backing:state.backing,duet:state.duet,reminders:state.reminders,latencyMs:state.latencyMs,midiId:state.midiId,midiOn:state.midiOn,fontSize:state.fontSize,contrast:state.contrast,quietFx:state.quietFx,leftHand:state.leftHand});fresh.activeProfile=id;fresh.roster=state.roster;fresh.library=state.library;state=fresh;coachIntent='';save();navigate('home');toast('Progreso de prueba borrado.')}return}
     const profileButton=e.target.closest('[data-profile]');if(profileButton&&profileButton.dataset.profile!==state.activeProfile){adoptProfile(profileButton.dataset.profile);navigate('profile');return}
     const avatarButton=e.target.closest('[data-new-avatar]');if(avatarButton){draftAvatar=avatarButton.dataset.newAvatar;document.querySelectorAll('[data-new-avatar]').forEach(btn=>{const on=btn.dataset.newAvatar===draftAvatar;btn.classList.toggle('selected', on);btn.setAttribute('aria-pressed', on?'true':'false');});return}
-    const removeProfile=e.target.closest('[data-delete-profile]');if(removeProfile){const ask='¿Quitar este perfil de este dispositivo?';if(confirm(window.SonataI18n?window.SonataI18n.translate(ask):ask)){const id=removeProfile.dataset.deleteProfile;if(!id||(state.roster||[]).length<2)return;const removingActive=state.activeProfile===id;if(!removingActive)syncLibrary();state.roster=state.roster.filter(person=>person.id!==id);delete state.library[id];if(removingActive)adoptProfile(state.roster[0].id,{skipSync:true});else save();navigate('family');toast('Perfil quitado.');}return}
+    const removeProfile=e.target.closest('[data-delete-profile]');if(removeProfile){const ask='¿Quitar este perfil de este dispositivo?';if(confirm(window.SonataI18n?window.SonataI18n.translate(ask):ask)){const id=removeProfile.dataset.deleteProfile;if(!id||(state.roster||[]).length<2)return;cloud.replaceNext=true;const removingActive=state.activeProfile===id;if(!removingActive)syncLibrary();state.roster=state.roster.filter(person=>person.id!==id);delete state.library[id];if(removingActive)adoptProfile(state.roster[0].id,{skipSync:true});else save();navigate('family');toast('Perfil quitado.');}return}
     if(e.target.id==='printReport'){window.print();return}
     if(e.target.id==='shareReport'){const text=reportText();const title='Informe de Sonata';if(navigator.share){navigator.share({title, text}).catch(()=>{});return}const blob=new Blob([text],{type:'text/plain'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='sonata-informe.txt';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return}
   });
@@ -4998,6 +5189,7 @@
     openMicForPractice();
   }
   captureAuthHash();
+  pullCloudProgress();
   const redirectStatus=(()=>{try{return new URLSearchParams(location.search).get('redirect_status')||'';}catch(e){return ''}})();
   refreshEntitlement().finally(()=>{
     syncHeader();navigate('home');applyComfort();document.documentElement.classList.add('sonata-interactiva');
@@ -5184,11 +5376,15 @@
   syncOrientation();
   document.addEventListener('visibilitychange',()=>{
     const visible=document.visibilityState==='visible';
-    if(visible) refreshEntitlement();
+    if(visible){refreshEntitlement();if(route!=='play') pullCloudProgress();} else flushCloudProgress();
     const action=Mic.noteVisibility(micSession, visible);
     if(action==='resume-context') resumeKnownContexts();
     if(visible) startFalling(); else stopFalling();
     paintMicStatus();
+  });
+  window.addEventListener('pagehide',flushCloudProgress);
+  window.addEventListener('storage',event=>{
+    if(event.key&&event.key===authStorageKey()){refreshEntitlement();if(syncSession()) pullCloudProgress(); else cloud.readyUid='';}
   });
   window.addEventListener('pageshow',()=>{
     const action=Mic.notePageShow(micSession);

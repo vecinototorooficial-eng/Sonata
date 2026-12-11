@@ -9,13 +9,13 @@ Aplicación web progresiva (PWA) diseñada para probarse en Android, iPhone y Ch
 - Resultado por precisión con 1, 2 o 3 estrellas, XP al completar por primera vez una lección.
 - 4 canciones de práctica originales (2 gratuitas, 2 de nivel intermedio).
 - 5 cofres de rarezas, desbloqueados al completar 1, 2, 4, 6 y 8 lecciones. Cada cofre se abre una sola vez. XP y monedas se guardan en el navegador.
-- Progreso conservado con localStorage del dispositivo.
+- Progreso conservado con localStorage del dispositivo, también sin conexión y sin cuenta.
 - Premium: 7,99 € al mes o 49,99 € al año. La prueba de 7 días es solo del plan anual.
-- Cuenta por enlace de correo para la suscripción. El progreso de práctica sigue en este navegador.
+- Cuenta por enlace de correo para la suscripción y para sincronizar el progreso entre dispositivos (tabla `user_progress` en Supabase con RLS: cada usuario solo lee y escribe su fila). Al iniciar sesión el progreso local se fusiona con el de la nube sin perder nada; sin cuenta todo sigue en este navegador.
 - Manifest, iconos y service worker para instalación y funcionamiento básico sin conexión tras la primera carga.
 
 ## Lo que NO funciona aún
-- Sincronización del progreso entre dispositivos.
+- Sincronización en tiempo real: el progreso se sube unos segundos después de cada cambio y se recupera al abrir la app. Borrar un perfil en un dispositivo no lo borra en los demás.
 - Análisis profesional del ritmo, manos o calidad de interpretación.
 - Detección de micrófono garantizada: está en fase **experimental** y depende del entorno, dispositivo y navegador.
 - App Store o Google Play nativas: esta es una PWA, no una publicación en tiendas.
