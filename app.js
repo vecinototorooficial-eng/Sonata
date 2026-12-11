@@ -3,7 +3,9 @@
   'use strict';
   const STORE_KEY = 'sonata_mvp_v1';
   const SYNC_META_KEY = 'sonata_sync_meta';
-  const cloud = {timer:0,seq:0,readyUid:'',pulling:null,pushing:null,again:false,applying:false,replaceNext:false};
+  const DEVICE_KEY = 'sonata_device_id';
+  const CLAIM_KEY = 'sonata_claim_device';
+  const cloud = {timer:0,seq:0,readyUid:'',pulling:null,pushing:null,again:false,applying:false,replaceNext:false,deviceOwned:false,memDevice:''};
   const NOTE_BY_LANG={es:'solfege', pt:'solfege', fr:'solfege', it:'solfege', en:'letter', de:'letter'};
   const Music = window.SonataMusic;
   const NOTES = Music.NOTES;
@@ -292,13 +294,13 @@
     document.documentElement.dataset.celebration=state.equippedCelebration||'confetti';
   }
   function coinPill(){return `${coinIcon(16)}<span>${state.coins} MONEDAS</span>`}
-  function toast(message,withCoin){
+  function toast(message,withCoin,ms){
     const node=document.getElementById('toast');
     if(withCoin) node.innerHTML=`${coinIcon(16)}<span>${message}</span>`;
     else node.textContent=message;
     node.classList.add('show');
     clearTimeout(toastTimeout);
-    toastTimeout=setTimeout(()=>node.classList.remove('show'),2500);
+    toastTimeout=setTimeout(()=>node.classList.remove('show'),ms||2500);
   }
   function progressBar(){const done=completedCount(),total=Math.max(1,LESSONS.length);return `<div class="lesson-progress" role="progressbar" aria-label="Progreso del curso" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}"><span style="width:${done/total*100}%"></span></div>`}
   function heading(title,subtitle='',pill=''){return `<header class="page-head"><div><h1>${title}</h1><p>${subtitle}</p></div>${pill?`<span class="pill">${pill}</span>`:''}</header>`}
@@ -980,7 +982,8 @@
       if(!key) return null;
       const raw=JSON.parse(localStorage.getItem(key)||'null');
       if(!raw||!raw.access_token) return null;
-      if(Number.isFinite(raw.expires_at)&&raw.expires_at*1000<=Date.now()) return null;
+      const exp=expiresAtMs(raw);
+      if(exp&&exp<=Date.now()) return null;
       return raw;
     }catch(e){return null;}
   }
@@ -1008,7 +1011,121 @@
       expires_at:Math.floor(Date.now()/1000)+expiresIn,
       token_type:params.get('token_type')||'bearer'
     }));
+    try{localStorage.setItem(CLAIM_KEY,'1');}catch(e){}
     history.replaceState(null,'',location.pathname+location.search);
+  }
+  // ---- Sesión: renovación automática del token (refresh_token) ----
+  const authFlight={promise:null,timer:0,fails:0};
+  function expiresAtMs(raw){
+    const at=Number(raw&&raw.expires_at);
+    if(Number.isFinite(at)&&at>0) return at>1e12?at:at*1000;
+    try{
+      const part=String(raw&&raw.access_token||'').split('.')[1]||'';
+      const exp=Number(JSON.parse(atob(part.replace(/-/g,'+').replace(/_/g,'/'))).exp);
+      return Number.isFinite(exp)&&exp>0?exp*1000:0;
+    }catch(e){return 0;}
+  }
+  function readAuthRaw(){
+    try{
+      const key=authStorageKey();
+      if(!key) return null;
+      const raw=JSON.parse(localStorage.getItem(key)||'null');
+      return raw&&typeof raw==='object'&&(raw.access_token||raw.refresh_token)?raw:null;
+    }catch(e){return null;}
+  }
+  function validToken(raw){
+    return raw&&raw.access_token&&expiresAtMs(raw)>Date.now()?raw.access_token:'';
+  }
+  function repaintAfterSessionChange(){
+    try{syncHeader();}catch(e){}
+    if(!activity&&['home','profile','rewards','family','songs','path','missions','shop','courses'].includes(route)){
+      const keepScroll=window.scrollY;
+      navigate(route);
+      window.scrollTo({top:keepScroll,behavior:'instant'});
+    }
+  }
+  function dropAuthSession(){
+    const key=authStorageKey();
+    try{if(key) localStorage.removeItem(key);}catch(e){}
+    try{localStorage.removeItem(CLAIM_KEY);}catch(e){}
+    clearTimeout(authFlight.timer);
+    clearTimeout(cloud.timer);
+    cloud.readyUid='';
+    cloud.deviceOwned=false;
+    if(state.entitlement){state.entitlement=null;save();}
+  }
+  function scheduleSessionRefresh(){
+    clearTimeout(authFlight.timer);
+    if(!accountsOn()) return;
+    const raw=readAuthRaw();
+    if(!raw||!raw.refresh_token) return;
+    if(typeof document!=='undefined'&&document.visibilityState==='hidden') return;
+    const exp=expiresAtMs(raw);
+    if(!exp) return;
+    const backoff=authFlight.fails?Math.min(300000,15000*Math.pow(2,Math.min(authFlight.fails,5))):0;
+    const delay=Math.min(2147000000,Math.max(5000,backoff,exp-Date.now()-90000));
+    authFlight.timer=setTimeout(()=>{
+      if(typeof document!=='undefined'&&document.visibilityState==='hidden') return;
+      ensureFreshSession(true).catch(()=>{});
+    },delay);
+  }
+  async function doRefresh(raw){
+    const cfg=window.SONATA_CONFIG||{};
+    const used=raw.refresh_token;
+    let res;
+    try{
+      res=await fetch(`${String(cfg.supabaseUrl).replace(/\/$/,'')}/auth/v1/token?grant_type=refresh_token`,{
+        method:'POST',
+        headers:{apikey:cfg.supabaseAnonKey,'Content-Type':'application/json'},
+        body:JSON.stringify({refresh_token:used})
+      });
+    }catch(e){authFlight.fails++;scheduleSessionRefresh();return validToken(raw);}
+    if(res.status===400||res.status===401){
+      // Otra pestaña pudo rotar el token mientras tanto: si es así, se usa el suyo.
+      const now=readAuthRaw();
+      if(now&&now.refresh_token&&now.refresh_token!==used&&expiresAtMs(now)-Date.now()>5000){scheduleSessionRefresh();return now.access_token;}
+      dropAuthSession();
+      toast('Sesión cerrada en este dispositivo.');
+      repaintAfterSessionChange();
+      return '';
+    }
+    let data=null;
+    if(res.ok){try{data=await res.json();}catch(e){data=null;}}
+    if(!data||!data.access_token){authFlight.fails++;scheduleSessionRefresh();return validToken(raw);}
+    const key=authStorageKey();
+    const current=readAuthRaw();
+    if(!key||!current) return ''; // se cerró la sesión mientras se renovaba: no se recrea
+    const expiresIn=Number(data.expires_in)||3600;
+    const at=Number(data.expires_at);
+    const next={
+      ...current,
+      access_token:data.access_token,
+      refresh_token:data.refresh_token||used,
+      expires_in:expiresIn,
+      expires_at:Number.isFinite(at)&&at>0?(at>1e12?Math.floor(at/1000):Math.floor(at)):Math.floor(Date.now()/1000)+expiresIn,
+      token_type:data.token_type||current.token_type||'bearer'
+    };
+    if(data.user&&typeof data.user==='object') next.user=data.user;
+    try{localStorage.setItem(key,JSON.stringify(next));}catch(e){}
+    authFlight.fails=0;
+    scheduleSessionRefresh();
+    return next.access_token;
+  }
+  // Devuelve un access_token válido (renovándolo si caduca en menos de 60 s). Una sola petición a la vez:
+  // el refresh_token rota en cada uso, así que dos renovaciones en paralelo invalidarían la sesión.
+  function ensureFreshSession(force){
+    if(!accountsOn()) return Promise.resolve(accessToken());
+    if(authFlight.promise) return authFlight.promise;
+    const raw=readAuthRaw();
+    if(!raw) return Promise.resolve('');
+    const left=expiresAtMs(raw)-Date.now();
+    if(!force&&raw.access_token&&left>60000) return Promise.resolve(raw.access_token);
+    if(!raw.refresh_token) return Promise.resolve(validToken(raw));
+    authFlight.promise=doRefresh(raw).finally(()=>{authFlight.promise=null;});
+    return authFlight.promise;
+  }
+  function freshAccessToken(){
+    return accountsOn()?ensureFreshSession():Promise.resolve(accessToken());
   }
   function accountCard(){
     if(!accountsOn()){
@@ -1017,7 +1134,7 @@
     const session=readAuthSession();
     const email=session?sessionEmail(session):'';
     const body=session
-      ? `<p>Sesión iniciada.</p>${email?`<p data-i18n-skip>${clean(email)}</p>`:''}<p>Tu progreso de práctica se guarda en tu cuenta y se sincroniza entre tus dispositivos. La suscripción usa esta sesión.</p><p>Al cerrar sesión, el progreso se quita de este dispositivo y sigue guardado en tu cuenta.</p><button class="btn secondary" type="button" id="signOut">CERRAR SESIÓN</button>`
+      ? `<p>Sesión iniciada.</p>${email?`<p data-i18n-skip>${clean(email)}</p>`:''}<p>Tu progreso de práctica se guarda en tu cuenta y se sincroniza entre tus dispositivos. La suscripción usa esta sesión.</p><p>Solo un dispositivo puede tener la cuenta abierta a la vez: si inicias sesión en otro, este se cierra.</p><p>Al cerrar sesión, el progreso se quita de este dispositivo y sigue guardado en tu cuenta.</p><button class="btn secondary" type="button" id="signOut">CERRAR SESIÓN</button>`
       : `<p>Sin cuenta, el progreso de práctica se queda en este dispositivo. Con una cuenta, se sincroniza entre todos tus dispositivos. Para crearla o suscribirte, te enviamos un enlace de acceso. No hace falta una contraseña.</p><form id="emailForm" class="field-row"><input type="email" id="emailInput" required autocomplete="email" placeholder="tu@email.com" value="${clean(state.email)}" aria-label="Correo de cuenta"><button class="btn" type="submit">ENVIAR ENLACE</button></form>`;
     return `<div class="profile-card"><h2>👤 Tu cuenta</h2>${body}<span class="badge">${premiumAccess()?'Premium':'Plan principiante · Gratis'}</span></div>`;
   }
@@ -1157,7 +1274,8 @@
     const priceId=yearly?offer.yearPriceId:offer.monthPriceId;
     if(offer.hosted&&cfg.checkoutUrl){
       try{
-        const res=await fetch(cfg.checkoutUrl,{method:'POST',headers:{'Content-Type':'application/json','Authorization':accessToken()?`Bearer ${accessToken()}`:''},body:JSON.stringify({plan:yearly?'year':'month',priceId,trial})});
+        const hostedToken=await freshAccessToken();
+        const res=await fetch(cfg.checkoutUrl,{method:'POST',headers:{'Content-Type':'application/json','Authorization':hostedToken?`Bearer ${hostedToken}`:''},body:JSON.stringify({plan:yearly?'year':'month',priceId,trial})});
         const data=await res.json();
         if(data&&data.url){location.href=data.url;return;}
       }catch(e){}
@@ -1172,7 +1290,7 @@
       if(err) err.textContent='El pago todavía no está conectado.';
       return;
     }
-    const token=accessToken();
+    const token=await freshAccessToken();
     if(!token){
       if(err) err.textContent=state.email?'Te enviamos un enlace a tu correo para confirmar el pago. Seguir gratis no pide cuenta.':'Inicia sesión en Perfil para suscribirte.';
       if(state.email) sendMagicLink(state.email);
@@ -1233,7 +1351,7 @@
   async function refreshEntitlement(){
     const cfg=window.SONATA_CONFIG||{};
     if(cfg.payments!==true||!cfg.supabaseUrl||!cfg.supabaseAnonKey) return;
-    const token=accessToken();
+    const token=await freshAccessToken();
     if(!token){
       if(state.entitlement){state.entitlement=null;save();}
       return;
@@ -1245,6 +1363,7 @@
       if(!res.ok) return;
       const rows=await res.json();
       if(!Array.isArray(rows)) return;
+      if(!accessToken()) return; // la sesión se cerró mientras tanto (p. ej. otro dispositivo la reclamó)
       const row=rows[0];
       const pending=state.entitlement&&(state.entitlement.status==='active'||state.entitlement.status==='trialing')&&state.entitlement.until>Date.now()&&state.entitlement.until-Date.now()<16*60*1000;
       if(!row){
@@ -1323,7 +1442,7 @@
     pushCloudProgress({keepalive:true});
   }
   async function fetchCloudRow(s){
-    const res=await fetch(`${s.base}/rest/v1/user_progress?select=payload,updated_at&user_id=eq.${encodeURIComponent(s.uid)}`,{headers:cloudHeaders(s)});
+    const res=await fetch(`${s.base}/rest/v1/user_progress?select=payload,updated_at,active_device_id&user_id=eq.${encodeURIComponent(s.uid)}`,{headers:cloudHeaders(s)});
     if(!res.ok) throw new Error('pull '+res.status);
     const rows=await res.json();
     if(!Array.isArray(rows)) throw new Error('pull shape');
@@ -1333,11 +1452,15 @@
   async function pushCloudProgress(options){
     const opts=options||{};
     clearTimeout(cloud.timer);
-    const s=syncSession();
-    if(!s||cloud.readyUid!==s.uid) return false;
+    if(!syncSession()||cloud.readyUid!==syncSession().uid) return false;
     if(cloud.pushing){cloud.again=true;return cloud.pushing;}
     const run=async()=>{
       try{
+        await ensureFreshSession();
+        const s=syncSession();
+        if(!s||cloud.readyUid!==s.uid) return false;
+        // Sin poder comprobar el dispositivo (cierre de pestaña) solo se sube si este dispositivo ya era el activo.
+        if(opts.keepalive&&!cloud.deviceOwned) return false;
         const seq=cloud.seq;
         const replace=cloud.replaceNext===true;
         cloud.replaceNext=false;
@@ -1346,6 +1469,7 @@
           try{
             // Recoge lo que otro dispositivo haya subido para no pisarlo (no se aplica aquí a la pantalla).
             const row=await fetchCloudRow(s);
+            if(row&&row.active_device_id&&row.active_device_id!==deviceId()){handleDisplaced();return false;}
             if(row) payload=Music.progressPayload(Music.mergeProgressStates(payload,row.payload,{preferCloud:false}));
           }catch(e){}
         }
@@ -1400,15 +1524,98 @@
       save();
     }finally{cloud.applying=false;}
   }
+  // ---- Un solo dispositivo activo por cuenta ----
+  function newDeviceId(){
+    try{if(typeof crypto!=='undefined'&&crypto.randomUUID) return crypto.randomUUID();}catch(e){}
+    const bytes=new Uint8Array(16);
+    try{crypto.getRandomValues(bytes);}catch(e){for(let i=0;i<16;i++) bytes[i]=Math.floor(Math.random()*256);}
+    return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+  }
+  function deviceId(){
+    try{
+      const saved=localStorage.getItem(DEVICE_KEY);
+      if(saved&&saved.length>=8&&saved.length<=80) return saved;
+      const id=newDeviceId();
+      localStorage.setItem(DEVICE_KEY,id);
+      return id;
+    }catch(e){
+      if(!cloud.memDevice) cloud.memDevice=newDeviceId();
+      return cloud.memDevice;
+    }
+  }
+  function claimPending(){
+    try{return localStorage.getItem(CLAIM_KEY)==='1';}catch(e){return false;}
+  }
+  function clearClaimPending(){
+    try{localStorage.removeItem(CLAIM_KEY);}catch(e){}
+  }
+  function handleDisplaced(){
+    // Otro dispositivo inició sesión después: aquí se cierra la sesión y se bloquea Premium, sin subir nada a la nube.
+    dropAuthSession();
+    toast('Tu cuenta se abrió en otro dispositivo. Vuelve a iniciar sesión aquí si quieres usarla en este.',false,9000);
+    repaintAfterSessionChange();
+  }
+  async function claimDevice(s){
+    try{
+      const res=await fetch(`${s.base}/rest/v1/user_progress?on_conflict=user_id`,{
+        method:'POST',
+        headers:cloudHeaders(s,{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'}),
+        body:JSON.stringify({user_id:s.uid,active_device_id:deviceId(),active_device_updated_at:new Date().toISOString()})
+      });
+      return !!res.ok;
+    }catch(e){return false;}
+  }
+  async function logoutOtherSessions(s){
+    // Revoca los refresh tokens de los demás dispositivos. Cualquier fallo se ignora: el inicio de sesión no depende de esto.
+    try{
+      await fetch(`${s.base}/auth/v1/logout?scope=others`,{method:'POST',headers:{apikey:s.anon,Authorization:`Bearer ${s.token}`}});
+    }catch(e){}
+  }
+  async function settleDevice(s,row){
+    const me=deviceId();
+    const owner=row&&typeof row.active_device_id==='string'?row.active_device_id:'';
+    const fresh=claimPending();
+    if(owner&&owner!==me&&!fresh){handleDisplaced();return 'displaced';}
+    if(owner===me){cloud.deviceOwned=true;clearClaimPending();return 'ok';}
+    if(!(await claimDevice(s))) return 'error';
+    cloud.deviceOwned=true;
+    clearClaimPending();
+    if(fresh) await logoutOtherSessions(s);
+    return 'ok';
+  }
+  async function checkActiveDevice(){
+    if(!accountsOn()) return 'none';
+    try{
+      await ensureFreshSession();
+      const s=syncSession();
+      if(!s) return 'none';
+      if(cloud.readyUid!==s.uid) return (await pullCloudProgress())?'ok':'error';
+      const res=await fetch(`${s.base}/rest/v1/user_progress?select=active_device_id&user_id=eq.${encodeURIComponent(s.uid)}`,{headers:cloudHeaders(s)});
+      if(!res.ok) return 'error';
+      const rows=await res.json();
+      if(!Array.isArray(rows)) return 'error';
+      const current=syncSession();
+      if(!current||current.uid!==s.uid) return 'none';
+      const owner=rows[0]&&typeof rows[0].active_device_id==='string'?rows[0].active_device_id:'';
+      if(owner&&owner!==deviceId()){handleDisplaced();return 'displaced';}
+      if(!owner&&!(await claimDevice(s))) return 'error';
+      cloud.deviceOwned=true;
+      return 'ok';
+    }catch(e){return 'error';}
+  }
   async function pullCloudProgress(){
-    const s=syncSession();
-    if(!s) return false;
     if(cloud.pulling) return cloud.pulling;
     cloud.pulling=(async()=>{
       try{
+        await ensureFreshSession();
+        const s=syncSession();
+        if(!s) return false;
         const row=await fetchCloudRow(s);
         const current=syncSession();
         if(!current||current.uid!==s.uid) return false;
+        if((await settleDevice(s,row))!=='ok') return false;
+        const after=syncSession();
+        if(!after||after.uid!==s.uid) return false;
         const meta=syncMeta();
         const foreign=!!meta.uid&&meta.uid!==s.uid;
         if(row){
@@ -1442,7 +1649,10 @@
     const key=authStorageKey();
     if(key) localStorage.removeItem(key);
     clearTimeout(cloud.timer);
+    clearTimeout(authFlight.timer);
+    clearClaimPending();
     cloud.readyUid='';
+    cloud.deviceOwned=false;
     if(wipe){
       resetLocalProgress();
       setSyncMeta({});
@@ -5189,6 +5399,7 @@
     openMicForPractice();
   }
   captureAuthHash();
+  scheduleSessionRefresh();
   pullCloudProgress();
   const redirectStatus=(()=>{try{return new URLSearchParams(location.search).get('redirect_status')||'';}catch(e){return ''}})();
   refreshEntitlement().finally(()=>{
@@ -5376,13 +5587,18 @@
   syncOrientation();
   document.addEventListener('visibilitychange',()=>{
     const visible=document.visibilityState==='visible';
-    if(visible){refreshEntitlement();if(route!=='play') pullCloudProgress();} else flushCloudProgress();
+    if(visible){scheduleSessionRefresh();refreshEntitlement();if(route!=='play') pullCloudProgress(); else checkActiveDevice();} else flushCloudProgress();
     const action=Mic.noteVisibility(micSession, visible);
     if(action==='resume-context') resumeKnownContexts();
     if(visible) startFalling(); else stopFalling();
     paintMicStatus();
   });
   window.addEventListener('pagehide',flushCloudProgress);
+  window.addEventListener('online',()=>{scheduleSessionRefresh();refreshEntitlement();checkActiveDevice();});
+  setInterval(()=>{
+    if(document.visibilityState==='hidden'||navigator.onLine===false||!accountsOn()) return;
+    checkActiveDevice();
+  },60000);
   window.addEventListener('storage',event=>{
     if(event.key&&event.key===authStorageKey()){refreshEntitlement();if(syncSession()) pullCloudProgress(); else cloud.readyUid='';}
   });

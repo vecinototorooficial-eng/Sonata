@@ -11,7 +11,7 @@ Aplicación web progresiva (PWA) diseñada para probarse en Android, iPhone y Ch
 - 5 cofres de rarezas, desbloqueados al completar 1, 2, 4, 6 y 8 lecciones. Cada cofre se abre una sola vez. XP y monedas se guardan en el navegador.
 - Progreso conservado con localStorage del dispositivo, también sin conexión y sin cuenta.
 - Premium: 7,99 € al mes o 49,99 € al año. La prueba de 7 días es solo del plan anual.
-- Cuenta por enlace de correo para la suscripción y para sincronizar el progreso entre dispositivos (tabla `user_progress` en Supabase con RLS: cada usuario solo lee y escribe su fila). Al iniciar sesión el progreso local se fusiona con el de la nube sin perder nada; sin cuenta todo sigue en este navegador.
+- Cuenta por enlace de correo para la suscripción y para sincronizar el progreso entre dispositivos (tabla `user_progress` en Supabase con RLS: cada usuario solo lee y escribe su fila). Al iniciar sesión el progreso local se fusiona con el de la nube sin perder nada; sin cuenta todo sigue en este navegador. La sesión se renueva sola con el `refresh_token` de Supabase (una sola renovación a la vez, y sin cerrar sesión si no hay red). Solo un dispositivo puede tener la cuenta abierta: el último que inicia sesión se queda con ella (`active_device_id` en `user_progress`), el anterior se cierra solo, pierde Premium y ve un aviso.
 - Manifest, iconos y service worker para instalación y funcionamiento básico sin conexión tras la primera carga.
 
 ## Lo que NO funciona aún

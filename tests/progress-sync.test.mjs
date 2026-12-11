@@ -102,14 +102,14 @@ const full = (snap, extra) => ({ activeProfile: 'p1', roster: [{ id: 'p1', name:
 assert.equal(Music.mergeProgressStates(full(learner({ xp: 9 })), {}, {}).library.p1.xp, 9);
 
 // ---------- Wiring in app.js ----------
-assert.match(app, /\/rest\/v1\/user_progress\?select=payload,updated_at&user_id=eq\.\$\{encodeURIComponent\(s\.uid\)\}/);
+assert.match(app, /\/rest\/v1\/user_progress\?select=payload,updated_at,active_device_id&user_id=eq\.\$\{encodeURIComponent\(s\.uid\)\}/);
 assert.match(app, /\/rest\/v1\/user_progress\?on_conflict=user_id/);
 assert.match(app, /Prefer:'resolution=merge-duplicates,return=minimal'/);
 assert.match(app, /function save\(\)\{[^\n]*scheduleCloudPush\(\)/);
 assert.match(app, /setTimeout\(\(\)=>\{pushCloudProgress\(\);\},1800\)/);
 assert.match(app, /document\.addEventListener\('visibilitychange'[\s\S]*?pullCloudProgress\(\)[\s\S]*?flushCloudProgress\(\)/);
 assert.match(app, /addEventListener\('pagehide',flushCloudProgress\)/);
-assert.match(app, /captureAuthHash\(\);\n\s*pullCloudProgress\(\);/);
+assert.match(app, /captureAuthHash\(\);\n\s*scheduleSessionRefresh\(\);\n\s*pullCloudProgress\(\);/);
 assert.doesNotMatch(app, /El progreso de práctica se queda en este dispositivo/);
 assert.match(app, /Sin cuenta, el progreso de práctica se queda en este dispositivo\. Con una cuenta, se sincroniza/);
 assert.match(app, /Tu progreso de práctica se guarda en tu cuenta y se sincroniza entre tus dispositivos/);
@@ -135,7 +135,8 @@ function makeEnv({ offline = false, session = true, uid = UID, row = null, store
     if (offline) throw new TypeError('Failed to fetch');
     if (init.method === 'POST') {
       const body = JSON.parse(init.body);
-      db.row = { payload: body.payload, updated_at: body.updated_at };
+      db.row = { ...(db.row || {}), ...(body.payload ? { payload: body.payload, updated_at: body.updated_at } : { payload: db.row ? db.row.payload : {} }) };
+      if (body.active_device_id) db.row.active_device_id = body.active_device_id;
       return { ok: true, status: 201, json: async () => [] };
     }
     return { ok: true, status: 200, json: async () => (db.row ? [db.row] : []) };
@@ -146,7 +147,11 @@ function makeEnv({ offline = false, session = true, uid = UID, row = null, store
   const defaultState = () => learner({ ownedSkins: ['classic'] });
   const factory = new Function('deps', `
     const {Music,fetch,localStorage,window,cfg,NOTE_BY_LANG,getSession,activityRef}=deps;
-    const SYNC_META_KEY='sonata_sync_meta';
+    const SYNC_META_KEY='sonata_sync_meta', DEVICE_KEY='sonata_device_id', CLAIM_KEY='sonata_claim_device';
+    const authFlight={timer:0};
+    const ensureFreshSession=async()=>{const s=getSession();return s?s.access_token:''};
+    const dropAuthSession=()=>{cloud.readyUid='';cloud.deviceOwned=false;if(state.entitlement){state.entitlement=null;save();}};
+    const repaintAfterSessionChange=()=>{};
     const cloud={timer:0,seq:0,readyUid:'',pulling:null,pushing:null,again:false,applying:false,replaceNext:false};
     const defaultState=deps.defaultState;
     let state=deps.state, route='home', activity=null;
@@ -182,10 +187,10 @@ const cfgHeaders = call => call.init.headers;
   assert.equal(env.api.state.xp, 120);
   assert.deepEqual(env.api.state.completed, { l1: { stars: 3 } });
   const get = env.calls[0];
-  assert.equal(get.url, `https://abc.supabase.co/rest/v1/user_progress?select=payload,updated_at&user_id=eq.${UID}`);
+  assert.equal(get.url, `https://abc.supabase.co/rest/v1/user_progress?select=payload,updated_at,active_device_id&user_id=eq.${UID}`);
   assert.equal(cfgHeaders(get).apikey, 'anon-key');
   assert.equal(cfgHeaders(get).Authorization, `Bearer ${jwt()}`);
-  assert.equal(env.calls.filter(call => call.init.method === 'POST').length, 0, 'nothing to upload when already identical');
+  assert.equal(env.calls.filter(call => call.init.method === 'POST' && JSON.parse(call.init.body).payload).length, 0, 'nothing to upload when already identical');
   assert.equal(env.api.cloud.readyUid, UID);
   assert.equal(JSON.parse(env.ls.get('sonata_sync_meta')).uid, UID);
 }
@@ -197,7 +202,7 @@ const cfgHeaders = call => call.init.headers;
   await env.api.pull();
   assert.equal(env.api.state.xp, 200);
   assert.deepEqual(Object.keys(env.api.state.completed).sort(), ['l1', 'l2']);
-  const posts = env.calls.filter(call => call.init.method === 'POST');
+  const posts = env.calls.filter(call => call.init.method === 'POST' && JSON.parse(call.init.body).payload);
   assert.equal(posts.length, 1);
   assert.equal(posts[0].url, 'https://abc.supabase.co/rest/v1/user_progress?on_conflict=user_id');
   assert.equal(cfgHeaders(posts[0]).Prefer, 'resolution=merge-duplicates,return=minimal');
@@ -284,7 +289,7 @@ const cfgHeaders = call => call.init.headers;
   const env = makeEnv({ uid: other, row: null, store: { sonata_sync_meta: JSON.stringify({ uid: UID, dirty: false }) }, snapshot: learner({ xp: 400, completed: { l1: { stars: 3 } } }) });
   await env.api.pull();
   assert.equal(env.api.state.xp, 0);
-  assert.equal(env.calls.filter(call => call.init.method === 'POST').length, 0);
+  assert.equal(env.calls.filter(call => call.init.method === 'POST' && JSON.parse(call.init.body).payload).length, 0);
   assert.equal(JSON.parse(env.ls.get('sonata_sync_meta')).uid, other);
 }
 
