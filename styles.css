@@ -385,9 +385,24 @@ body:has(.lesson-stage) .staff.grand,body:has(.lesson-stage) .music-staff-svg.gr
 .skip-link:focus{top:12px}
 .offline-banner{margin:0;padding:8px 16px;background:#16324a;color:#fff;text-align:center;font-size:13px}
 .ear-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chest-stage{position:relative;height:128px;display:grid;place-items:center;margin:0 0 4px}
+.chest-glow{position:absolute;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,#ffe7a3 0%,rgba(244,193,77,.45) 42%,transparent 70%);opacity:0;transform:scale(.35)}
+.chest-box{position:relative;z-index:1;display:inline-block;transform-origin:50% 80%}
+.chest-prize .chest-icon{font-size:64px;display:inline-block}
+.chest-bits{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.chest-bit{position:absolute;bottom:34%;width:8px;height:10px;border-radius:2px;opacity:0}
+.chest-bit.is-coin{width:11px;height:11px;border-radius:50%}
+.chest-prize.is-shake .chest-box{animation:chest-wobble .35s ease-in-out}
+.chest-prize.is-open .chest-glow{opacity:1;transform:scale(1)}
+.chest-prize.is-open .chest-box{animation:chest-lift .45s ease forwards}
+.chest-prize.is-open .chest-bit{animation:chest-confetti .95s ease-out forwards}
+@keyframes chest-wobble{0%{transform:rotate(0)}25%{transform:rotate(-8deg)}55%{transform:rotate(7deg)}80%{transform:rotate(-3deg)}100%{transform:rotate(0)}}
+@keyframes chest-lift{0%{transform:translateY(6px) scale(.94)}45%{transform:translateY(-8px) scale(1.06) rotate(-3deg)}100%{transform:translateY(-14px) scale(1.08)}}
+@keyframes chest-confetti{0%{transform:translate(0,8px) scale(.6);opacity:1}100%{transform:translate(var(--drift),-110px) rotate(160deg);opacity:0}}
 @media (prefers-reduced-motion: reduce){
   html{scroll-behavior:auto}
-  .daily-prize,.daily-prize .chest-icon,.coin-burst{animation:none}
+  .daily-prize,.daily-prize .chest-icon,.coin-burst,.chest-prize,.chest-prize .chest-box,.chest-glow,.chest-bit{animation:none;transition:none}
+  .chest-prize.is-open .chest-glow{opacity:1;transform:none}
 }
 .loop-bar,.hand-focus{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:4px 0}
 .loop-bar .btn,.hand-focus .btn{font-size:11px;padding:8px 10px}

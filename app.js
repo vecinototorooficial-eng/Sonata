@@ -3656,14 +3656,71 @@
     paint();
     chestClock=setInterval(paint,1000);
   }
+  let chestFxTimer=null;
+  function reducedMotion(){
+    return !!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+  function playChestFanfare(){
+    try{
+      if(state.quietFx) return;
+      const Context=window.AudioContext||window.webkitAudioContext;
+      if(!Context) return;
+      audioContext=audioContext||new Context();
+      if(audioContext.state==='suspended') audioContext.resume().catch(()=>{});
+      [523.25,659.25,783.99,1046.5].forEach((freq,index)=>{
+        const osc=audioContext.createOscillator();
+        const gain=audioContext.createGain();
+        osc.type='triangle';
+        osc.frequency.value=freq;
+        gain.gain.value=0.0001;
+        osc.connect(gain);
+        gain.connect(audioContext.destination);
+        const t=audioContext.currentTime+index*0.12;
+        gain.gain.exponentialRampToValueAtTime(0.07,t+0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001,t+0.38);
+        osc.start(t);
+        osc.stop(t+0.4);
+      });
+    }catch(e){}
+  }
+  function chestBits(){
+    const colors=['#f4c14d','#ff7a59','#7ec8ef','#b388ff','#7ddea0','#fff4d2'];
+    let html='';
+    for(let i=0;i<22;i++){
+      const left=(6+Math.random()*88).toFixed(1);
+      const delay=(Math.random()*0.22).toFixed(2);
+      const dur=(0.85+Math.random()*0.45).toFixed(2);
+      const drift=(-36+Math.random()*72).toFixed(0);
+      html+=`<i class="chest-bit${i%3===0?' is-coin':''}" style="left:${left}%;animation-delay:${delay}s;animation-duration:${dur}s;background:${colors[i%colors.length]};--drift:${drift}px"></i>`;
+    }
+    return html;
+  }
+  function showChestPrize({aria, eyebrow, icon, body}){
+    const overlay=document.getElementById('rewardOverlay');
+    if(!overlay) return;
+    const calm=reducedMotion();
+    clearTimeout(chestFxTimer);
+    overlay.innerHTML=`<div class="prize chest-prize${calm?' is-open':' is-shake'}" role="dialog" aria-modal="true" aria-label="${aria}"><div class="chest-stage" aria-hidden="true"><span class="chest-glow"></span><span class="chest-box">${icon}</span><span class="chest-bits">${calm?'':chestBits()}</span></div><div class="eyebrow">${eyebrow}</div><h2>¡Qué recompensa!</h2>${body}<button class="btn" id="dismissPrize">¡GENIAL!</button></div>`;
+    overlay.classList.add('show');
+    overlay.setAttribute('aria-hidden','false');
+    const dialog=overlay.querySelector('.chest-prize');
+    const dismiss=document.getElementById('dismissPrize');
+    if(dismiss) dismiss.focus();
+    if(calm) return;
+    playChestFanfare();
+    chestFxTimer=setTimeout(()=>{
+      if(dialog&&dialog.isConnected){dialog.classList.remove('is-shake');dialog.classList.add('is-open');}
+    },350);
+  }
   function showDailyPrize(reward){
     const title=reward.tier==='gold'?'COFRE DE ORO':reward.tier==='silver'?'COFRE DE PLATA':'COFRE DE BRONCE';
     const bonus=reward.skinBonus?'<p>Bono de skin: +1 día de práctica en la tienda.</p>':'';
-    const overlay=document.getElementById('rewardOverlay');
-    overlay.innerHTML=`<div class="prize daily-prize" role="dialog" aria-modal="true" aria-label="Cofre del día"><span class="chest-icon">🎁</span><span class="coin-burst" aria-hidden="true">✦ ✦ ✦</span><div class="eyebrow">${title}</div><h2>¡Qué recompensa!</h2><div class="big-reward">+${reward.xp} XP · +${reward.coins} ${coinIcon(28)}</div>${bonus}<p>Vuelve mañana para el siguiente cofre.</p><button class="btn" id="dismissPrize">¡GENIAL!</button></div>`;
-    overlay.classList.add('show');
-    overlay.setAttribute('aria-hidden','false');
-    document.getElementById('dismissPrize').focus();
+    showChestPrize({
+      aria:'Cofre del día',
+      eyebrow:title,
+      icon:'<span class="chest-icon">🎁</span>',
+      body:`<div class="big-reward">+${reward.xp} XP · +${reward.coins} ${coinIcon(28)}</div>${bonus}<p>Vuelve mañana para el siguiente cofre.</p>`
+    });
   }
   function claimDailyChest(){
     const decision=Music.claimDecision({lastDate:state.dailyChestDate,today:dailyKey(),gate:state.dailyChestGate,practiced:todayPracticed(),streak:state.dailyChestStreak});
@@ -3806,9 +3863,21 @@
     const randomBetween=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
     const xp=randomBetween(...c.xp),coins=randomBetween(...c.coins);
     state.chests[id]={xp,coins};state.xp+=xp;state.coins+=coins;save();navigate('rewards');
-    const overlay=document.getElementById('rewardOverlay');overlay.innerHTML=`<div class="prize" role="dialog" aria-modal="true" aria-label="Recompensa"><span class="chest-icon">${chestSvg(c,"-prize")}</span><div class="eyebrow">COFRE ${clean(c.name.toUpperCase())}</div><h2>¡Qué recompensa!</h2><div class="big-reward">+${xp} XP · +${coins} ${coinIcon(28)}</div><p>¡Sigue aprendiendo para desbloquear el siguiente cofre!</p><button class="btn" id="dismissPrize">¡GENIAL!</button></div>`;overlay.classList.add('show');overlay.setAttribute('aria-hidden','false');document.getElementById('dismissPrize').focus();
+    showChestPrize({
+      aria:'Recompensa',
+      eyebrow:`COFRE ${clean(c.name.toUpperCase())}`,
+      icon:chestSvg(c,'-prize'),
+      body:`<div class="big-reward">+${xp} XP · +${coins} ${coinIcon(28)}</div><p>¡Sigue aprendiendo para desbloquear el siguiente cofre!</p>`
+    });
   }
-  function dismissPrize(){const ov=document.getElementById('rewardOverlay');ov.classList.remove('show');ov.setAttribute('aria-hidden','true');ov.innerHTML=''}
+  function dismissPrize(){
+    clearTimeout(chestFxTimer);
+    const ov=document.getElementById('rewardOverlay');
+    if(!ov) return;
+    ov.classList.remove('show');
+    ov.setAttribute('aria-hidden','true');
+    ov.innerHTML='';
+  }
   function stopInputs({mic=true}={}){
     stopMetronome();
     clearDuet();
@@ -4479,7 +4548,24 @@
       return;
     }
     if(e.target.closest('#buyFreeze')){if((state.freezeTokens||0)>=5){toast('Ya tienes 5 congelaciones.');return}if((state.coins||0)<60){toast('Necesitas más monedas. ¡Practica a diario y abre cofres!');return}state.coins-=60;state.freezeTokens=(state.freezeTokens||0)+1;save();navigate('profile');toast('Congelación comprada.');return}
-    if(e.target.closest('#claimSeasonChest')){const today=dailyKey();const event=Music.seasonEvent(today);if(!event.key||state.eventChestMonth===event.key){toast('Ya has abierto el cofre de este mes.');return}const reward=Music.seasonReward(event.id);state.eventChestMonth=event.key;state.xp+=reward.xp;state.coins+=reward.coins;save();navigate('rewards');toast(`¡${event.name}! +${reward.xp} XP y +${reward.coins} monedas`);return}
+    if(e.target.closest('#claimSeasonChest')){
+      const today=dailyKey();
+      const event=Music.seasonEvent(today);
+      if(!event.key||state.eventChestMonth===event.key){toast('Ya has abierto el cofre de este mes.');return}
+      const reward=Music.seasonReward(event.id);
+      state.eventChestMonth=event.key;
+      state.xp+=reward.xp;
+      state.coins+=reward.coins;
+      save();
+      navigate('rewards');
+      showChestPrize({
+        aria:'Cofre de temporada',
+        eyebrow:clean(event.name),
+        icon:`<span class="chest-icon">${event.emoji||'🎁'}</span>`,
+        body:`<div class="big-reward">+${reward.xp} XP · +${reward.coins} ${coinIcon(28)}</div><p>Un cofre al mes, pagado con la práctica.</p>`
+      });
+      return;
+    }
     const note=e.target.closest('[data-note]:not(html)');if(note){
       if(route==='musicianship'){musicianshipNote(note.dataset.note);return}
       if(route==='composer'){composerNote(note.dataset.note, false, false);return}
