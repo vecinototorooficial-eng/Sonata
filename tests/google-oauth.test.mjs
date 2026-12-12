@@ -73,7 +73,7 @@ assert.doesNotMatch(app + read('oauth.js') + read('config.js'), /GOCSPX|client_s
 assert.match(read('app.html'), /<script defer src="\.\/oauth\.js"><\/script>\s*<script defer src="\.\/config\.js"><\/script>\s*<script defer src="\.\/platform\.js"><\/script>\s*<script defer src="\.\/app\.js">/);
 assert.match(read('index.html'), /authLike[\s\S]*location\.replace\('app\.html' \+ q \+ hash\)/);
 const sw = read('service-worker.js');
-assert.match(sw, /const CACHE = 'sonata-mvp-v78';/);
+assert.match(sw, /const CACHE = 'sonata-mvp-v79';/);
 assert.match(sw, /'\.\/oauth\.js'/);
 assert.match(read('styles.css'), /\.google-btn\{/);
 

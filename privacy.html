@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Borrador de la política de privacidad de Sonata. El micrófono no sale del dispositivo.">
+<meta name="description" content="Política de privacidad de Sonata: cuenta opcional, micrófono solo en el dispositivo, sin anuncios ni analítica, y cómo eliminar tu cuenta.">
 <meta name="robots" content="index,follow">
 <link rel="canonical" href="https://pianosonata.app/privacy.html">
 <link rel="icon" href="./favicon.ico?v=70" sizes="any">
@@ -18,16 +18,27 @@
     <label class="language-toggle" data-i18n-skip><span class="sr-only">Idioma</span><select id="languageSelect" aria-label="Idioma"><option value="es" selected>Español</option><option value="en">English</option><option value="pt">Português</option><option value="fr">Français</option><option value="it">Italiano</option><option value="de">Deutsch</option></select></label>
   </header>
   <main class="landing">
-    <p class="draft-banner">BORRADOR PARA REVISIÓN DEL PROPIETARIO</p>
     <h1>Política de privacidad</h1>
-    <p>Este texto es un borrador. No es la política legal definitiva hasta que el propietario lo revise.</p>
+    <p>Última actualización: 12 de diciembre de 2026.</p>
     <p>El responsable del tratamiento y el vendedor de las suscripciones es <strong data-i18n-skip id="legalName">José Valdivieso</strong>.</p>
     <p>Para ejercer tus derechos o preguntar por un pago, escribe a <a data-i18n-skip id="legalMail" href="mailto:hello@pianosonata.app">hello@pianosonata.app</a>.</p>
+    <p>Sitio web: <a data-i18n-skip href="https://pianosonata.app">https://pianosonata.app</a></p>
+    <h2>Datos que tratamos</h2>
     <p>Sin una cuenta, el progreso, el nombre y la edad que indiques se quedan en este navegador y no se envían a ningún sitio.</p>
-    <p>Si creas una cuenta, se guardan el correo y una copia del progreso para poder recuperarla en otro dispositivo.</p>
-    <p>Si activas una suscripción, el cobro lo procesa Stripe en nombre de José Valdivieso. El precio mostrado incluye los impuestos cuando Stripe Tax está activo.</p>
-    <p>Si activas el micrófono, el sonido se procesa en el dispositivo para reconocer la nota. No se graba ni se sube.</p>
-    <p>Sonata no usa analítica de terceros ni publicidad.</p>
+    <p>La cuenta es opcional y la aplicación funciona sin ella. Puedes crearla con Google (Iniciar sesión con Google) o con un enlace de acceso que te enviamos por correo. El inicio de sesión y los datos de la cuenta se alojan en Supabase.</p>
+    <p>Si creas una cuenta, guardamos tu correo, tu nombre visible (si Google lo facilita), tu identificador de usuario y una copia sincronizada del progreso de las lecciones y de los perfiles, para que puedas recuperarlos en otro dispositivo.</p>
+    <h2>Micrófono</h2>
+    <p>El micrófono (permiso RECORD_AUDIO en Android) es opcional y está en beta. Sirve para reconocer en tiempo real la nota que tocas en el piano. El sonido se procesa solo en tu dispositivo, en tiempo real, y nunca se graba, se guarda ni se envía fuera del dispositivo.</p>
+    <p>Las tomas que guardes contienen solo las notas reconocidas, nunca el sonido.</p>
+    <h2>Pagos</h2>
+    <p>En la web, si activas una suscripción, el cobro lo procesa Stripe en nombre de <strong data-i18n-skip>José Valdivieso</strong>. El precio mostrado incluye los impuestos cuando corresponde.</p>
+    <p>En la aplicación de Android, cuando las compras dentro de la aplicación estén disponibles, el pago se hará con Google Play Billing y lo gestionará Google. Sonata no recibe ni guarda los datos de tu tarjeta.</p>
+    <h2>Sin anuncios ni analítica</h2>
+    <p>Sonata no muestra anuncios, no usa analítica de terceros y no usa el identificador de publicidad.</p>
+    <h2 id="delete-account">Eliminar tu cuenta y tus datos</h2>
+    <p>Puedes eliminar tu cuenta en cualquier momento dentro de la aplicación, en Perfil › Tu cuenta › Eliminar cuenta. Al confirmarlo se borran al instante tu usuario, tu correo, el progreso sincronizado, los perfiles guardados en la nube y el estado de la suscripción, y la sesión se cierra en ese dispositivo.</p>
+    <p>Si no puedes usar la aplicación, escribe a <a data-i18n-skip href="mailto:hello@pianosonata.app">hello@pianosonata.app</a> desde el correo de tu cuenta y pide que la eliminemos. La eliminamos en un plazo máximo de 7 días.</p>
+    <p>Eliminar la cuenta no cancela una suscripción de Google Play: cancélala también en Google Play. Si pagas en la web, cancela la suscripción en Perfil antes de eliminar la cuenta.</p>
     <p>Borrar los datos del sitio en el navegador elimina el progreso de este dispositivo.</p>
     <p>Responsable: José Valdivieso.</p>
     <nav class="landing-links"><a href="./index.html?site=1">Acerca de Sonata</a><a href="./terms.html">Términos</a><a href="./app.html">Abrir la aplicación</a></nav>

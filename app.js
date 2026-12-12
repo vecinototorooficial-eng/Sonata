@@ -5,7 +5,7 @@
   const SYNC_META_KEY = 'sonata_sync_meta';
   const DEVICE_KEY = 'sonata_device_id';
   const CLAIM_KEY = 'sonata_claim_device';
-  const cloud = {timer:0,seq:0,readyUid:'',pulling:null,pushing:null,again:false,applying:false,replaceNext:false,deviceOwned:false,memDevice:''};
+  const cloud = {timer:0,seq:0,readyUid:'',pulling:null,pushing:null,again:false,applying:false,replaceNext:false,deviceOwned:false,memDevice:'',deleting:false};
   const NOTE_BY_LANG={es:'solfege', pt:'solfege', fr:'solfege', it:'solfege', en:'letter', de:'letter'};
   const Music = window.SonataMusic;
   const NOTES = Music.NOTES;
@@ -1205,7 +1205,7 @@
     const session=readAuthSession();
     const email=session?sessionEmail(session):'';
     const body=session
-      ? `<p>Sesión iniciada.</p>${email?`<p data-i18n-skip>${clean(email)}</p>`:''}<p>Tu progreso de práctica se guarda en tu cuenta y se sincroniza entre tus dispositivos. La suscripción usa esta sesión.</p><p>Solo un dispositivo puede tener la cuenta abierta a la vez: si inicias sesión en otro, este se cierra.</p><p>Al cerrar sesión, el progreso se quita de este dispositivo y sigue guardado en tu cuenta.</p><button class="btn secondary" type="button" id="signOut">CERRAR SESIÓN</button>`
+      ? `<p>Sesión iniciada.</p>${email?`<p data-i18n-skip>${clean(email)}</p>`:''}<p>Tu progreso de práctica se guarda en tu cuenta y se sincroniza entre tus dispositivos. La suscripción usa esta sesión.</p><p>Solo un dispositivo puede tener la cuenta abierta a la vez: si inicias sesión en otro, este se cierra.</p><p>Al cerrar sesión, el progreso se quita de este dispositivo y sigue guardado en tu cuenta.</p><button class="btn secondary" type="button" id="signOut">CERRAR SESIÓN</button><div class="danger-zone"><p>Eliminar la cuenta borra para siempre tu cuenta y el progreso guardado en la nube, y quita el progreso de este dispositivo.</p><button class="btn danger" type="button" id="deleteAccount">Eliminar cuenta</button></div>`
       : `<p>Sin cuenta, el progreso de práctica se queda en este dispositivo. Con una cuenta, se sincroniza entre todos tus dispositivos. Para crearla o suscribirte, te enviamos un enlace de acceso. No hace falta una contraseña.</p>${googleButton()}<form id="emailForm" class="field-row"><input type="email" id="emailInput" required autocomplete="email" placeholder="tu@email.com" value="${clean(state.email)}" aria-label="Correo de cuenta"><button class="btn" type="submit">ENVIAR ENLACE</button></form>`;
     return `<div class="profile-card"><h2>👤 Tu cuenta</h2>${body}<span class="badge">${premiumAccess()?'Premium':'Plan principiante · Gratis'}</span></div>`;
   }
@@ -1759,6 +1759,37 @@
     if(state.entitlement){state.entitlement=null;save();}
     navigate('profile');
     toast('Sesión cerrada en este dispositivo.');
+  }
+
+  // ---- Eliminar la cuenta (Perfil › Tu cuenta) ----
+  async function deleteOwnAccount(){
+    if(cloud.deleting) return;
+    const tr=text=>window.SonataI18n?window.SonataI18n.translate(text):text;
+    if(!confirm(tr('¿Eliminar tu cuenta? Se borrarán para siempre tu cuenta y todo el progreso sincronizado en la nube. No se puede deshacer.'))) return;
+    if(!confirm(tr('Último paso: confirma para eliminar la cuenta definitivamente.'))) return;
+    cloud.deleting=true;
+    const button=document.getElementById('deleteAccount');
+    if(button) button.disabled=true;
+    try{
+      try{await ensureFreshSession();}catch(e){}
+      const s=syncSession();
+      if(!s){toast('Vuelve a iniciar sesión para eliminar la cuenta.',false,6000);return;}
+      let ok=false;
+      try{
+        const res=await fetch(`${s.base}/rest/v1/rpc/delete_own_account`,{method:'POST',headers:cloudHeaders(s,{'Content-Type':'application/json'}),body:'{}'});
+        ok=!!res.ok;
+      }catch(e){ok=false;}
+      if(!ok){toast('No se pudo eliminar la cuenta. Revisa la conexión e inténtalo de nuevo.',false,6000);return;}
+      dropAuthSession();
+      resetLocalProgress();
+      setSyncMeta({});
+      navigate('profile');
+      toast('Tu cuenta y tus datos en la nube se han eliminado.',false,6000);
+    }finally{
+      cloud.deleting=false;
+      const again=document.getElementById('deleteAccount');
+      if(again) again.disabled=false;
+    }
   }
 
   function getLesson(id){return LESSONS.find(l=>l.id===id)}
@@ -4925,6 +4956,7 @@
       signOutAccount();
       return;
     }
+    if(e.target.closest('#deleteAccount')){deleteOwnAccount();return}
     if(e.target.closest('#googleSignIn')){startGoogleSignIn();return}
     const hubTab=e.target.closest('[data-hub-tab]');
     if(hubTab){
