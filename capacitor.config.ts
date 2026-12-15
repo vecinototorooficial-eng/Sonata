@@ -12,6 +12,13 @@ const config: CapacitorConfig = {
     webContentsDebuggingEnabled: false
   },
   plugins: {
+    // Edge-to-edge (Android 15+): the WebView gets the system bar / cutout insets and Capacitor also writes them
+    // to --safe-area-inset-* (styles.css uses the larger of these and env(safe-area-inset-*)), so no content or
+    // tap target sits under the status bar, the notch or the 3-button navigation bar.
+    SystemBars: {
+      insetsHandling: 'css',
+      initialViewportFitValueHint: 'cover'
+    },
     SplashScreen: {
       launchShowDuration: 1200,
       launchAutoHide: true,

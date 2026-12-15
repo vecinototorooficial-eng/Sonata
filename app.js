@@ -2508,8 +2508,12 @@
   }
   function keyboardRow(sequence, hand, blacksAt){
     const white=sequence.map(note=>{
-      const secondary=state.noteNames==='letter'?Music.solfege(note):(LETTER[note]||'');
-      return `<button class="white-key" data-note="${note}" aria-label="Tocar ${noteName(note)}"><span class="key-letter" data-i18n-skip>${secondary}</span><span class="key-name">${noteName(note)}</span></button>`;
+      // Big label: the computer letter, which is also the English note name. Small label: the name in the
+      // chosen naming (solfege), or solfege as a hint for letter readers. Short landscape screens hide the
+      // small label, so the big one is never solfege for an English (letter) user.
+      const big=LETTER[note]||noteName(note);
+      const small=state.noteNames==='letter'?Music.solfege(note):noteName(note);
+      return `<button class="white-key" data-note="${note}" aria-label="Tocar ${noteName(note)}"><span class="key-letter" data-i18n-skip>${big}</span><span class="key-name">${small}</span></button>`;
     }).join('');
     const blacks=(blacksAt||[1,2,4,5,6]).map(after=>`<span class="black-key" style="left:${after*(100/sequence.length)}%" aria-hidden="true"></span>`).join('');
     return `<div class="practice-keyboard" data-hand="${hand}" aria-label="Teclado de piano con letras C D E F G A B C"><div class="white-keys">${white}</div>${blacks}</div>`;
@@ -3566,9 +3570,16 @@
     const hold=step&&step.rest?activity.expectedBeat+Music.beats(step.dur):activity.expectedBeat;
     return Math.min(clock, hold);
   }
+  // Hit line at 78% of the board (148px on the classic 190px board) and a beat scale that shrinks with
+  // the board, so short landscape phones keep the whole lane and the piano on one screen.
+  function fallGeometry(board){
+    const h=board&&board.clientHeight>40?board.clientHeight:190;
+    return {hit:Math.round(h*0.78), px:Math.max(26, Math.round(h*0.295))};
+  }
   function placeFalling(){
     const now=fallNowBeat();
-    const px=56, hit=148;
+    const geo=fallGeometry(document.getElementById('fallBoard'));
+    const px=geo.px, hit=geo.hit;
     document.querySelectorAll('#fallNotes .fall-note').forEach(el=>{
       const beat=Number(el.dataset.beat), dur=Number(el.dataset.dur)||1;
       const height=Math.max(22, dur*px-8);
@@ -5624,8 +5635,10 @@
   function phonePortrait(){return phoneTouch() && window.innerHeight>window.innerWidth;}
   let portraitSkip=false;
   function unlockOrientation(){
+    // In the Android app the native ScreenOrientation plugin owns the orientation (see platform.js).
+    const nativeApp=!!(plat()&&typeof plat().isNative==='function'&&plat().isNative());
     try{
-      if(screen.orientation&&typeof screen.orientation.unlock==='function') screen.orientation.unlock();
+      if(!nativeApp&&screen.orientation&&typeof screen.orientation.unlock==='function') screen.orientation.unlock();
     }catch(e){}
     try{
       if(document.fullscreenElement&&document.exitFullscreen){
@@ -5652,8 +5665,8 @@
     const stay=node.querySelector('#rotateStay');
     if(stay) stay.addEventListener('click',skipRotate);
   }
-  // Rotation is only recommended, never forced: no orientation lock and no fullscreen request,
-  // so the phone keeps auto-rotating and the app never gets stuck in landscape.
+  // On the web rotation is only recommended, never forced: no orientation lock and no fullscreen request.
+  // In the Android app, platform.js keeps menus in portrait and lets practice screens rotate freely.
   function holdClocks(){
     const now=performance.now();
     if(rhythmRun&&rhythmRun.live&&!rhythmRun.heldAt){rhythmRun.heldAt=now;if(rhythmRun.raf) cancelAnimationFrame(rhythmRun.raf);}
@@ -5716,6 +5729,8 @@
     const portrait=phonePortrait();
     if(!portrait||!practicing) portraitSkip=false;
     if(!practicing) unlockOrientation();
+    // Android app: menus stay portrait; practice screens may rotate (the rotate prompt below still asks).
+    if(plat()&&typeof plat().orientationFor==='function') plat().setOrientation(plat().orientationFor(route));
     const hold=portrait&&practicing&&!portraitSkip;
     const overlay=document.getElementById('rotateOverlay');
     if(overlay){

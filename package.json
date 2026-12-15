@@ -1,6 +1,6 @@
 {
   "name": "sonata",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "Sonata: learn piano. Web app + native Android shell (Capacitor).",
   "scripts": {
@@ -17,6 +17,7 @@
     "@capacitor/browser": "^9.0.2",
     "@capacitor/core": "^9.2.0",
     "@capacitor/haptics": "^9.0.0",
+    "@capacitor/screen-orientation": "^9.0.2",
     "@capacitor/splash-screen": "^9.0.2",
     "@capgo/capacitor-social-login": "^9.0.2"
   },

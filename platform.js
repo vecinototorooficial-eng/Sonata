@@ -12,6 +12,8 @@
   const PLAY_SUBSCRIPTIONS_URL = 'https://play.google.com/store/account/subscriptions';
   const APP_STORE_SUBSCRIPTIONS_URL = 'https://apps.apple.com/account/subscriptions';
   const KEEP_AWAKE_ROUTES = ['play', 'practice', 'rhythm', 'hands'];
+  // Practice screens may rotate (landscape is recommended there); every other screen stays portrait.
+  const ROTATE_ROUTES = ['play', 'rhythm', 'hands', 'improv', 'composer'];
 
   function win(){ return root || {}; }
   function cap(){ return win().Capacitor || null; }
@@ -108,6 +110,23 @@
     try{ const p = want ? K.keepAwake() : K.allowSleep(); if(p && p.catch) p.catch(()=>{}); }catch(e){}
   }
 
+  // ---- Orientación (solo app nativa) ----
+  // Menús e inicio fijos en vertical (en horizontal no tienen sitio y el scroll falla); la práctica gira libre
+  // y el aviso «Gira el móvil» de app.js sigue igual. En la web no se bloquea nada.
+  let orientationMode = '';
+  function orientationFor(route){ return ROTATE_ROUTES.indexOf(String(route || '')) >= 0 ? 'any' : 'portrait'; }
+  function setOrientation(mode){
+    const want = mode === 'any' ? 'any' : 'portrait';
+    if(want === orientationMode) return;
+    const S = plugin('ScreenOrientation');
+    if(!S) return;
+    orientationMode = want;
+    try{
+      const p = want === 'any' ? S.unlock() : S.lock({ orientation: 'portrait' });
+      if(p && p.catch) p.catch(() => { orientationMode = ''; });
+    }catch(e){ orientationMode = ''; }
+  }
+
   // ---- Háptica (toque suave) ----
   function haptic(){
     const H = plugin('Haptics');
@@ -202,6 +221,7 @@
     if(!isNative()) return;
     const w = win();
     try{ w.document.documentElement.classList.add('native-app', 'native-' + platform()); }catch(e){}
+    setOrientation('portrait');
     const App = plugin('App');
     if(App){
       try{
@@ -227,10 +247,10 @@
   }
 
   const api = {
-    APP_ID, DEEP_LINK, PUBLIC_ORIGIN, GOOGLE_WEB_CLIENT_ID, PLAY_SUBSCRIPTIONS_URL, KEEP_AWAKE_ROUTES,
+    APP_ID, DEEP_LINK, PUBLIC_ORIGIN, GOOGLE_WEB_CLIENT_ID, PLAY_SUBSCRIPTIONS_URL, KEEP_AWAKE_ROUTES, ROTATE_ROUTES,
     isNative, platform, plugin, billing,
     publicOrigin, shareBase, magicLinkRedirect, parseDeepLink, allowServiceWorker, allowInstallPrompt,
-    openExternal, externalTarget, keepAwake, keepAwakeFor, haptic,
+    openExternal, externalTarget, keepAwake, keepAwakeFor, orientationFor, setOrientation, haptic,
     idTokenRequest, sessionFromTokenResponse, nativeGoogleSignIn,
     onBack, onAuthUrl, exitApp, init
   };

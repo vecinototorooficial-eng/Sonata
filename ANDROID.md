@@ -30,3 +30,10 @@ Nunca se suben claves ni contraseñas al repositorio.
 - Android: nunca Stripe; la suscripción se gestiona en Google Play (Fase 2: Google Play Billing directo vía `BillingProvider`).
   Inicio de sesión nativo con Google (Credential Manager → Supabase `id_token`), enlace mágico por
   `app.pianosonata.sonata://auth`, botón Atrás, pantalla activa al tocar y enlaces del sitio en el navegador.
+
+## Bordes y orientación (v1.0.2)
+- Edge-to-edge: `SystemBars.insetsHandling: 'css'` en `capacitor.config.ts`. `styles.css` usa `--sat/--sar/--sab/--sal`
+  (el mayor de `env(safe-area-inset-*)` y `--safe-area-inset-*` de Capacitor) en la cabecera, la barra de pestañas,
+  los overlays y la práctica en horizontal, para que nada quede bajo la barra de estado, el notch o los botones de Android.
+- Orientación: `@capacitor/screen-orientation`. `platform.js` fija vertical en inicio y menús y libera la rotación en las
+  pantallas de práctica (`play`, `rhythm`, `hands`, `improv`, `composer`); el aviso «Gira el móvil» no cambia. En la web no se bloquea nada.
