@@ -215,8 +215,8 @@ if (existsSync(new URL('../android/app/src/main/AndroidManifest.xml', import.met
   assert.match(manifest, /android:scheme="app\.pianosonata\.sonata"/);
   assert.match(manifest, /android:host="auth"/);
   const gradle = read('android/app/build.gradle');
-  assert.match(gradle, /versionCode 2\b/);
-  assert.match(gradle, /versionName "1\.0\.1"/);
+  assert.match(gradle, /versionCode 3\b/);
+  assert.match(gradle, /versionName "1\.0\.2"/);
   assert.match(gradle, /signingConfigs\s*\{[\s\S]*release/);
   assert.ok(!/storePassword\s+['"][^'"]+['"]/.test(gradle), 'no hard-coded keystore password');
 }

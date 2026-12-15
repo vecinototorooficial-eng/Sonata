@@ -131,6 +131,6 @@ assert.deepEqual(log.at(-1), ['toast', 'Vuelve a iniciar sesión para eliminar l
 
 // ---------- Android version ----------
 const gradle = read('android/app/build.gradle');
-assert.match(gradle, /versionCode 2\n/);
-assert.match(gradle, /versionName "1\.0\.1"/);
+assert.match(gradle, /versionCode 3\n/);
+assert.match(gradle, /versionName "1\.0\.2"/);
 console.log('delete account ok');
