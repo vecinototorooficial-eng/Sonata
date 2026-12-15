@@ -89,7 +89,9 @@ assert.match(block, /\.stage-keys \.practice-keyboard\{width:100%;max-width:none
 assert.match(block, /main\{display:flex;flex-direction:column;gap:3px;height:100dvh;min-height:0;width:100%;max-width:none;overflow:hidden/);
 assert.match(block, /\.lesson-controls\{flex:none;display:flex;flex-wrap:nowrap/);
 
-// Falling notes follow the real board height (148px hit line on the classic 190px board).
+// Falling notes follow the real board height (78% hit line on every board, 148px on the classic 190px board).
+assert.match(css, /\.fall-hit\{[^}]*top:78%/);
+assert.doesNotMatch(css, /\.fall-hit\{[^}]*top:\d+px/);
 const geoSrc = app.match(/function fallGeometry\(board\)\{[\s\S]*?\n  \}/)[0];
 const fallGeometry = new Function(geoSrc + '; return fallGeometry;')();
 assert.deepEqual(fallGeometry(null), { hit: 148, px: 56 });
